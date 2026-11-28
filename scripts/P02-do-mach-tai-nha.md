@@ -7,6 +7,17 @@
 2. Biết chặng **Cloudflare** (điện thoại → máy chủ) trễ bao nhiêu.
 3. Biết **bộ nhớ tệp** của mạch còn bao nhiêu, rồi nạp **WebUI mới** và kiểm từng nút.
 
+## Năm chặng, bảy bước (tên dùng chung cả dự án)
+Phiếu này là **chỗ chủ** của cách thử mạng trên mạch. Tài liệu khác chỉ trỏ về đây, không chép lại các bước: [07](../docs/07_MANG_KET_NOI_TRIEN_KHAI.md) mục 11.6 và 12.4, [11](../docs/11_THU_NGHIEM.md) bài C4–C8, [12](../docs/12_VIEC_CAN_LAM.md) mục 4.2–4.3.
+
+| Chặng | Bước | Việc | Đụng máy? |
+|---|---|---|---|
+| **A · USB** | 1–2 | kiểm phiên bản / bộ nhớ tệp, đo chặng USB (mốc) | chỉ đọc |
+| **B · telnet** | 3 | nối trong Wi-Fi nhà, đo chặng telnet | chỉ đọc |
+| **C · Cloudflare** | 4 | đo chặng qua tên miền (4G) | chỉ đọc |
+| **D · bộ nhớ flash** | 5 | Total / Used, tính chỗ trống trước khi nạp | chỉ đọc |
+| **E · WebUI mới** | 6–7 | nạp tệp, kiểm từng nút, cách cứu khi hỏng | **ghi xuống mạch** |
+
 ## Bối cảnh: ba chặng khác nhau, đo riêng
 ```
 Điện thoại ──(C) Cloudflare──> PC máy chủ ──(B) telnet Wi-Fi nhà──> mạch MKS
@@ -31,7 +42,7 @@
 
 Mọi lệnh `python` dưới đây chạy ở **thư mục gốc dự án**, bằng `backend\.venv\Scripts\python`.
 
-## Bước 1 — Kiểm mạch qua USB (chỉ đọc)
+## Bước 1 (chặng A · USB) — Kiểm mạch qua USB (chỉ đọc)
 Phần mềm → Cài đặt → Kết nối → Máy thật (USB) → nối. Tab Điều khiển → Terminal, gõ lần lượt:
 
 | Lệnh | Để biết |
@@ -44,13 +55,15 @@ Phần mềm → Cài đặt → Kết nối → Máy thật (USB) → nối. Ta
 
 Xong thì bấm **Ngắt kết nối** (bước 2 cần cổng COM trống).
 
-## Bước 2 — Đo chặng A: USB (mốc)
+**Hoặc xem bằng giao diện (28/11, mới, chưa thử mạch thật):** nối USB, mở Cài đặt → **Bộ nhớ mạch (flash)** → Làm mới. Hiện Total / Used, % và danh sách tệp. Khối này gọi máy chủ web của mạch nên cần Wi-Fi của mạch bật; báo "Mạch chưa có Wi-Fi" thì dùng lệnh `$LocalFS/Size` ở trên. Từ đây tải về `index.html.gz` và `config.yaml` (bước 6.2) và nạp WebUI mới được luôn (bước 6.3), thay cho WebUI cũ.
+
+## Bước 2 (chặng A · USB) — Đo chặng A: USB (mốc)
 ```
 backend\.venv\Scripts\python tools\do_duong_truyen.py --port COM5
 ```
 (thay `COM5` bằng cổng của mạch, xem ở Cài đặt → Kết nối). Chép 6 dòng in ra vào bảng kết quả.
 
-## Bước 3 — Đo chặng B: telnet trong Wi-Fi nhà
+## Bước 3 (chặng B · telnet) — Đo chặng B: telnet trong Wi-Fi nhà
 PC và mạch phải **cùng một mạng Wi-Fi**.
 ```
 backend\.venv\Scripts\python tools\do_duong_truyen.py --host <IP mạch ở bước 1>
@@ -59,7 +72,7 @@ Rồi nối thử bằng phần mềm: Cài đặt → Kết nối → Máy th�
 
 **Đọc kết quả:** telnet "ngang USB" khi số lần/giây của `$G` và thời gian đi–về gần bằng bước 2. Chậm hơn nhiều hoặc hay hỏng → giữ USB làm chính ([07](../docs/07_MANG_KET_NOI_TRIEN_KHAI.md) mục 11.6 việc 6).
 
-## Bước 4 — Đo chặng C: Cloudflare (không cần mạch)
+## Bước 4 (chặng C · Cloudflare) — Đo chặng C: qua tên miền (không cần mạch)
 - **Bằng điện thoại** (tắt Wi-Fi, dùng 4G): mở tên miền, xem trạng thái có cập nhật đều không; gõ `$G` ở Terminal, ước chừng bao lâu thì thấy `ok`.
 - **Bằng số:** chạy trên laptop bắt 4G của điện thoại (giống đường điện thoại nhất). Không có laptop thì chạy trên chính PC (đi ra Cloudflare rồi vòng về):
 ```
@@ -67,17 +80,17 @@ backend\.venv\Scripts\python tools\do_duong_truyen.py --url https://plotter.tenm
 ```
 (thay bằng tên miền thật; **không** gửi tên miền cho AI, chỉ gửi số). Mốc 27/11: giữa ~130 ms, có lần 1,16 s ([11](../docs/11_THU_NGHIEM.md) bài C8).
 
-## Bước 5 — Bộ nhớ tệp trước khi nạp
-Ghi **Total / Used** ở bước 1. Nạp đè được khi: `Total − Used + cỡ index.html.gz cũ ≥ cỡ tệp mới` (mạch ghi đè tại chỗ, không cần gấp đôi chỗ: `WebUIServer.cpp:1407-1423`). Tệp mới ~123 KB, tệp cũ ~112 KB, tức cần trống thêm khoảng **12 KB**.
+## Bước 5 (chặng D · bộ nhớ flash) — Bộ nhớ tệp trước khi nạp
+Ghi **Total / Used** ở bước 1. Nạp đè được khi: `Total − Used + cỡ index.html.gz cũ ≥ cỡ tệp mới` (mạch ghi đè tại chỗ, không cần gấp đôi chỗ: `WebUIServer.cpp:1407-1423`). Tệp mới **122 999 byte**, tệp cũ **111 625 byte** → cần trống thêm **11 374 byte (~11 KB)**.
 
-## Bước 6 — Nạp WebUI mới (ghi xuống mạch: chủ dự án bấm)
+## Bước 6 (chặng E · WebUI mới) — Nạp WebUI mới (ghi xuống mạch: chủ dự án bấm)
 1. Trình duyệt mở `http://<IP mạch>` (WebUI cũ) → tab FluidNC → nút quản lý tệp (thư mục `/`).
 2. **Tải về** `index.html.gz` và `config.yaml` đang có, cất cạnh `D:\index.html.gz` (sao lưu).
 3. Tải lên `webui\index.html.gz`. Tên phải đúng **`index.html.gz`**, tên khác thì mạch không hiện ([07](../docs/07_MANG_KET_NOI_TRIEN_KHAI.md) mục 12.2).
 4. Gõ lại `$LocalFS/Size`, ghi Used sau khi nạp.
 5. Tải lại trang (Ctrl+F5).
 
-## Bước 7 — Kiểm WebUI mới (mạch không lắp bút)
+## Bước 7 (chặng E · WebUI mới) — Kiểm WebUI mới (mạch không lắp bút)
 | # | Kiểm | Đúng khi |
 |---|---|---|
 | 7.1 | Giao diện sáng, Dashboard hai cột | Trái: Controls + SD Files; phải: GRBL + Commands |
@@ -100,13 +113,13 @@ Ghi **Total / Used** ở bước 1. Nạp đè được khi: `Total − Used + c
 | `$I` (phiên bản) | |
 | `$LocalFS/Size` trước nạp (Total / Used) | |
 | `$LocalFS/List` (tệp + cỡ) | |
-| `$WiFi/Mode` · `$Telnet/Enable` · `$Telnet/Port` · `$WiFi/PsMode` | |
-| USB `$G`: giữa / 95 % / lâu nhất ms · lần/giây · hỏng | |
-| USB `?`: giữa / 95 % / lâu nhất ms · lần/giây · hỏng | |
-| Telnet `$G`: như trên | |
-| Telnet `?`: như trên | |
+| `$WiFi/Mode` · `$Telnet/Enable` · `$Telnet/Port` · `$WiFi/PsMode` | `$WiFi/PsMode=None` (28/11, chủ dự án gửi ảnh): Wi-Fi không tiết kiệm điện, đã ở mức nhanh nhất; các mục còn lại chưa ghi |
+| USB `$G`: giữa / 95 % / lâu nhất ms · lần/giây · hỏng | **28/11, COM5 (CH340), 20 lần, hỏng 0:** giữa 9,0 ms · 95 % 9,1 ms · lâu nhất 9,5 ms · 110,8 lần/giây |
+| USB `?`: giữa / 95 % / lâu nhất ms · lần/giây · hỏng | **28/11, COM5, 20 lần, hỏng 0:** giữa 8,2 ms · 95 % 10,1 ms · lâu nhất 10,2 ms · 117,5 lần/giây |
+| Telnet `$G`: như trên | **28/11, 20 lần, hỏng 0:** giữa 16,3 ms · 95 % 44,5 ms · lâu nhất 85,0 ms · 48,0 lần/giây (`tools/do_duong_truyen.py --host`, mạng điện thoại phát, mạch IP 10.x; mạng nhà chưa đo) |
+| Telnet `?`: như trên | **28/11, 20 lần, hỏng 0:** giữa 15,4 ms · 95 % 20,7 ms · lâu nhất 24,2 ms · 62,6 lần/giây (cùng điều kiện) |
 | Tắt Wi-Fi → phần mềm báo mất sau … s | |
-| Cloudflare `--url`: lần đầu · giữa / 95 % / lâu nhất · hỏng · mạng (4G / Wi-Fi) | |
+| Cloudflare `--url`: lần đầu · giữa / 95 % / lâu nhất · hỏng · mạng (4G / Wi-Fi) | **28/11, đo từ chính PC máy chủ (không phải điện thoại), 19 lần, hỏng 0:** lần đầu 455,4 ms · giữa 129,7 ms · 95 % 142,3 ms · lâu nhất 142,3 ms · 6,5 lần/giây · không phải mở lại kết nối. Mạch ở chế độ `sim`, nên chỉ đo chặng tunnel, chưa tính chặng tới mạch. Cần đo thêm từ điện thoại 4G |
 | Điện thoại 4G: cảm nhận trạng thái / `$G` | |
 | `$LocalFS/Size` sau nạp | |
 | Bước 7: mục nào sai (số mục + ảnh) | |

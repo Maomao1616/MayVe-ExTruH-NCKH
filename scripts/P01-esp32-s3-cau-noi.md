@@ -29,6 +29,33 @@ Máy chủ (PC nhà, sau này server cloud) chạy phần mềm như hiện nay.
 
 Không dùng chân endstop / probe làm UART: có tụ lọc RC làm méo cạnh xung ở 115200 baud.
 
+### 2.1a Kết quả đo bằng đồng hồ (28/11/2026, chủ dự án đo)
+
+Đo trên bo thật, chọn chân **theo nhãn** trên sơ đồ (chưa xác nhận số chân 1→10 in trên bo):
+
+| Phép đo (mất điện) | Kết quả | Kết luận |
+|---|---|---|
+| IO23 ↔ 3V3 | **0,6 MΩ** | không có trở kéo → chân GPIO thường, không phải RESET ✅ |
+| RESET ↔ 3V3 | **5,5 kΩ** | trở kéo lên của chân EN → chân cạnh 3V3 đúng là RESET ✅ (không chạm) |
+| IO23 ↔ GND, IO19 ↔ GND | không thông (> 100 kΩ) | không chập, không tụ lớn ✅ |
+| IO23 ↔ IO19 | hở | hai chân không dính nhau ✅ |
+| 3V3 ↔ GND | không thông | nguồn 3,3 V không chập ✅ |
+
+| Phép đo (có 12 V, máy đứng yên) | Kết quả | Kết luận |
+|---|---|---|
+| 3V3 ↔ GND | 3,3 V | mức logic 3,3 V ✅ |
+| IO23, IO19 ↔ GND, **chưa khai `uart1`** | **≈ 0,135 V** | chân chưa được gán nhiệm vụ nên **lơ lửng** — số này không dùng để kết luận; phải khai `uart1` rồi khởi động lại, khi đó TX phải ~3,3 V |
+
+**Còn phải đo:** IO23 có lên **3,3 V** sau khi khai `uart1` (xác nhận đúng là TX của mạch); đầu nào là chân 1 trên bo; J11 (IO34) đủ kéo lên.
+
+**Bước đo TX (28/11, chuẩn bị bởi AI, chủ dự án nạp):**
+- Bản cấu hình đang chạy trên mạch đã được tải về và sao lưu ở `data/config_backups/20261128-1657_tu-mach_ConfigNCKH-16.yaml`.
+- Bản sửa chỉ thêm **4 dòng `uart1`** (đặt trước `spi:`), còn lại giữ nguyên.
+- **Chưa thêm `uart_channel1`.** Lý do: FluidNC bật mọi `uartN` ngay khi khởi động, dù có kênh hay không (`Main.cpp` dòng 70–71: `config->_uarts[i]->begin()`). Vì vậy chân TX đã lên mức nghỉ 3,3 V mà chưa cần kênh. Khi chưa có kênh, nhiễu trên chân RX đang để hở cũng không bị mạch hiểu thành lệnh.
+- Khi nào đấu ESP thì mới thêm `uart_channel1`.
+- **Số đo sau khi nạp `uart1` (28/11, chủ dự án đo):** IO23 = **3,3 V** (đúng là TX, khai báo chạy). IO19 = **≈ 0,13 V**, không đổi so với trước khi khai. IO19 là chân **nhận**: không ai kéo nó thì đồng hồ chỉ thấy số lơ lửng, không phải lỗi. Mã `Uart.cpp:131-145` chỉ gán chân cho UART, không thấy dòng nào bật điện trở kéo lên; **chưa kiểm** ESP-IDF bên dưới có tự bật hay không (số đo cho thấy chưa). Khi ESP32-S3 nối vào và TX của nó (nghỉ ở mức cao) nối tới IO19 thì chân này lên 3,3 V; lúc đó đo lại. Nếu ESP chưa cắm mà muốn chặn nhiễu, thêm điện trở kéo lên ~10 kΩ từ IO19 lên 3V3 (chưa làm).
+- Cùng lúc đó, WebUI trên flash là bản gốc cũ (giải nén ra 439 868 B, chưa có 3 nút bút). Sao lưu ở `data/backup/20261128-1657_tu-mach_index.html.gz`.
+
 ### 2.2 Đấu dây đề xuất (chưa đấu)
 ```
 ESP32-S3 TX  ──► EXP2 chân 1 (IO19, RX của MKS)
@@ -52,9 +79,34 @@ control:
   feed_hold_pin: gpio.34:low
   # cycle_start_pin: gpio.18:low:pu   (nếu dùng nút Chạy tiếp)
 ```
+**Thẻ SD (28/11): mạch "không nhận thẻ" vì cấu hình để `spi` và `sdcard` là `NO_PIN`, chưa chắc do thẻ.** Cấu hình mẫu chính thức cho MKS DLC32 V2.1 (`bdring/fluidnc-config-files`, `official/MKS_DLC32_21_XYZ.yaml`; nhật ký khởi động trong issue bdring/FluidNC #751 in ra đúng các chân này) khai:
+```yaml
+spi:
+  miso_pin: gpio.12
+  mosi_pin: gpio.13
+  sck_pin: gpio.14
+sdcard:
+  cs_pin: gpio.15
+  card_detect_pin: gpio.39
+```
+**Kết quả thử 28/11 (chủ dự án, thẻ 32 GB, cấu hình đã khai chân như trên):** `sdmmc_card_init failed code 0x106` → `SD card is inaccessible: ESP_ERR_NOT_SUPPORTED` → `error:60` → `Failed to mount device`. Nghĩa: **chân và khe thẻ đã chạy** (firmware tới được bước khởi tạo thẻ); thẻ hoặc driver từ chối ở bước khởi tạo. 0x106 = `ESP_ERR_NOT_SUPPORTED`. Nguồn ngoài (chưa kiểm trực tiếp trên mạch): có thẻ trả "lệnh không hợp lệ" cho CMD59 (bật CRC) làm ESP-IDF bỏ cả việc gắn thẻ dù thẻ không hỏng (FujiNet issue #1625); FluidNC issue #677 ghi thẻ cũ từng chạy rồi báo 0x106 sau khi cập nhật firmware. Cập nhật 28/11: thẻ là **SanDisk Ultra 32 GB mới mua** (khả năng hỏng thấp). Kết quả tìm kiếm cho thấy đây là lỗi tương thích đã biết của ESP-IDF ở đường SPI: espressif/esp-idf issue #15450 ("Failed to initialize the card with 0x106, but 64gb OK") nói thẻ cùng lô có cái lỗi 0x106 có cái chạy, và Espressif ghi đã có bản vá nháp cho riêng lỗi CMD59. Nghĩa là **thẻ tốt vẫn có thể bị từ chối**, mua thẻ khác là đánh cược (chưa có nguồn nào chỉ ra loại chắc chắn chạy). Không sửa được bằng cấu hình hay lệnh (không sửa firmware). Quyết định tạm: **không mua thêm thẻ**; kế hoạch ESP32-S3 (16 MB flash, "ESP giữ dữ liệu") đã thay vai trò thẻ nhớ.
+
+Chưa thử trên mạch của mình; chân 12–15, 39 chưa bị khai ở chỗ nào khác trong cấu hình hiện tại. Thẻ nên là loại SDHC ≤ 32 GB định dạng **FAT32** (thẻ lớn hơn 32 GB thường là exFAT, FluidNC không đọc).
+
 Cổng phụ vào cùng danh sách kênh với USB (`UartChannel.cpp` dòng 36): nhận G-code và ký tự tức thời như USB. **Mạch nhận lệnh từ mọi cổng cùng lúc** (USB, telnet, WebUI, UART phụ): đang vẽ qua ESP thì không bấm WebUI.
 
 ## 3. Phần mềm: hướng đã chốt (chủ dự án 27/11: "ESP giữ dữ liệu, tải dần")
+**Chạy tệp nằm trên mạch thì vẫn xem và dừng được (đọc mã FluidNC 4.1.1, 28/11, chưa thử trên mạch):**
+- `$LocalFS/Run=<tệp>` đưa tệp vào hàng việc nhúng của chính mạch (`FileCommands.cpp:256-286`, `Job::nest`). Mạch tự đọc từng dòng, **không cần máy chủ hay ESP đẩy**; cổng nào gửi lệnh chạy chỉ là cổng nhận kết quả.
+- **Xem trạng thái:** `?` từ bất kỳ cổng nào vẫn trả được. Khi đang chạy tệp, báo cáo có thêm trường `SD:<phần trăm>,<đường dẫn>` (`InputFile.cpp:92-94`; nhãn "SD" dùng chung cả tệp flash). Máy chủ đọc trường này làm thanh tiến trình.
+- **Dừng:** ký tự tức thời `!` (giữ), `~` (tiếp tục), `0x18` (Reset mềm) từ **bất kỳ cổng nào** có hiệu lực ngay, không đi qua hàng việc. Reset hủy việc đang chạy (`Protocol.cpp:1186-1197`, `Job::abort`).
+- **Thử trên mạch 28/11 (chủ dự án):** `$LocalFS/Run=` từ WebUI chạy được. Trong lúc chạy, kể cả tạm dừng, các lệnh hỏi IP, đọc flash và mở trang WebUI đều không được. Đọc mã: lệnh tệp (`FileCommands.cpp:65, 100, 181, 204`) trả lỗi `IdleError` khi máy không ở Idle / Alarm, nên **đọc flash bị chặn là theo thiết kế**. Lệnh hỏi IP và việc không mở được WebUI thì **chưa tìm ra nguyên nhân** (chưa kiểm chứng). Ký tự tức thời (`?`, `!`, `~`, `0x18`) đi đường khác, xử lý ngay khi byte tới, không xếp hàng cùng lệnh (`Channel.cpp:368-403`), nên các lệnh bị chặn **chưa nói gì** về `0x18`. Cách thử: mở sẵn WebUI (hoặc phần mềm mình ở chế độ telnet) **trước** khi chạy tệp, bút nâng lên, rồi bấm Reset khi đang chạy.
+- **Kết quả 28/11 (chủ dự án): Reset từ phần mềm mình qua telnet khi đang chạy → máy dừng ngay.** Trạng thái Alarm, "Reset khi đang chạy (3)", `ERROR 113` (= `Reset`, `Error.h:76`), vị trí còn giữ (X 39,631 / Y 147,669) nhưng cần Mở khóa ($X) và Home lại (`must_home: true`). Sau khi dừng, mở WebUI được lại.
+- **Vì sao đang chạy thì WebUI bị chặn (đọc mã, chưa đo):** `execute_line` (`ProcessSettings.cpp:1351-1366`). Khi có việc đang chạy trên một cổng, mọi dòng từ cổng **khác** mà "cần ngữ cảnh giao thức" (gcode, lệnh ghi, `[ESPxxx]` lạ, tức lệnh mở đầu của WebUI) bị trả **lỗi 120 `AnotherInterfaceBusy`**; chỉ lệnh đọc không tác dụng phụ mới chạy được. Ký tự tức thời (`?`, `!`, `~`, `0x18`) không qua đường này nên vẫn chạy (đúng với kết quả Reset ở trên). Khi hàng lệnh đầy (`cmd_queue_defer` thất bại) cổng khác cũng nhận lỗi 120. WebUI thấy lỗi 120 hiện hộp "Connection failed! is your FW correct?" (khớp ảnh chủ dự án). Đây là hành vi của firmware 4.1.1, không đổi được bằng cấu hình.
+- **Hệ quả cho ESP32-S3 (đọc mã, chưa thử):** cổng nào **sở hữu** việc đang chạy thì không bị chặn (`ProcessSettings.cpp:1355`: chỉ cổng khác `jc` mới bị lỗi 120). Nên ESP phải là cổng gửi `$LocalFS/Run=` hoặc tự đẩy G-code; WebUI / telnet của mạch lúc đó bị chặn (chấp nhận được). Nếu việc do cổng khác bắt đầu thì ESP chỉ còn `?`, `!`, `~`, `0x18`, nhưng bấy nhiêu là đủ xem trạng thái và dừng. Ký tự tức thời trên UART chỉ bị coi là thường trong đúng một trường hợp: `~` giữa chuỗi phím Delete khi bộ soạn dòng đang bật (`lineedit.cpp:350-358`).
+- **Phần mềm mình:** nút Reset chỉ Reset mạch; tác vụ trong backend (`job.py`) vẫn còn cho tới khi bấm **Hủy tác vụ** (`machine.py:726`, chọn reset / soft / hard) hoặc mất kết nối (`job.py` chỉ `abort` ở `machine.py:191, 206`). Chưa kiểm tác vụ tự thất bại sau `RESPONSE_TIMEOUT_S` hay chờ mãi, và có nên cho Reset tự hủy tác vụ không (đổi hành vi, phải xem docs/08 trước).
+- Hệ quả: đường tunnel và ESP chỉ cần mang `?`, `!`, `~`, `0x18` và một lệnh chạy; không phải đẩy từng dòng. Việc phải làm thêm ở phần mềm mình: tệp phải nạp lên flash trước (`views/boardfiles.js`), và mất hiển thị từng dòng như hiện nay (chỉ còn phần trăm).
+
 **Số đo:** qua Cloudflare mỗi lượt ~0,13 s, có lần 1,16 s (docs/07 mục 4). **Mô phỏng** (`tools/mo_phong_gui_lenh.py`, mô hình, không phải số đo):
 
 | Cách gửi (3000 dòng nét 0,5 mm, lý tưởng 11,2 s) | Trễ đo được | 4G giật (0,3 s, vọt 3 s, 8 %) |
@@ -107,7 +159,7 @@ Cách c, đọc mã FluidNC 4.1.1 (`UartChannel.h:68-79`, `Channel.cpp:242-300`)
 |---|---|---|---|---|
 | 1 | Đọc sơ đồ, chọn chân (mục 2) | Claude | bảng chân | ✅ 27/11 (chưa đo) |
 | 2 | Mô phỏng trễ, chốt kho / gói / nạp trước (mục 3) | Claude | `tools/mo_phong_gui_lenh.py` + `tests/test_mo_phong_gui_lenh.py` | ✅ 27/11 (mô hình) |
-| 3 | Đo bằng đồng hồ: IO19, IO23 không dính tụ / điện trở lạ; J11 đủ kéo lên | chủ dự án | ảnh + số | ⏳ |
+| 3 | Đo bằng đồng hồ: IO19, IO23 không dính tụ / điện trở lạ; J11 đủ kéo lên | chủ dự án | ảnh + số | 🟡 28/11: IO23 / IO19 / GND / RESET xong (mục 2.1a); còn TX sau khi khai `uart1` và J11 |
 | 4 | Mua ESP32-S3 N16R8; chụp sơ đồ chân bo mua về | chủ dự án | ảnh | ⏳ |
 | 5 | Mạch giả ESP trong máy chủ (giả lập kho + UART) + `links/esp_link.py` + đường WebSocket thiết bị + test | Claude | pytest với mạch giả có trễ; khóa chuyển động áp cho `esp` | ⏳ **phải hỏi** (cấu trúc mới, đụng an toàn) |
 | 6 | Mã ESP32-S3 (Arduino / ESP-IDF, chưa chọn): Wi-Fi + trang cài Wi-Fi, WebSocket TLS, kho trong PSRAM, đếm ký tự UART, tự `!` khi mất máy chủ | Claude viết, chủ dự án nạp | thử với MKS **không lắp bút / nhấc bút**, chạy tệp 7.6 | ⏳ |
