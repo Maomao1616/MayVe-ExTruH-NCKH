@@ -83,8 +83,13 @@ if (-not (Test-Port $port)) {
   if ($netHosts.Count -gt 0) { $env:EXTRUXY_ALLOWED_HOSTS = $env:EXTRUXY_ALLOWED_HOSTS + "," + ($netHosts -join ",") }
   # Chi ghi LOI khi khoi dong (khong ghi tung yeu cau), ghi de moi lan bat: xem khi server khong len.
   New-Item -ItemType Directory -Force -Path $env:EXTRUXY_DATA_DIR | Out-Null
+  # --reload (28/11/2026, chu du an yeu cau): sua ma Python trong backend\app thi server tu nap lai, khoi bam icon lai.
+  # Chi theo doi backend\app (--reload-dir app, tinh theo WorkingDirectory=backend): KHONG theo doi data\,
+  # neu khong thi ghi ban thao / nhat ky / pin.txt se lam server khoi dong lai giua luc dang ve.
+  # Can watchfiles (co trong requirements.txt va trong Python\). Dang ve thi dung sua ma: nap lai = dut ket noi may.
+  # Tat --reload: xoa hai muc "--reload","--reload-dir","app" o duoi.
   $proc = Start-Process $python -PassThru -WindowStyle Hidden -WorkingDirectory (Join-Path $root "backend") `
-    -ArgumentList "-m","uvicorn","app.main:app","--host","0.0.0.0","--port",$port,"--no-access-log","--log-level","warning" `
+    -ArgumentList "-m","uvicorn","app.main:app","--host","0.0.0.0","--port",$port,"--no-access-log","--log-level","warning","--reload","--reload-dir","app" `
     -RedirectStandardError (Join-Path $root "data\server-loi.txt")
   $up = $false
   for ($i = 0; $i -lt 200; $i++) {              # toi da ~30 giay
