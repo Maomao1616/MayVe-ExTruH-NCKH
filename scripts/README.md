@@ -12,4 +12,5 @@
 ## Danh sách
 | Phiếu | Việc | Trạng thái |
 |---|---|---|
-| [P01-esp32-s3-cau-noi.md](P01-esp32-s3-cau-noi.md) | ESP32-S3 N16R8 làm cầu nối máy chủ ↔ MKS qua UART: chân, dây, cấu hình, kiến trúc kho lệnh, các gói việc | ⏳ chuẩn bị xong phần đọc sơ đồ + mô phỏng; chưa viết mã |
+| [P01-esp32-s3-cau-noi.md](P01-esp32-s3-cau-noi.md) | ESP32-S3 N16R8 làm cầu nối máy chủ ↔ MKS qua UART: chân, dây, cấu hình, kiến trúc kho lệnh, các gói việc | ⏳ chuẩn bị xong phần đọc sơ đồ + mô phỏng; 28/11 chủ dự án duyệt viết mã (Arduino, không dùng Cloudflare Access) |
+| [P02-do-mach-tai-nha.md](P02-do-mach-tai-nha.md) | Phiếu **cho chủ dự án**: đo USB → telnet → Cloudflare, xem bộ nhớ tệp, nạp WebUI mới và kiểm từng nút, cách cứu khi WebUI hỏng; có bảng kết quả để điền | ⏳ tối 28/11 |

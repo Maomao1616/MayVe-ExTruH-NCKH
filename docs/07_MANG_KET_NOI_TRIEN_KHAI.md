@@ -414,7 +414,9 @@ Mục đích: thêm **một lựa chọn** nối máy chủ với mạch không 
 | Tiết kiệm điện Wi-Fi | `$WiFi/PsMode` mặc định `None` (phản hồi nhanh nhất) | `esp32/WifiImpl.cpp` |
 | Tên và IP | `$Hostname` = `fluidnc` (mDNS `fluidnc.local`); xem IP bằng `$System/IP` | `NetSettings.cpp`, `WifiConfig.cpp` |
 | Lệnh cài Wi-Fi | `$WiFi/Mode`, `$Sta/SSID`, `$Sta/Password`, `$AP/SSID`, `$AP/Password` | `WifiConfig.cpp` 678–698 |
-| Bộ nhớ tệp của mạch (bản 4 MB) | 192 KB (`min_littlefs.csv`): chứa `config.yaml` + WebUI `index.html.gz` (~110 KB) | `min_littlefs.csv` |
+| Bộ nhớ tệp của mạch (bản 4 MB) | 192 KB (`min_littlefs.csv`): chứa `config.yaml` + WebUI `index.html.gz` (~110 KB). Xem qua USB: `$LocalFS/Size` (Total / Used), `$LocalFS/List` | `min_littlefs.csv`; `FileCommands.cpp` 26, 699–703 |
+| Nạp đè tệp (WebUI) | Ghi đè tại chỗ: đủ khi chỗ trống + cỡ tệp cũ ≥ cỡ tệp mới; nạp đứt giữa chừng thì xóa phần dở | `WebUI/WebUIServer.cpp` 1407–1423 |
+| Cứu khi WebUI hỏng | Thiếu `index.html.gz` thì mạch tự hiện **trang quản lý tệp dựng sẵn**; `http://<IP>/?forcefallback=yes` mở trang đó bất cứ lúc nào. Qua USB còn có `$Xmodem/Receive` (chưa thử) | `WebUIServer.cpp` 665–675; `FileCommands.cpp` 723 |
 
 ## 11.3 Đã làm trong phần mềm (26/11, commit `3962d63`)
 | Tệp | Thay đổi |
@@ -452,8 +454,8 @@ Mục đích: thêm **một lựa chọn** nối máy chủ với mạch không 
 | 1 | Kiểm trên mạch (chỉ đọc): `$I`, `$WiFi/Mode`, `$Telnet/Enable`, `$Telnet/Port`, `$WiFi/PsMode`, `$System/IP`. Không gửi mật khẩu cho ai | chủ dự án |
 | 2 | Đổi mật khẩu mạng dự phòng (`$AP/Password`) hoặc đặt `$WiFi/Mode=STA` | chủ dự án (ghi xuống mạch = người bấm) |
 | 3 | Nối thử qua Wi-Fi bằng phần mềm, **chỉ xem trạng thái**, không chạy (khởi động lại phần mềm trước) | chủ dự án |
-| 4 | Viết `tools/do_duong_truyen.py`: gửi 500 lần `$G` (chỉ đọc, chạy được cả khi Alarm), in số dòng/giây và thời gian đi–về (trung vị / 95 % / lớn nhất); `--serial COMx` hoặc `--host fluidnc.local` | Claude, chưa làm |
-| 5 | Đo: `$G` qua USB và qua Wi-Fi; tệp 7.6 (bút nâng, vẽ trên không; mốc USB ~125 dòng/giây); tắt điểm phát giữa chừng, ghi số giây báo mất, mạch chạy thêm bao lâu, bút ở đâu | chủ dự án |
+| 4 | ✅ 28/11 `tools/do_duong_truyen.py`: 500 lần `$G` và `?` (chỉ đọc), in lần/giây và thời gian đi–về (giữa / 95 % / lâu nhất); `--port COMx`, `--host <IP>`, `--sim`, `--url <tên miền>` (chặng Cloudflare) | Claude |
+| 5 | Đo theo **phiếu [P02](../scripts/P02-do-mach-tai-nha.md)** (USB → telnet → Cloudflare, cùng bảng kết quả): `$G` qua USB và qua Wi-Fi; tệp 7.6 (bút nâng, vẽ trên không; mốc USB ~125 dòng/giây); tắt điểm phát giữa chừng, ghi số giây báo mất, mạch chạy thêm bao lâu, bút ở đâu | chủ dự án |
 | 6 | Quyết theo số đo: gần bằng USB thì dùng; chậm thì gửi dồn; hay rớt thì giữ USB làm chính | cùng quyết |
 
 # 12. WebUI của FluidNC và việc đổi giao diện
@@ -477,7 +479,9 @@ Nguồn gốc (suy luận, chưa có nguồn nói thẳng ở phần lịch sử
 ## 12.3 Vì sao không đưa tab Điều khiển của mình vào mạch
 Tab Điều khiển chỉ là vỏ; **khóa chuyển động, PIN, gửi từng dòng, dừng an toàn, chạy tiếp, nhật ký đều nằm ở backend Python**, mạch không có Python. Trang trên điện thoại mà tự gửi từng dòng thì điện thoại tắt màn là bản vẽ dừng. Thêm một cửa điều khiển nữa không qua PIN cũng là giảm an toàn. Kết luận: giữ WebUI gốc làm đường cứu hộ; mọi điều khiển bản vẽ đi qua phần mềm.
 
-## 12.4 Đổi giao diện WebUI, giữ nguyên chức năng (ý của chủ dự án 27/11, **chưa làm**)
+## 12.4 Đổi giao diện WebUI, giữ nguyên chức năng (ý của chủ dự án 27/11; **bản đầu đã làm 28/11**, chưa nạp)
+**28/11:** giao diện sáng theo `tokens.css`, Dashboard hai cột như tab Điều khiển, ẩn Override / spindle / flood / mist / trục A, đảo vị trí nút Y (↑ = Y−), thêm 3 nút Bút Z5 / Z3 / Z0. Danh sách tệp đã sửa ở [webui/README.md](../webui/README.md). Tệp nạp: `webui\index.html.gz` (~123 KB, không lên Git). Nạp và kiểm theo phiếu [P02](../scripts/P02-do-mach-tai-nha.md) bước 5–7.
+
 | | Cách A: chèn CSS của mình vào tệp có sẵn | Cách B: build lại từ mã nguồn GitHub |
 |---|---|---|
 | Làm gì | Giải nén, thêm một khối `<style>` đè lên Bootstrap, nén lại thành `index.html.gz` | Tải mã nguồn về thư mục riêng, sửa HTML/CSS, build bằng Node |

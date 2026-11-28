@@ -63,8 +63,8 @@ Tổng quát: bút **UM-100**, giấy Ivory 250 g/m² mặt bóng, A4; ghi ở g
 | C4 | **Khóa Wi-Fi của mạch MKS** | trước khi cho người khác vào mạng: đổi `$AP/Password` (mật khẩu mặc định của firmware công khai) hoặc tắt Wi-Fi của mạch ([07](07_MANG_KET_NOI_TRIEN_KHAI.md) mục 11.5) | thử nối lại bằng mật khẩu cũ phải không vào được |
 | C5 | **Âm báo xong / lỗi** | chạy một bản vẽ ngắn (hoặc máy giả), chuyển sang tab khác | nghe 3 nốt lên khi xong; tiêu đề tab nhấp nháy; tắt được ở Cài đặt → Hoạt động; lỗi thì 2 nốt trầm |
 | C6 | **Nối mạch qua Wi-Fi (chỉ xem)** | Cài đặt → Kết nối → Wi-Fi, địa chỉ `fluidnc.local` hoặc IP điểm phát; **chưa** mở khóa chuyển động; chạy lệnh `$I`, `$G` ([07](07_MANG_KET_NOI_TRIEN_KHAI.md) mục 11.6 việc 1–3) | nối được; trạng thái và tọa độ cập nhật; nút chạy vẫn khóa; rút điểm phát thì phần mềm báo mất sóng sau ~3 s |
-| C7 | **Đo đường truyền USB so với Wi-Fi** | sau khi có `tools/do_duong_truyen.py` ([07](07_MANG_KET_NOI_TRIEN_KHAI.md) mục 11.6 việc 4): 500 lần `$G` mỗi đường; rồi tệp 7.6 (bút nâng) mỗi đường | số dòng/giây, thời gian đi–về (trung vị / 95 % / lớn nhất); mốc USB ~125 dòng/giây |
-| C8 | **Độ trễ Cloudflare lúc khác và qua 4G** | lặp cách đo ở [07](07_MANG_KET_NOI_TRIEN_KHAI.md) mục 4 (25 lần `/api/health` qua tên miền): lúc khác trong ngày; laptop nối 4G điện thoại | trung vị và số lần vọt trên 1 s; mốc 27/11: ~0,13 s, 1 lần 1,16 s |
+| C7 | **Đo đường truyền USB so với Wi-Fi** (C6–C8 làm theo phiếu [P02](../scripts/P02-do-mach-tai-nha.md)) | `tools/do_duong_truyen.py --port COM5`, rồi `--host <IP mạch>` ([07](07_MANG_KET_NOI_TRIEN_KHAI.md) mục 11.6 việc 4): 500 lần `$G` và `?` mỗi đường; thêm `--url <tên miền>` từ máy dùng 4G cho chặng Cloudflare; rồi tệp 7.6 (bút nâng) mỗi đường | số dòng/giây, thời gian đi–về (trung vị / 95 % / lớn nhất); mốc USB ~125 dòng/giây |
+| C8 | **Độ trễ Cloudflare lúc khác và qua 4G** | `tools/do_duong_truyen.py --url <tên miền>` (50 lần `/api/status` trên một kết nối giữ mở, lần đầu tính riêng): lúc khác trong ngày; laptop nối 4G điện thoại | trung vị và số lần vọt trên 1 s; mốc 27/11: ~0,13 s, 1 lần 1,16 s |
 | C9 | **Nút dừng cứng** (khi đã nối dây, sau ESP32-S3) | nút `feed_hold_pin` / `cycle_start_pin` khi máy chạy máy giả hoặc không có bút; rút mạng giữa bản vẽ | nút phải dừng / chạy tiếp được **dù mất mạng**; bút ở đâu khi dừng |
 
 ### D. Bản mang đi, máy chủ mới
@@ -200,6 +200,7 @@ Chạy bằng Python của phần mềm: `cd backend` rồi `.\.venv\Scripts\pyt
 | `style_preview.py` | vẽ thử một ảnh nhiều kiểu ra PNG + số nét | một ảnh | ✅ |
 | `make_test_gcode.py` | sinh G-code các bài thử máy (mục 6) | không | ✅ |
 | `mo_phong_gui_lenh.py` | **mô hình** gửi G-code qua mạng có trễ: so gửi từng dòng / đếm ký tự / kho trên ESP32-S3 ([07](07_MANG_KET_NOI_TRIEN_KHAI.md) mục 13) | không | ✅ 27/11 |
+| `do_duong_truyen.py` | **đo thật** đường truyền, chỉ lệnh đọc: `$G` (chờ `ok`) và `?` (chờ `<...>`) qua `--port COM5` (USB, tắt phần mềm trước) / `--host <IP>` (telnet) / `--sim`; hoặc `--url https://plotter.tenmien.com` đo chặng Cloudflare (GET `/api/status` trên một kết nối giữ mở). In giữa / 95 % / lâu nhất (ms), lần/giây, số lần hỏng. Máy giả trả `?` ngay nên ra 0 ms | không | ✅ 28/11 (máy giả, chưa đo mạch) |
 | `export_context.py`, `probe_vpype.py` | xuất mã cho AI / dò phiên bản gói khi lỗi cài đặt | không | ✅ |
 
 ### 9.2 Đo thời gian + RAM đỉnh: `tools/do_thoi_gian.py` (mới 22/11/2026)

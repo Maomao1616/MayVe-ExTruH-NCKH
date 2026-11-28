@@ -120,7 +120,7 @@ Cách c, đọc mã FluidNC 4.1.1 (`UartChannel.h:68-79`, `Channel.cpp:242-300`)
 - USB và Wi-Fi telnet vẫn chạy như cũ; toàn bộ test qua.
 
 ## 6. Câu hỏi còn mở
-- Thư viện ESP: Arduino (dễ đọc) hay ESP-IDF (chặt hơn)? Đề xuất Arduino + thư viện WebSocket có TLS.
+- ✅ 28/11 chủ dự án duyệt viết mã gói 5–6 ("cứ thoải mái"); dùng **Arduino** (đề xuất, chủ dự án không phản đối). ESP32-S3 về khoảng 29/11, chủ dự án hàn dây và nạp.
 - N (giây mất máy chủ thì tự `!`) và cỡ bộ đệm UART phụ của MKS: chốt sau khi đo.
 - Ai hỏi trạng thái `?`: ESP tự hỏi tại chỗ (đề xuất) hay MKS tự báo `report_interval_ms` (mục 3.2). Chốt khi làm gói 5–6.
-- Cloudflare Access chặn thiết bị không đăng nhập: dùng "service token" cho ESP hay đường riêng không qua Access.
+- ✅ 28/11 **không dùng Cloudflare Access** (chủ dự án: để làm dự phòng sau cùng). ESP xác thực bằng chìa khóa thiết bị riêng ở `data/`.
