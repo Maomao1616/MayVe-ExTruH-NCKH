@@ -7,7 +7,9 @@
 #
 # Tai tu nguon chinh thuc: github.com/arduino/arduino-cli (ban 1.1.1) va espressif.github.io (loi esp32).
 # arduino-cli dat o %USERPROFILE%\arduino-cli (ngoai repo). Khong in chia khoa ra man hinh.
+#   powershell -ExecutionPolicy Bypass -File esp\build.ps1 -Certs         # sinh lai esp\chung_chi.h tu kho chung chi Windows
 param(
+  [switch]$Certs,
   [switch]$Setup,
   [switch]$NewKey,
   [switch]$Force,
@@ -29,6 +31,34 @@ $Fqbn    = "esp32:esp32:esp32s3:PSRAM=opi,FlashSize=16M,CDCOnBoot=cdc,PartitionS
 function Invoke-Cli {
   & $Cli @args
   if ($LASTEXITCODE -ne 0) { throw "arduino-cli $($args -join ' ') failed ($LASTEXITCODE)" }
+}
+
+if ($Certs) {
+  # Chung chi GOC (cong khai, khong bi mat) ma ESP tin de xac minh may chu Cloudflare.
+  # Lay tu kho goc cua Windows (LocalMachine\Root), khong go tay. Cloudflare Universal SSL co the doi giua
+  # Let's Encrypt / Google Trust Services / SSL.com: lay ca LE va SSL.com co san trong kho.
+  $want = @("CN=ISRG Root X1,", "CN=ISRG Root X2,", "CN=SSL.com Root Certification Authority RSA,", "CN=SSL.com Root Certification Authority ECC,")
+  $sb = New-Object System.Text.StringBuilder
+  [void]$sb.AppendLine("// chung_chi.h -- SINH TU DONG boi: esp\build.ps1 -Certs  (khong sua tay)")
+  [void]$sb.AppendLine("// Chung chi goc CONG KHAI (khong bi mat) lay tu kho goc Windows ngay " + (Get-Date -Format "yyyy-MM-dd") + ".")
+  [void]$sb.AppendLine("// ESP chi noi may chu khi chuoi chung chi cua ten mien dan ve mot trong cac goc nay.")
+  [void]$sb.AppendLine("#pragma once")
+  [void]$sb.AppendLine("static const char SERVER_CA[] =")
+  foreach ($w in $want) {
+    $c = Get-ChildItem Cert:\LocalMachine\Root | Where-Object { ($_.Subject + ",") -like ($w + "*") } | Sort-Object NotAfter -Descending | Select-Object -First 1
+    if ($null -eq $c) { Write-Host "Not in Windows store, skipped: $w"; continue }
+    [void]$sb.AppendLine("// " + $c.Subject.Split(",")[0] + " | het han " + $c.NotAfter.ToString("yyyy-MM-dd") + " | SHA1 " + $c.Thumbprint)
+    $b64 = [Convert]::ToBase64String($c.RawData)
+    [void]$sb.AppendLine('"-----BEGIN CERTIFICATE-----\n"')
+    for ($i = 0; $i -lt $b64.Length; $i += 64) {
+      [void]$sb.AppendLine('"' + $b64.Substring($i, [Math]::Min(64, $b64.Length - $i)) + '\n"')
+    }
+    [void]$sb.AppendLine('"-----END CERTIFICATE-----\n"')
+  }
+  [void]$sb.AppendLine(";")
+  [System.IO.File]::WriteAllText((Join-Path $Here "chung_chi.h"), $sb.ToString(), (New-Object System.Text.UTF8Encoding($false)))
+  Write-Host "Wrote esp\chung_chi.h"
+  if (-not $Setup -and -not $NewKey -and $Port -eq "") { return }
 }
 
 if ($Setup) {

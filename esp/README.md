@@ -15,6 +15,7 @@ Giống một người trực máy ở cạnh máy vẽ:
 |---|---|---|
 | `esp.ino` | Mã chạy trên ESP32-S3 (Arduino) | có |
 | `bi_mat.example.h` | Mẫu tệp bí mật | có |
+| `chung_chi.h` | Chứng chỉ gốc công khai để xác minh máy chủ (sinh bằng `build.ps1 -Certs`) | có |
 | `bi_mat.h` | Wi-Fi, tên miền, chìa khóa thiết bị | **không** |
 | `platformio.ini` | Cấu hình biên dịch bằng PlatformIO (cách chính) | có |
 | `build.ps1` | Tạo chìa khóa (`-NewKey`); cài / biên dịch bằng arduino-cli (cách phụ) | có |
@@ -64,8 +65,13 @@ Nếu bước 4 báo sai tùy chọn bo: chạy `arduino-cli board details -b es
 5. Rút Wi-Fi điện thoại giữa bài: máy phải tự tạm dừng trong ~2 s (đèn tím).
 6. Bài dài (vài nghìn dòng) xem có khựng không (Biểu đồ + `tools/log_read.py`).
 
+## Chứng chỉ (ESP xác minh máy chủ, thêm 28/11)
+ESP chỉ nối khi máy chủ đưa ra chứng chỉ **đúng tên miền** và chuỗi chứng chỉ dẫn về một **gốc** trong `chung_chi.h`. Nhờ vậy kẻ giả làm máy chủ không lấy được chìa khóa thiết bị.
+- `chung_chi.h` là chứng chỉ gốc **công khai** (không bí mật, lên Git), sinh bằng `esp\build.ps1 -Certs` từ kho gốc của Windows: ISRG Root X1, ISRG Root X2 (Let's Encrypt), SSL.com RSA, SSL.com ECC.
+- Kiểm 28/11 bằng `openssl s_client -CAfile`: tên miền thật → `Verify return code: 0 (ok)`; giả tên miền khác → `62 (hostname mismatch)`. Chuỗi Cloudflare gửi: tên miền → YE2 → Root YE → ISRG Root X2 (X1 ký chéo).
+- **Rủi ro:** Cloudflare có thể đổi hãng cấp chứng chỉ (Let's Encrypt / Google Trust Services / SSL.com). Đổi sang **Google Trust Services** thì ESP từ chối nối (gốc GTS không có trong kho Windows máy này nên chưa thêm được). Dấu hiệu: log `[ws] disconnected` lặp mãi dù Wi-Fi tốt. Cách sửa: thêm gốc GTS vào `chung_chi.h` rồi nạp lại ESP.
+
 ## Rủi ro đã biết, chưa xử lý
-- **Chưa kiểm chứng chỉ TLS:** `beginSSL` không có CA thì ESP không xác minh máy chủ (thư viện dùng chế độ không kiểm). Người chen giữa mạng có thể đọc được chìa khóa. Sửa sau: dùng `beginSslWithCA` với chứng chỉ gốc của Cloudflare.
 - **Cỡ bộ đệm nhận của MKS ở cổng UART phụ chưa kiểm**: ESP dùng 128 byte cho an toàn (`MKS_RX_BYTES`). Đo rồi tăng nếu thấy chậm.
 - **Chưa có trang cài Wi-Fi**: đổi Wi-Fi phải sửa `bi_mat.h` rồi nạp lại.
 - Tiến độ và "Tiếp tục từ điểm dừng" dùng số dòng ESP báo đã chạy (không phải số dòng đã gửi). Thử thật ở bước 5.

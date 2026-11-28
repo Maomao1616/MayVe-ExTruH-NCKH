@@ -18,6 +18,7 @@
 #include <WebSocketsClient.h>
 #include <ArduinoJson.h>
 #include "bi_mat.h"            // chep tu bi_mat.example.h; khong len Git
+#include "chung_chi.h"         // chung chi goc CONG KHAI de xac minh may chu (sinh boi build.ps1 -Certs)
 
 // ---------------- Thong so (doi o day, ghi ly do) ----------------
 #define FW_VERSION       "0.1-2026-11-28"
@@ -248,7 +249,11 @@ void setup() {
   WiFi.setSleep(false);                                   // khong tiet kiem dien: tre thap (nhu $WiFi/PsMode=None)
   WiFi.begin(WIFI_SSID, WIFI_PASS);
 
-  ws.beginSSL(SERVER_HOST, SERVER_PORT, "/api/device/ws");   // TLS; chua kiem chung chi (README: rui ro, cach them CA)
+  // TLS CO xac minh may chu: chuoi chung chi cua SERVER_HOST phai dan ve mot goc trong chung_chi.h, va ten mien phai khop.
+  // (beginSSL khong CA thi thu vien goi setInsecure(): khong kiem gi, WebSocketsClient.cpp:295-300.)
+  // Loi chung chi -> log "[ws] disconnected" lap lai, khong noi duoc: xem README muc "Chung chi".
+  // Khong so ngay het han: loi Arduino 2.0.17 tat CONFIG_MBEDTLS_HAVE_TIME_DATE, nen khong can lay gio qua mang.
+  ws.beginSslWithCA(SERVER_HOST, SERVER_PORT, "/api/device/ws", SERVER_CA);
   ws.onEvent(onWs);
   ws.setReconnectInterval(2000);
   ws.enableHeartbeat(5000, 3000, 2);                      // ping WebSocket: phat hien ket noi chet
