@@ -1,0 +1,83 @@
+# build.ps1 -- bien dich (va nap neu chi dinh cong) ma ESP32-S3 cau noi (esp.ino). NGUOI chay, khong phai AI.
+#
+#   powershell -ExecutionPolicy Bypass -File esp\build.ps1 -Setup         # lan dau: tai arduino-cli + loi esp32 + thu vien
+#   powershell -ExecutionPolicy Bypass -File esp\build.ps1 -NewKey        # tao chia khoa: data\esp_key.txt + esp\bi_mat.h
+#   powershell -ExecutionPolicy Bypass -File esp\build.ps1                # chi bien dich (kiem loi)
+#   powershell -ExecutionPolicy Bypass -File esp\build.ps1 -Port COM7     # bien dich roi NAP xuong ESP o COM7
+#
+# Tai tu nguon chinh thuc: github.com/arduino/arduino-cli (ban 1.1.1) va espressif.github.io (loi esp32).
+# arduino-cli dat o %USERPROFILE%\arduino-cli (ngoai repo). Khong in chia khoa ra man hinh.
+param(
+  [switch]$Setup,
+  [switch]$NewKey,
+  [switch]$Force,
+  [string]$Port = ""
+)
+$ErrorActionPreference = "Stop"
+
+$Here    = $PSScriptRoot
+$Root    = Split-Path $Here -Parent
+$CliDir  = Join-Path $env:USERPROFILE "arduino-cli"
+$Cli     = Join-Path $CliDir "arduino-cli.exe"
+$CliUrl  = "https://github.com/arduino/arduino-cli/releases/download/v1.1.1/arduino-cli_1.1.1_Windows_64bit.zip"
+$CoreUrl = "https://espressif.github.io/arduino-esp32/package_esp32_index.json"
+$Core    = "esp32:esp32@3.0.7"
+$Libs    = @("WebSockets@2.6.1", "ArduinoJson@7.2.0")
+# ESP32-S3 N16R8: PSRAM octal (opi), flash 16 MB, cong USB lam Serial (xem log). Kiem tuy chon: arduino-cli board details -b esp32:esp32:esp32s3
+$Fqbn    = "esp32:esp32:esp32s3:PSRAM=opi,FlashSize=16M,CDCOnBoot=cdc,PartitionScheme=app3M_fat9M_16MB"
+
+function Invoke-Cli {
+  & $Cli @args
+  if ($LASTEXITCODE -ne 0) { throw "arduino-cli $($args -join ' ') failed ($LASTEXITCODE)" }
+}
+
+if ($Setup) {
+  if (-not (Test-Path $Cli)) {
+    New-Item -ItemType Directory -Force $CliDir | Out-Null
+    $zip = Join-Path $CliDir "cli.zip"
+    Write-Host "Downloading arduino-cli 1.1.1 ..."
+    Invoke-WebRequest -Uri $CliUrl -OutFile $zip -UseBasicParsing
+    Expand-Archive -Path $zip -DestinationPath $CliDir -Force
+    Remove-Item $zip
+  }
+  Invoke-Cli config init --overwrite --additional-urls $CoreUrl
+  Invoke-Cli core update-index
+  Write-Host "Installing $Core (about 1 GB, takes a while) ..."
+  Invoke-Cli core install $Core
+  foreach ($lib in $Libs) { Invoke-Cli lib install $lib }
+  Write-Host "Setup done."
+}
+
+if ($NewKey) {
+  $keyFile = Join-Path $Root "data\esp_key.txt"
+  $hFile   = Join-Path $Here "bi_mat.h"
+  if (((Test-Path $keyFile) -or (Test-Path $hFile)) -and -not $Force) {
+    throw "data\esp_key.txt or esp\bi_mat.h already exists. Use -Force to replace BOTH (old ESP must be re-flashed)."
+  }
+  $chars = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789".ToCharArray()
+  $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+  $bytes = New-Object byte[] 32
+  $rng.GetBytes($bytes)
+  $key = -join ($bytes | ForEach-Object { $chars[$_ % $chars.Length] })
+  New-Item -ItemType Directory -Force (Split-Path $keyFile) | Out-Null
+  [System.IO.File]::WriteAllText($keyFile, $key + "`n", (New-Object System.Text.UTF8Encoding($false)))
+  $tmpl = [System.IO.File]::ReadAllText((Join-Path $Here "bi_mat.example.h"))
+  $tmpl = $tmpl.Replace('"dan-chia-khoa-o-day"', '"' + $key + '"')
+  [System.IO.File]::WriteAllText($hFile, $tmpl, (New-Object System.Text.UTF8Encoding($false)))
+  Write-Host "Key written to data\esp_key.txt and esp\bi_mat.h (not shown). Now edit WIFI_SSID / WIFI_PASS / SERVER_HOST in esp\bi_mat.h."
+  if (-not $Setup -and $Port -eq "") { return }
+}
+
+if (-not (Test-Path $Cli)) { throw "arduino-cli not found. Run: esp\build.ps1 -Setup" }
+if (-not (Test-Path (Join-Path $Here "bi_mat.h"))) { throw "esp\bi_mat.h missing. Run: esp\build.ps1 -NewKey, then fill Wi-Fi / server." }
+
+$out = Join-Path $Here "build"
+Write-Host "Compiling for $Fqbn ..."
+Invoke-Cli compile --fqbn $Fqbn --output-dir $out $Here
+Write-Host "Compiled: $out"
+
+if ($Port -ne "") {
+  Write-Host "Uploading to $Port ... (ESP only; MKS is NOT touched)"
+  Invoke-Cli upload -p $Port --fqbn $Fqbn --input-dir $out $Here
+  Write-Host "Upload done. Serial log: arduino-cli monitor -p $Port -c baudrate=115200"
+}

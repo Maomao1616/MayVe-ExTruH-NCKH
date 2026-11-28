@@ -133,11 +133,19 @@ class JobRunner:
         with self._cond:
             return self._live(job_id)
 
+    def _executed(self) -> int | None:
+        """Cầu nối ESP trả `ok` trước khi máy chạy: số dòng máy đã chạy thật (MachineService.job_executed), hoặc None."""
+        getter = getattr(self._svc, "job_executed", None)
+        return getter() if getter is not None else None
+
     def snapshot(self) -> dict | None:
+        executed = self._executed()
         with self._cond:
             if self._info is None:
                 return None
             info = dict(self._info)
+        if executed is not None and info["state"] in ("running", "finishing"):
+            info["acked"] = min(info["acked"], executed)
         end = info["finished_at"] or time.time()
         info["elapsed_s"] = round(end - info["started_at"], 1)
         return info
@@ -193,6 +201,17 @@ class JobRunner:
             self._cond.notify_all()
             return True
 
+    def on_link_error(self, line: int, code: int, text: str) -> bool:
+        """Cầu nối ESP báo dòng `line` của tác vụ bị từ chối (`ok` đã trả sớm nên không qua on_response).
+        True nếu tác vụ vừa bị đánh dấu lỗi (người gọi phải Feed Hold)."""
+        with self._cond:
+            if self._info is None or self._info["state"] not in ("running", "finishing") or self._cancel:
+                return False
+            self._info["acked"] = max(0, line)      # dòng lỗi tính như đã gửi; _record_stop trừ 1 với device_error
+            self._fail("device_error", text, line=line, device_code=code)
+            self._cond.notify_all()
+            return True
+
     def on_alarm(self, code: int) -> None:
         with self._cond:
             if self._info is not None and self._info["state"] in ("running", "finishing") \
@@ -217,6 +236,9 @@ class JobRunner:
             return
         info, error = self._info, self._info["error"]
         acked = info["acked"] - (1 if error and error.get("code") == "device_error" else 0)
+        executed = self._executed()               # cầu nối ESP: điểm dừng theo dòng máy đã chạy, không theo `ok` sớm
+        if executed is not None:
+            acked = min(acked, executed)
         lines, origin = self._lines, self._origin
         if origin is not None:
             done = origin["base"] + max(0, acked - origin["prefix"])

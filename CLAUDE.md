@@ -13,6 +13,7 @@ tools/       export_context.py · ink_sim.py · ink_real.py · do_thoi_gian.py �
 launcher/    bật / tắt bằng icon (Windows)        data/  (không lên Git) bản thảo, hồ sơ, PIN
 scripts/     phiếu giao việc cho AI + tài liệu chuẩn bị (lên Git; xem scripts/README.md)
 webui/       mã nguồn WebUI nạp vào mạch (fork MitchBradley, GPL-3.0); giữ mọi id, xem webui/README.md
+esp/         mã ESP32-S3 cầu nối (esp.ino, Arduino) + build.ps1 + README.md; bi_mat.h không lên Git
 ```
 - Frontend phụ thuộc một chiều: `views → stores → lib`, mọi tầng → `core`. View không import view khác (trừ `control.js → preview.js`). Mỗi phần tử HTML có **một** chủ ghi.
 - Chỉ `core/api.js` gọi mạng, chỉ `core/state.js` thăm dò. Frontend không chạm serial.

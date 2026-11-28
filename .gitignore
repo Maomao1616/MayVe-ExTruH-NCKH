@@ -19,3 +19,8 @@ export/
 /webui/node_modules/
 /webui/dist/
 /webui/index.html.gz
+
+# ESP32-S3 cau noi: bi mat Wi-Fi + chia khoa thiet bi (chep tu bi_mat.example.h), thu muc bien dich
+/esp/bi_mat.h
+/esp/build/
+/esp/.pio/

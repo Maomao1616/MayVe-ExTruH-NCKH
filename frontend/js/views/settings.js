@@ -61,7 +61,7 @@ function initConnection() {
     const remember = (mode, port, baud, host) => {
         try { localStorage.setItem(CONN_KEY, JSON.stringify({ mode, port, baud, host })); } catch { /* bị chặn */ }
     };
-    const MODES = ["sim", "serial", "wifi"];
+    const MODES = ["sim", "serial", "wifi", "esp"];
     if (MODES.includes(remembered?.mode)) modeSelect.value = remembered.mode;
     if (typeof remembered?.host === "string" && HOST_RE.test(remembered.host)) hostInput.value = remembered.host;
     if ([...baudSelect.options].some((o) => o.value === String(remembered?.baud))) {
@@ -83,11 +83,12 @@ function initConnection() {
     function updateControls() {
         const isSerial = modeSelect.value === "serial";
         const isWifi = modeSelect.value === "wifi";
+        const isEsp = modeSelect.value === "esp";
 
-        // Wi-Fi: hiện ô địa chỉ, ẩn cổng COM / baud (không dùng tới).
+        // Wi-Fi: hiện ô địa chỉ, ẩn cổng COM / baud. ESP32-S3 tự gọi vào máy chủ: không cần ô nào.
         hostRow.hidden = !isWifi;
-        portSelect.closest("label").hidden = isWifi;
-        baudSelect.closest("label").hidden = isWifi;
+        portSelect.closest("label").hidden = isWifi || isEsp;
+        baudSelect.closest("label").hidden = isWifi || isEsp;
         hostInput.disabled = busy || connected || !isWifi;
 
         modeSelect.disabled = busy || connected;
@@ -327,6 +328,11 @@ function initConnection() {
             setMessage(
                 "settings.connection.wifiHelp",
                 "Laptop và mạch phải cùng một mạng Wi-Fi. Gõ fluidnc.local hoặc IP của mạch ($System/IP)."
+            );
+        } else if (modeSelect.value === "esp") {
+            setMessage(
+                "settings.connection.espHelp",
+                "ESP32-S3 phải đang bật và đã tự nối vào máy chủ (đèn xanh trên ESP). Chưa nối thì bấm Kết nối sẽ báo lỗi."
             );
         } else {
             setMessage(

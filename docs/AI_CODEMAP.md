@@ -2,7 +2,7 @@
 
 Không sửa tay: chạy `python tools/export_context.py --map` để tạo lại. Cột token là ước tính (ký tự ÷ 3,2) để
 chọn đọc tệp nào; dòng mô tả lấy từ chú thích đầu tệp. Muốn đọc nhanh: xem bản đồ này, rồi chỉ lấy gói cần
-(`python tools/export_context.py --list`). Toàn bộ dự án ~1,111,400 token nếu đọc hết.
+(`python tools/export_context.py --list`). Toàn bộ dự án ~1,126,900 token nếu đọc hết.
 
 ## API backend (đọc từ `backend/app/api/*.py`)
 
@@ -32,6 +32,7 @@ chọn đọc tệp nào; dòng mô tả lấy từ chú thích đầu tệp. Mu
 | GET | `/api/customer/{item_id}/image` | customer.py |
 | POST | `/api/customer/{item_id}/seen` | customer.py |
 | DELETE | `/api/customer/{item_id}` | customer.py |
+| GET | `/api/device` | device.py |
 | GET | `/api/draw/schema` | draw.py |
 | POST | `/api/draw/import` | draw.py |
 | POST | `/api/draw/svg` | draw.py |
@@ -87,7 +88,7 @@ chọn đọc tệp nào; dòng mô tả lấy từ chú thích đầu tệp. Mu
 
 | Tệp | Token | Vai trò |
 |---|---|---|
-| `CLAUDE.md` | ~1,987 |  |
+| `CLAUDE.md` | ~2,018 |  |
 | `README.md` | ~3,762 |  |
 
 ### `.clinerules/`
@@ -96,7 +97,7 @@ chọn đọc tệp nào; dòng mô tả lấy từ chú thích đầu tệp. Mu
 |---|---|---|
 | `00-bat-dau.md` | ~413 |  |
 | `01-an-toan.md` | ~502 |  |
-| `02-cau-truc.md` | ~848 |  |
+| `02-cau-truc.md` | ~879 |  |
 | `03-quy-trinh.md` | ~932 |  |
 | `04-giao-tiep.md` | ~574 |  |
 
@@ -113,14 +114,15 @@ chọn đọc tệp nào; dòng mô tả lấy từ chú thích đầu tệp. Mu
 
 | Tệp | Token | Vai trò |
 |---|---|---|
-| `__init__.py` | ~242 | Các router HTTP. Thêm router mới: tạo file trong api/ rồi thêm vào ROUTERS. |
+| `__init__.py` | ~282 | Các router HTTP. Thêm router mới: tạo file trong api/ rồi thêm vào ROUTERS. |
 | `auth.py` | ~722 | API đăng nhập quản lý bằng mã PIN. Mỏng: logic ở app/auth.py. |
 | `beta_pdf.py` | ~969 | Tab Beta (in trang PDF): tải PDF, xem trang gốc, nạp một trang thành bản vẽ. |
+| `board_files.py` | ~498 | API bộ nhớ tệp của mạch (services/board_files.py). Chỉ quản lý (không có trong GUEST_ROUTES). |
 | `config.py` | ~663 | API cấu hình máy (YAML trên mạch, services/machine_config.py) và hồ sơ phần mềm |
 | `customer.py` | ~818 | API ảnh khách gửi (services/customer.py). Chỉ POST /api/customer mở cho khách; mọi thứ khác cần quản lý. |
 | `draw.py` | ~4,290 | API tab Tạo bản vẽ. Mỏng: mọi logic nằm trong services/drawing. Không gọi máy trực tiếp (A4). |
 | `events.py` | ~1,616 | Luồng sự kiện máy chủ → trình duyệt (SSE, `text/event-stream`): trạng thái máy + nhật ký terminal, thay cho hỏ |
-| `machine.py` | ~1,646 | API điều khiển máy: kết nối, trạng thái, lệnh, tác vụ, mở khóa. Mỏng: logic ở MachineService. |
+| `machine.py` | ~1,648 | API điều khiển máy: kết nối, trạng thái, lệnh, tác vụ, mở khóa. Mỏng: logic ở MachineService. |
 | `share.py` | ~182 | Địa chỉ + mã QR để mở giao diện từ máy khác (docs/07). Khách thấy địa chỉ Internet; địa chỉ mạng nhà chỉ cho q |
 | `storage.py` | ~481 | API lưu trữ: macro (CRUD) và xem/tải nội dung thư mục dữ liệu (chỉ đọc). Mỏng: logic ở services. |
 
@@ -138,10 +140,11 @@ chọn đọc tệp nào; dòng mô tả lấy từ chú thích đầu tệp. Mu
 
 | Tệp | Token | Vai trò |
 |---|---|---|
+| `board_files.py` | ~2,788 | Bộ nhớ tệp (LocalFS, flash) của mạch MKS: xem, tải về, nạp, xóa — như trình quản lý tệp của WebUI. |
 | `customer.py` | ~3,356 | Ảnh khách gửi: khách (không đăng nhập) chọn ảnh + cắt + khổ giấy + kiểu nét "mong muốn" rồi bấm "Gửi ảnh"; quả |
-| `job.py` | ~4,727 | JobRunner: chạy một tệp G-code bằng cách gửi TỪNG DÒNG và chờ `ok`/`error` của firmware. |
+| `job.py` | ~5,133 | JobRunner: chạy một tệp G-code bằng cách gửi TỪNG DÒNG và chờ `ok`/`error` của firmware. |
 | `joblog.py` | ~5,866 | Số liệu thật của từng lần chạy máy: mỗi báo cáo trạng thái ghi một dòng vào data/job_logs/<id>.csv. |
-| `machine.py` | ~16,675 | MachineService: quản lý kết nối, trạng thái máy và nhật ký. |
+| `machine.py` | ~17,416 | MachineService: quản lý kết nối, trạng thái máy và nhật ký. |
 | `machine_config.py` | ~3,292 | Đọc / sửa / lưu cấu hình FluidNC qua cổng serial. |
 | `macros.py` | ~1,709 | Macro (nút chạy nhanh) lưu trên máy chủ: mỗi macro một tệp `<thư mục dữ liệu>/macros/<id>.json`. |
 | `profile.py` | ~824 | Hồ sơ phần mềm: thông số chỉ phần mềm dùng (không nằm trong YAML của mạch). |
@@ -206,6 +209,7 @@ chọn đọc tệp nào; dòng mô tả lấy từ chú thích đầu tệp. Mu
 |---|---|---|
 | `conftest.py` | ~194 |  |
 | `test_auth.py` | ~3,009 | Phân quyền khách / quản lý bằng PIN (app/auth.py, docs/07_MANG_KET_NOI_TRIEN_KHAI.md mục 6). |
+| `test_board_files.py` | ~4,118 | Bộ nhớ tệp của mạch (services/board_files.py + api/board_files.py) và chạy tệp từ bộ nhớ trong máy giả. |
 | `test_board_paths.py` | ~2,262 | Mọi nút và mọi dòng terminal phải tới được board; hành vi theo log MKS DLC32 thật |
 | `test_customer.py` | ~3,048 | Ảnh khách gửi (services/customer.py, api/customer.py): lưu ảnh đã giải mã lại, thông số sạch, giới hạn, tự xóa |
 | `test_do_duong_truyen.py` | ~1,252 | Công cụ đo đường truyền (tools/do_duong_truyen.py): chỉ gửi lệnh đọc, đếm đúng lần hỏng, không treo. Không chạ |
@@ -277,16 +281,16 @@ chọn đọc tệp nào; dòng mô tả lấy từ chú thích đầu tệp. Mu
 |---|---|---|
 | `01_TONG_QUAN.md` | ~3,309 |  |
 | `02_PHAN_CUNG_MAY.md` | ~4,090 |  |
-| `03_CAU_TRUC_PHAN_MEM.md` | ~6,344 |  |
+| `03_CAU_TRUC_PHAN_MEM.md` | ~6,443 |  |
 | `04_TAB_DIEU_KHIEN.md` | ~5,892 |  |
 | `05_TAB_TAO_BAN_VE.md` | ~5,685 |  |
 | `06_THUAT_TOAN_XU_LY_ANH.md` | ~19,723 |  |
-| `07_MANG_KET_NOI_TRIEN_KHAI.md` | ~15,347 |  |
+| `07_MANG_KET_NOI_TRIEN_KHAI.md` | ~15,501 |  |
 | `08_QUYET_DINH_THIET_KE.md` | ~8,828 |  |
 | `09_HUONG_PHAT_TRIEN.md` | ~4,059 |  |
 | `10_TAB_BETA_PDF.md` | ~10,262 |  |
 | `11_THU_NGHIEM.md` | ~7,575 |  |
-| `12_VIEC_CAN_LAM.md` | ~4,081 |  |
+| `12_VIEC_CAN_LAM.md` | ~4,193 |  |
 | `AI_CODEMAP.md` | ~10,437 |  |
 | `AI_START.md` | ~4,288 |  |
 
@@ -294,7 +298,7 @@ chọn đọc tệp nào; dòng mô tả lấy từ chú thích đầu tệp. Mu
 
 | Tệp | Token | Vai trò |
 |---|---|---|
-| `index.html` | ~43,831 |  |
+| `index.html` | ~43,906 |  |
 
 ### `frontend/assets/css/`
 
@@ -312,7 +316,7 @@ chọn đọc tệp nào; dòng mô tả lấy từ chú thích đầu tệp. Mu
 | `icons.css` | ~4,336 | ICON NUT (24/11/2026) |
 | `jobchart.css` | ~1,753 | Biểu đồ số liệu chạy máy (views/jobchart.js). Chỉ dùng biến màu có sẵn ở tokens.css. |
 | `mobile.css` | ~2,800 | ĐIỆN THOẠI, KHỐI THU GỌN, NÚT "CHI TIẾT", HIỆU ỨNG (26/11/2026) |
-| `polish.css` | ~22,095 | POLISH: lop tinh chinh giao dien |
+| `polish.css` | ~22,197 | POLISH: lop tinh chinh giao dien |
 | `style.css` | ~13,182 |  |
 | `testsheet.css` | ~649 | Tờ thử / hiệu chỉnh (Cài đặt, views/settings.js initTestSheets). Chỉ dùng biến màu có sẵn ở tokens.css. |
 
@@ -358,8 +362,9 @@ chọn đọc tệp nào; dòng mô tả lấy từ chú thích đầu tệp. Mu
 | Tệp | Token | Vai trò |
 |---|---|---|
 | `auth.js` | ~695 | khung "Khách / Quản lý" ở đầu trang: chủ ghi #auth-box và các phần tử con. |
+| `boardfiles.js` | ~2,448 | Cài đặt → Bộ nhớ mạch: tệp trong flash (LocalFS) của mạch MKS, như trình quản lý tệp của WebUI. |
 | `confirm.js` | ~810 | hộp xác nhận chung của app (cùng kiểu "Bỏ điểm dừng"), thay cho window.confirm của trình duyệt. |
-| `control.js` | ~11,158 | Tab Điều khiển. |
+| `control.js` | ~11,409 | Tab Điều khiển. |
 | `customer.js` | ~2,416 | ảnh khách gửi (backend: api/customer.py, services/customer.py). |
 | `dock.js` | ~2,833 | khối tiện ích bên trái, luôn có mặt ở mọi tab. |
 | `drafts.js` | ~4,755 | danh sách bản thảo ở HAI nơi (cùng dữ liệu từ stores/draftstore.js): |
@@ -367,7 +372,7 @@ chọn đọc tệp nào; dòng mô tả lấy từ chú thích đầu tệp. Mu
 | `header.js` | ~1,562 | chỉ báo ở đầu trang: backend / máy / công việc, ô trạng thái trên |
 | `jobchart.js` | ~6,400 | Biểu đồ số liệu chạy máy, nằm trong "Khung nhìn 2D" của tab Điều khiển (nút chuyển [Đường vẽ | Biểu đồ]). |
 | `preview.js` | ~6,733 | Khung nhìn 2D. Chủ sở hữu của #preview-canvas và thanh phát lại. |
-| `settings.js` | ~14,691 | Tab Cài đặt. Một hàm vào cửa, mỗi khối trên giao diện một hàm: |
+| `settings.js` | ~14,804 | Tab Cài đặt. Một hàm vào cửa, mỗi khối trên giao diện một hàm: |
 | `share.js` | ~843 | nút QR trên header: hiện địa chỉ để mở giao diện từ máy khác (mạng nhà và/hoặc Internet) kèm mã QR. |
 | `storage.js` | ~1,834 | Cài đặt → Lưu trữ dữ liệu: XEM (không sửa) nội dung thư mục dữ liệu của máy chủ. |
 | `terminal.js` | ~3,878 | CHỦ SỞ HỮU DUY NHẤT của #terminal-output và các nút an toàn. |
@@ -394,8 +399,8 @@ chọn đọc tệp nào; dòng mô tả lấy từ chú thích đầu tệp. Mu
 
 | Tệp | Token | Vai trò |
 |---|---|---|
-| `en.json` | ~23,335 |  |
-| `vi.json` | ~22,261 |  |
+| `en.json` | ~23,418 |  |
+| `vi.json` | ~22,336 |  |
 
 ### `frontend/tests/`
 
@@ -416,8 +421,8 @@ chọn đọc tệp nào; dòng mô tả lấy từ chú thích đầu tệp. Mu
 
 | Tệp | Token | Vai trò |
 |---|---|---|
-| `P01-esp32-s3-cau-noi.md` | ~3,412 |  |
-| `P02-do-mach-tai-nha.md` | ~2,636 |  |
+| `P01-esp32-s3-cau-noi.md` | ~6,199 |  |
+| `P02-do-mach-tai-nha.md` | ~2,916 |  |
 | `README.md` | ~450 |  |
 
 ### `tools/`
@@ -443,7 +448,7 @@ chọn đọc tệp nào; dòng mô tả lấy từ chú thích đầu tệp. Mu
 | `gulpfile.js` | ~2,989 |  |
 | `package.json` | ~384 |  |
 | `README-goc.md` | ~2,912 |  |
-| `README.md` | ~1,269 |  |
+| `README.md` | ~1,471 |  |
 
 ### `webui/tablet/`
 
@@ -502,7 +507,7 @@ chọn đọc tệp nào; dòng mô tả lấy từ chú thích đầu tệp. Mu
 | `tabs.css` | ~362 | Style the tab |
 | `tooltip.css` | ~155 | visibility: hidden; |
 | `wizard.css` | ~527 | Style the step |
-| `zz-extruxy.css` | ~2,777 | ExtruXY: lop ao cho WebUI tren mach (ban thao 28/11/2026). |
+| `zz-extruxy.css` | ~2,841 | ExtruXY: lop ao cho WebUI tren mach (ban thao 28/11/2026). |
 
 ### `webui/www/docs/`
 

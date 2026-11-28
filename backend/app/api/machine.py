@@ -14,7 +14,7 @@ router = APIRouter(prefix="/api")
 
 
 class ConnectRequest(BaseModel):
-    mode: Literal["sim", "serial", "wifi"]
+    mode: Literal["sim", "serial", "wifi", "esp"]
     port: str | None = None
     baud: int = Field(115200, ge=9600, le=2_000_000)
     sim_speed: float = Field(1.0, gt=0, le=100)

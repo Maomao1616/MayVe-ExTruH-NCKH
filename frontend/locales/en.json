@@ -478,6 +478,8 @@
   "settings.connection.sim": "Simulator (SimLink)",
   "settings.connection.serial": "Real Machine (Serial)",
   "settings.connection.wifi": "Real Machine (Wi-Fi, telnet)",
+  "settings.connection.esp": "Real Machine (via ESP32-S3)",
+  "settings.connection.espHelp": "The ESP32-S3 must be powered and already connected to the server (green LED on the ESP). Otherwise Connect reports an error.",
   "settings.connection.host": "Controller address",
   "settings.connection.wifiWarn": "Telnet has no password: anyone on the same network can send commands to the board. Use only your own private network.",
   "settings.connection.wifiHelp": "The laptop and the board must be on the same Wi-Fi network. Type fluidnc.local or the board's IP ($System/IP).",

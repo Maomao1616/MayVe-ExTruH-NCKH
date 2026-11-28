@@ -14,7 +14,7 @@
 | Tạo bản vẽ (ảnh, SVG, bản thảo, hàng đợi) | ~95 % | ~60 % (thuật toán đã xem bản thảo, chưa in hết) |
 | Cài đặt, cấu hình máy | ~90 % | ~70 % |
 | Phân quyền, bản mang đi | ~85 % | ~60 % |
-| Kết nối: USB ✅ · Wi-Fi telnet (mã + test) · Cloudflare ✅ · ESP32-S3 (kế hoạch) | USB, Cloudflare ~95 % · Wi-Fi ~80 % · ESP32-S3 0 % | USB, Cloudflare đã chạy thật; **Wi-Fi telnet chưa nối mạch thật** |
+| Kết nối: USB ✅ · Wi-Fi telnet ✅ · Cloudflare ✅ · ESP32-S3 (mã viết xong, biên dịch được 28/11) | USB, Cloudflare, telnet ~95 % · ESP32-S3 ~60 % | Telnet đo 28/11 (16 ms); **ESP32-S3 chưa nạp, chưa thử chip** (`esp/README.md`) |
 
 Test tự động (chạy lại 28/11/2026, cả bộ): máy chủ **744 bài qua** (`cd backend && python -m pytest`; 8 bài tab Beta cần PyMuPDF, thiếu thì tự bỏ qua), giao diện **72** (`node --test` với từng tệp `frontend/tests/*.mjs`). `pytest` chạy song song 6 tiến trình (`backend/pytest.ini`, ~34 giây; gỡ lỗi từng bài thì `-n 0`). Vài bài chờ thời gian hỏng chập chờn khi máy bận — chạy riêng thì qua: `test_joblog::test_old_logs_are_pruned`, `test_draw_contract::test_rename_validates_length`, và `test_joblog::test_log_is_closed_when_disconnected_midway` (27/11, `IndexError` vì danh sách nhật ký rỗng sau khi ngắt, 1 lần trong bộ song song, chạy riêng 3/3 qua, **chưa tìm nguyên nhân**). Độ phủ `pytest --cov=app`: **93 %** (26/11/2026), `machine.py` 94 % sau `tests/test_stop_paths.py`. Đã rà test bằng Cline (`data/ra-soat-test.md`, 26/11): siết 16 bài chỉ kiểm mã 200 / 400 thành kiểm mã lỗi và nội dung, xóa 1 bài trùng; giữ `test_arcs::test_default_delays_are_zero_so_no_g4` vì nó bảo vệ giá trị MẶC ĐỊNH của thời gian chờ bút. Chỗ chưa phủ: `serial_link.py` (cổng USB thật). Còn thiếu chủ yếu: **in thật** các bản mới (Chất lượng tối đa, Xoắn ốc mới, tách mực, tab Beta) và **thử trên máy chủ mới** (cloud / Linux, chưa có).
 
@@ -85,7 +85,7 @@ Thứ tự theo ích lợi.
 | # | Việc | Cỡ | Kiểm chứng | Cần hỏi trước? |
 |---|---|---|---|---|
 | 1 | **WebUI cách B**: ✅ mã nguồn ở `webui/` (fork nhánh `revamp`), ✅ đóng gói được; ✅ 28/11 **bản thảo** giao diện (một tệp `webui/www/css/zz-extruxy.css`: màu theo web mình, ẩn spindle / flood / mist / trục A; 122 999 byte nén), xem trước bằng mạch giả. Còn: duyệt bản thảo, xem các tab FluidNC / Preferences / Setup và màn hình điện thoại, ẩn macro rỗng, **giữ mọi `id`** | M | ảnh chụp xem trước; cỡ tệp ≤ chỗ trống trên mạch; số `id` và hàm không đổi so với gốc | **có**: duyệt bản thảo, tên tệp thành phẩm ở gốc repo |
-| 2 | Mã **ESP32-S3** + kiểu kết nối `esp` ở backend: gói việc 5–8 trong [phiếu P01](../scripts/P01-esp32-s3-cau-noi.md) | L | mạch giả có trễ trước, mạch thật sau | **đã duyệt 28/11**: viết mã (Arduino); Cloudflare Access không dùng (để làm dự phòng sau cùng); ESP32-S3 về khoảng 29/11 |
+| 2 | Mã **ESP32-S3** + kiểu kết nối `esp` ở backend: gói việc 5–8 trong [phiếu P01](../scripts/P01-esp32-s3-cau-noi.md) | L | mạch giả có trễ trước, mạch thật sau | 🟡 **28/11 mã viết xong**: máy chủ `links/esp_link.py` + `api/device.py` + chọn "Máy thật (qua ESP32-S3)" ở Cài đặt (11 test với ESP giả); ESP `esp/esp.ino` + `esp/build.ps1`. **Biên dịch được** 28/11 (`pio run -d esp`, RAM 14,4 %, flash 13,4 %). **Còn:** nạp, thử theo `esp/README.md`; thêm `uart_channel1` vào MKS. Cloudflare Access không dùng |
 
 
 ### 4.4 Cần chủ dự án cung cấp

@@ -493,6 +493,8 @@ Phương án khác (ý 26/11, chưa quyết): một **trang cứu hộ riêng** 
 
 **Mô hình trễ** (`tools/mo_phong_gui_lenh.py`, 27/11; **mô hình, chưa đo**): 3000 dòng nét 0,5 mm (lý tưởng 11,2 s) — gửi từng dòng chờ `ok` qua mạng 570 s; đếm ký tự qua mạng 48 s (khựng ~2 300 lần); **kho ESP 5000 dòng / gói 1000 / nạp trước 2000: ~11,9 s, 0 khựng** kể cả 4G giật (0,3 s, vọt 3 s, 8 %). Gói nhỏ 200 dòng vẫn khựng khi mạng giật.
 
+**Mã (28/11, chưa thử chip):** máy chủ `backend/app/links/esp_link.py` + `api/device.py` (ESP gọi `wss://plotter.tenmien.com/api/device/ws`, xác thực bằng chìa khóa `data/esp_key.txt`; WebSocket không qua middleware Host / phiên quản lý nên route tự kiểm chìa khóa); ESP `esp/esp.ino`, cách biên dịch / nạp / thử: `esp/README.md`. Cloudflare Tunnel chuyển WebSocket mặc định, chưa thử qua đường ống thật.
+
 ## 13.2 Phía mạch MKS (không sửa firmware)
 FluidNC 4.1.1 nhận thêm một cổng UART qua `config.yaml` (`uart:` và `uart_channel:`, `MachineConfig.cpp` dòng 60–61); cổng phụ vào cùng danh sách kênh với USB (`UartChannel.cpp` dòng 36) nên nhận G-code và trả trạng thái giống USB. Mới đọc mã, **chưa thử trên mạch**. Không dùng chung cổng UART của USB (CH340). Baud mặc định 115200, 8N1 (`Uart.cpp`); bộ đệm nhận của cổng phụ **chưa kiểm** (kênh mặc định 256 byte).
 

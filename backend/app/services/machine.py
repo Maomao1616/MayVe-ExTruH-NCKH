@@ -72,7 +72,7 @@ def _hold_done(st: dict) -> bool:
         st.get("state") == "Hold" and str(st.get("substate") or "0") == "0")
 
 
-REAL_MODES = ("serial", "wifi")   # máy THẬT (USB hoặc Wi-Fi telnet): khóa chuyển động áp như nhau; chỉ "sim" được tự do
+REAL_MODES = ("serial", "wifi", "esp")   # máy THẬT (USB, Wi-Fi telnet, cầu nối ESP32-S3): khóa chuyển động áp như nhau; chỉ "sim" được tự do
 
 
 class MachineService:
@@ -92,6 +92,7 @@ class MachineService:
         self._motion_activity = 0.0
         self._lock = threading.RLock()
         self._link: BaseLink | None = None
+        self._last_link: BaseLink | None = None   # link gần nhất, kể cả đã mất (job_executed cần sau khi mất kết nối)
         self._poll_stop = threading.Event()
         self._poller: threading.Thread | None = None
         self._log: deque[dict] = deque(maxlen=500)
@@ -157,6 +158,11 @@ class MachineService:
                     raise ServiceError("bad_request", "Chế độ Wi-Fi cần địa chỉ mạch (host).", 400)
                 from ..links.telnet_link import TelnetLink
                 link = TelnetLink(host, tcp_port)
+            elif mode == "esp":
+                # ESP32-S3 tự gọi vào máy chủ (/api/device/ws); chưa nối thì open() báo lỗi (links/esp_link.py).
+                from ..links.esp_link import EspLink
+                link = EspLink()
+                link.on_job_error = self._on_link_job_error
             else:
                 raise ServiceError("bad_request", f"Chế độ không hợp lệ: {mode}", 400)
             self._clear_machine()
@@ -169,7 +175,7 @@ class MachineService:
                 link.open()
             except LinkError as exc:
                 raise ServiceError("link_error", str(exc), 502) from exc
-            self._link = link
+            self._link = self._last_link = link
             self._info = {"mode": mode, "port": port if mode == "serial" else None,
                           "baud": baud if mode == "serial" else None,
                           "host": host if mode == "wifi" else None,
@@ -271,6 +277,18 @@ class MachineService:
                 return
             if time.time() - self._motion_activity > self._unlock_minutes * 60:
                 self._relock("Idle timeout")
+
+    def _on_link_job_error(self, line: int, code: int, text: str) -> None:
+        """ESP báo dòng tác vụ bị `error:` (nó đã xóa kho). Gọi từ vòng sự kiện: Feed Hold chạy ở luồng riêng."""
+        if self._job.on_link_error(line, code, text):
+            threading.Thread(target=self.job_hold, name="esp-job-hold", daemon=True).start()
+
+    def job_executed(self) -> int | None:
+        """Số dòng tác vụ MÁY ĐÃ CHẠY theo cầu nối (ESP), hoặc None nếu kết nối trả `ok` thật từng dòng.
+        Không lấy self._lock: JobRunner gọi hàm này khi đang giữ khóa của nó."""
+        # Mất kết nối thì self._link về None TRƯỚC khi tác vụ ghi điểm dừng: dùng link vừa mất (_last_link).
+        link = self._link or self._last_link
+        return getattr(link, "job_executed", None) if link is not None else None
 
     def sim_link(self):
         """Máy giả đang nối (chế độ sim), hoặc None. Dùng cho bộ nhớ tệp giả (services/board_files.py)."""
@@ -664,7 +682,12 @@ class MachineService:
             try:
                 self._touch_motion()
                 self._set_joblog_extra(client)
+                begin = getattr(self._link, "begin_job", None)   # cầu nối ESP: xóa kho, đếm lại từ dòng 1
+                if begin is not None:
+                    begin()
                 return self._job.start(name, cleaned, pre_cleaned=True)
+            except LinkError as exc:
+                raise ServiceError("link_error", str(exc), 502) from exc
             except JobError as exc:
                 raise ServiceError(exc.code, exc.message, exc.status) from exc
 
@@ -752,6 +775,12 @@ class MachineService:
         except JobError as exc:
             self._end_stop(token)
             raise ServiceError(exc.code, exc.message, exc.status) from exc
+        drop = getattr(self._link, "drop_job_queue", None)   # cầu nối ESP: bỏ các dòng còn trong kho ESP
+        if drop is not None:
+            try:
+                drop()
+            except LinkError:
+                pass                                         # mất kết nối: _on_link_closed lo phần còn lại
 
         if mode == "reset":
             self._reset_now()
@@ -1080,7 +1109,9 @@ class MachineService:
             with self._lock:
                 if not self._job.is_live(job_id):
                     return
-                self._require_link().write_line(line)   # không ghi log từng dòng
+                link = self._require_link()
+                # Cầu nối ESP: dòng vào kho ESP, `ok` trả ngay khi còn chỗ (links/esp_link.py); kết nối khác: như cũ.
+                getattr(link, "write_job_line", link.write_line)(line)   # không ghi log từng dòng
 
     def job_hold(self) -> None:
         """Feed Hold khi tác vụ lỗi/timeout, rồi chờ báo cáo mới xác nhận máy đã dừng.
@@ -1108,6 +1139,10 @@ class MachineService:
         with self._lock:
             state = self._status["state"] if self._status else None
             age = None if self._status_mono is None else time.monotonic() - self._status_mono
+            # Cầu nối ESP: kho ESP còn dòng thì tác vụ chưa xong dù MKS báo Idle (vd ESP đang nạp trước).
+            # Chỉ khi có tác vụ: ESP bỏ kho lúc Alarm / lỗi nên đếm có thể còn dư tới tác vụ sau (begin_job xóa).
+            if state == "Idle" and self._job.active and getattr(self._link, "backlog", 0) > 0:
+                state = "Run"
             return state, self._status_seq, age
 
     # --- đọc dữ liệu ----------------------------------------------------------

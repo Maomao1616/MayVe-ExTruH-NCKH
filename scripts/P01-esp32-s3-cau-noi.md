@@ -161,8 +161,8 @@ Cách c, đọc mã FluidNC 4.1.1 (`UartChannel.h:68-79`, `Channel.cpp:242-300`)
 | 2 | Mô phỏng trễ, chốt kho / gói / nạp trước (mục 3) | Claude | `tools/mo_phong_gui_lenh.py` + `tests/test_mo_phong_gui_lenh.py` | ✅ 27/11 (mô hình) |
 | 3 | Đo bằng đồng hồ: IO19, IO23 không dính tụ / điện trở lạ; J11 đủ kéo lên | chủ dự án | ảnh + số | 🟡 28/11: IO23 / IO19 / GND / RESET xong (mục 2.1a); còn TX sau khi khai `uart1` và J11 |
 | 4 | Mua ESP32-S3 N16R8; chụp sơ đồ chân bo mua về | chủ dự án | ảnh | ⏳ |
-| 5 | Mạch giả ESP trong máy chủ (giả lập kho + UART) + `links/esp_link.py` + đường WebSocket thiết bị + test | Claude | pytest với mạch giả có trễ; khóa chuyển động áp cho `esp` | ⏳ **phải hỏi** (cấu trúc mới, đụng an toàn) |
-| 6 | Mã ESP32-S3 (Arduino / ESP-IDF, chưa chọn): Wi-Fi + trang cài Wi-Fi, WebSocket TLS, kho trong PSRAM, đếm ký tự UART, tự `!` khi mất máy chủ | Claude viết, chủ dự án nạp | thử với MKS **không lắp bút / nhấc bút**, chạy tệp 7.6 | ⏳ |
+| 5 | ESP giả trong test + `links/esp_link.py` + `api/device.py` (`/api/device/ws`, chìa khóa `data/esp_key.txt`) + chọn chế độ ở Cài đặt | Claude | `backend/tests/test_esp_link.py` 11 bài: tác vụ chạy hết, cửa sổ nhỏ, lỗi đúng dòng, mất ESP, hủy xóa kho, `pong` khi chưa nối MKS, chìa khóa sai / đúng; `esp` thuộc `REAL_MODES` | ✅ 28/11 (ESP giả) |
+| 6 | Mã ESP32-S3 Arduino `esp/esp.ino`: Wi-Fi (trong `bi_mat.h`), WebSocket TLS, kho 5000 dòng PSRAM, nạp trước 2000 dòng / 300 ms, đếm ký tự 128 byte, tự hỏi `?` 0,1 s, tự `!` sau 2 s mất máy chủ, đèn RGB | Claude viết, chủ dự án nạp (`esp/build.ps1`) | thử theo `esp/README.md` (MKS **không lắp bút / nhấc bút**) | 🟡 28/11 viết xong, **biên dịch được** bằng PlatformIO (chủ dự án chạy; RAM 14,4 %, flash 13,4 %); chưa nạp; chưa có trang cài Wi-Fi; chưa kiểm chứng chỉ TLS |
 | 7 | Thêm `uart1` / `uart_channel1` / `control` vào cấu hình MKS | chủ dự án ghi xuống mạch | `$CD` in ra có mục mới; `$I` ổn | ⏳ |
 | 8 | Đo thật: số dòng/giây, khựng (Biểu đồ + `log_read.py`), rút mạng giữa bản vẽ | chủ dự án | bài C7–C9 ở `docs/11` | ⏳ |
 
@@ -174,5 +174,7 @@ Cách c, đọc mã FluidNC 4.1.1 (`UartChannel.h:68-79`, `Channel.cpp:242-300`)
 ## 6. Câu hỏi còn mở
 - ✅ 28/11 chủ dự án duyệt viết mã gói 5–6 ("cứ thoải mái"); dùng **Arduino** (đề xuất, chủ dự án không phản đối). ESP32-S3 về khoảng 29/11, chủ dự án hàn dây và nạp.
 - N (giây mất máy chủ thì tự `!`) và cỡ bộ đệm UART phụ của MKS: chốt sau khi đo.
-- Ai hỏi trạng thái `?`: ESP tự hỏi tại chỗ (đề xuất) hay MKS tự báo `report_interval_ms` (mục 3.2). Chốt khi làm gói 5–6.
+- ✅ 28/11 Ai hỏi trạng thái `?`: **ESP tự hỏi tại chỗ** (cách b mục 3.2), máy chủ không gửi `?` khi `kind="esp"` (`EspLink.write_realtime` bỏ qua).
+- Giao thức thực tế (28/11, khác bản nháp 3.1): thêm `begin` (đầu tác vụ), `ping` / `pong` (giữ liên lạc khi chưa nối MKS), `welcome`; `ack` gửi số dòng đã chạy cộng dồn; gói 200 dòng (giới hạn tin ~15 KB của thư viện WebSocket phía ESP, chưa kiểm). Nguồn chuẩn: docstring `backend/app/links/esp_link.py`.
+- Máy chủ trả `ok` sớm khi dòng vào kho ESP (cửa sổ 4000 dòng), nên: tiến độ / điểm dừng dùng `job_executed` (số ESP báo), máy coi là còn chạy khi kho ESP còn dòng (`machine_state`), lỗi dòng tác vụ báo riêng (`err` → `JobRunner.on_link_error`).
 - ✅ 28/11 **không dùng Cloudflare Access** (chủ dự án: để làm dự phòng sau cùng). ESP xác thực bằng chìa khóa thiết bị riêng ở `data/`.

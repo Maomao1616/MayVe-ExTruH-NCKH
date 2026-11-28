@@ -215,10 +215,12 @@ function initStatusPanel() {
                 ? t("settings.connection.serial")
                 : connection.mode === "wifi"
                     ? t("settings.connection.wifi")
-                    : String(connection.mode ?? "—"));
+                    : connection.mode === "esp"
+                        ? t("settings.connection.esp")
+                        : String(connection.mode ?? "—"));
 
-        // Máy thật = USB hoặc Wi-Fi: hai dải báo "chỉ đọc" / "đang mở khóa" áp như nhau.
-        const isReal = connection.mode === "serial" || connection.mode === "wifi";
+        // Máy thật = USB, Wi-Fi hoặc qua ESP32-S3: hai dải báo "chỉ đọc" / "đang mở khóa" áp như nhau.
+        const isReal = ["serial", "wifi", "esp"].includes(connection.mode);
         const banner = $("readonly-banner");
         if (banner) {
             banner.hidden = !(isReal && connection.motion_unlocked === false);

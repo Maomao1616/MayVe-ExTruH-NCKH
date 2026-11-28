@@ -9,6 +9,7 @@ launcher/    bật / tắt bằng icon (Windows)
 data/        không lên Git: bản thảo, macro, hồ sơ, sao lưu, PIN
 scripts/     phiếu giao việc cho AI + tài liệu chuẩn bị (lên Git; xem scripts/README.md)
 webui/       mã nguồn WebUI nạp vào mạch (fork MitchBradley, GPL-3.0); giữ mọi id, xem webui/README.md
+esp/         mã ESP32-S3 cầu nối (esp.ino, Arduino) + build.ps1 + README.md; bi_mat.h không lên Git
 ```
 
 ## Frontend: phụ thuộc một chiều

@@ -142,6 +142,7 @@ links/     nói chuyện với máy: serial thật (pyserial), Wi-Fi telnet ho�
 | `services/beta_pdf/` | tab Beta in trang PDF, tách riêng để gỡ ([10_TAB_BETA_PDF.md](10_TAB_BETA_PDF.md)) |
 | `links/protocol.py` | đọc từng dòng máy gửi (trạng thái, `ok`, `error`, `ALARM`, `MSG`); lệnh nào là chỉ đọc; tên mã lỗi |
 | `links/serial_link.py` · `telnet_link.py` · `sim_link.py` · `base.py` | cổng COM thật · Wi-Fi (TCP cổng 23) · máy giả · khuôn chung |
+| `links/esp_link.py` · `api/device.py` | kiểu kết nối `esp`: ESP32-S3 tự gọi vào `/api/device/ws` (WebSocket, chìa khóa `data/esp_key.txt`); dòng tác vụ vào kho ESP, `ok` trả sớm, tiến độ / điểm dừng theo số dòng ESP báo đã chạy. Mã chạy trên ESP: `esp/esp.ino` ([P01](../scripts/P01-esp32-s3-cau-noi.md) mục 3) |
 
 ### 4.3 Luồng dữ liệu chính
 - **Điều khiển:** nút → `api.js` → `/api/command | realtime | jobs` → `MachineService` (kiểm chung một cửa) → `JobRunner` (gửi từng dòng) → `SerialLink` / `TelnetLink` / `SimLink` → mạch (các đường nối và sơ đồ: [07](07_MANG_KET_NOI_TRIEN_KHAI.md) mục 1–3). Trạng thái đi ngược lại qua `state.js` ([04_TAB_DIEU_KHIEN.md](04_TAB_DIEU_KHIEN.md) mục 3–4).

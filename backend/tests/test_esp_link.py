@@ -1,0 +1,265 @@
+"""Cầu nối ESP32-S3 (links/esp_link.py, api/device.py) thử với ESP GIẢ: một luồng làm đúng việc của esp/esp.ino
+(kho dòng, đếm ký tự xuống MKS, tự hỏi `?`, báo ack / err) và máy giả SimLink đóng vai mạch MKS."""
+import queue
+import threading
+import time
+from collections import deque
+
+import pytest
+from fastapi.testclient import TestClient
+from starlette.websockets import WebSocketDisconnect
+
+from app.links.esp_link import HUB, DeviceSession
+from app.links.sim_link import SimLink
+from app.services.machine import MachineService, ServiceError
+from tests.helpers import wait_for
+
+SQUARE = ["G21 G90", "G0 X10 Y10", "G1 F6000", "G1 X20", "G1 Y20", "G1 X10", "G1 Y10", "G0 X0 Y0"]
+MKS_RX = 128      # bộ đệm nhận của MKS mà ESP giả đếm ký tự theo (esp.ino: MKS_RX_BYTES)
+
+
+class FakeEsp:
+    """Mọi việc chạy trên MỘT luồng (như loop() của Arduino): không khóa chéo với máy chủ."""
+
+    def __init__(self, speed=100.0, sim=None):
+        self.sim = sim or SimLink(speed=speed)
+        self.inbox: queue.Queue = queue.Queue()
+        self.store: deque = deque()          # (loại, dòng, số thứ tự)  loại: job | direct
+        self.inflight: deque = deque()       # (loại, số thứ tự, số byte)
+        self.done = 0
+        self.session = DeviceSession(lambda msg: self.inbox.put(("srv", msg)),
+                                     {"id": "fake", "ver": "test", "store": 5000})
+        self.received: list[dict] = []
+        self._stop = threading.Event()
+        self.sim.add_listener(lambda line: self.inbox.put(("mks", line)))
+        self.sim.open()
+        HUB.attach(self.session)
+        self.thread = threading.Thread(target=self._run, daemon=True)
+        self.thread.start()
+
+    def stop(self):
+        self._stop.set()
+        self.thread.join(timeout=2)
+        HUB.detach(self.session)
+        self.sim.close()
+
+    def up(self, msg):                     # ESP -> máy chủ
+        HUB.on_message(self.session, msg)
+
+    def _run(self):
+        tick = 0
+        while not self._stop.is_set():
+            try:
+                src, item = self.inbox.get(timeout=0.02)
+            except queue.Empty:
+                src = None
+            if src == "srv":
+                self.received.append(item)
+                self._from_server(item)
+            elif src == "mks":
+                self._from_mks(item)
+            tick += 1
+            if tick % 3 == 0:
+                self.sim.write_realtime(b"?")   # ESP tự hỏi trạng thái
+            self._pump()
+
+    def _from_server(self, msg):
+        t = msg["t"]
+        if t == "begin":
+            self.store = deque(x for x in self.store if x[0] != "job")
+            self.done = 0
+        elif t == "job":
+            for i, line in enumerate(msg["lines"]):
+                self.store.append(("job", line, msg["first"] + i))
+        elif t == "line":
+            self.store.append(("direct", msg["s"], 0))
+        elif t == "abort":
+            self.store = deque(x for x in self.store if x[0] != "job")
+        elif t == "rt":
+            if msg["c"] == 0x18:
+                self.store.clear()
+                self.inflight.clear()
+            self.sim.write_realtime(bytes([msg["c"]]))
+
+    def _pump(self):
+        while self.store:
+            kind, line, n = self.store[0]
+            size = len(line) + 1
+            if sum(x[2] for x in self.inflight) + size > MKS_RX:
+                return
+            self.store.popleft()
+            self.inflight.append((kind, n, size))
+            self.sim.write_line(line)
+
+    def _from_mks(self, line):
+        if line in ("ok",) or line.startswith("error:"):
+            if not self.inflight:
+                self.up({"t": "rx", "s": line})
+                return
+            kind, n, _ = self.inflight.popleft()
+            if kind == "direct":
+                self.up({"t": "rx", "s": line})
+            elif line == "ok":
+                self.done = n
+                self.up({"t": "ack", "done": n, "queued": len(self.store), "free": 5000 - len(self.store)})
+            else:
+                self.store = deque(x for x in self.store if x[0] != "job")
+                self.inflight = deque(x for x in self.inflight if x[0] != "job")
+                self.up({"t": "err", "n": n, "s": line})
+        else:
+            self.up({"t": "rx", "s": line})
+
+
+@pytest.fixture
+def esp():
+    dev = FakeEsp()
+    yield dev
+    dev.stop()
+
+
+@pytest.fixture
+def svc():
+    s = MachineService(allow_motion=True)
+    yield s
+    s.disconnect()
+
+
+def homed(svc):
+    svc.connect("esp")
+    svc.send_line("$H")
+    assert wait_for(lambda: svc.snapshot()["homed_guess"], timeout=5)
+    assert wait_for(lambda: not svc._relifting, timeout=5)
+    assert wait_for(lambda: (svc.snapshot()["machine"] or {}).get("state") == "Idle", timeout=5)
+
+
+def job_state(svc):
+    job = svc.snapshot()["job"]
+    return job["state"] if job else None
+
+
+def test_connect_without_device_fails(svc):
+    with pytest.raises(ServiceError) as info:
+        svc.connect("esp")
+    assert info.value.code == "link_error"
+
+
+def test_esp_counts_as_real_machine(svc, esp):
+    locked = MachineService(allow_motion=False)
+    try:
+        locked.connect("esp")
+        with pytest.raises(ServiceError) as info:
+            locked.send_line("G0 X1")
+        assert info.value.code == "motion_locked"
+    finally:
+        locked.disconnect()
+
+
+def test_status_comes_from_esp_without_server_polling(svc, esp):
+    svc.connect("esp")
+    assert wait_for(lambda: (svc.snapshot()["machine"] or {}).get("state") is not None)
+    assert not any(m["t"] == "rt" and m["c"] == ord("?") for m in esp.received)   # máy chủ không gửi `?`
+
+
+def test_job_runs_through_esp_in_chunks(svc, esp):
+    homed(svc)
+    svc.start_job("square", SQUARE)
+    assert wait_for(lambda: job_state(svc) == "done", timeout=10)
+    job = svc.snapshot()["job"]
+    assert job["acked"] == job["total"] == len(SQUARE) and job["error"] is None
+    chunks = [m for m in esp.received if m["t"] == "job"]
+    assert sum(len(m["lines"]) for m in chunks) == len(SQUARE)
+    assert chunks[0]["first"] == 1 and esp.done == len(SQUARE)
+    pos = svc.snapshot()["machine"]["mpos"]
+    assert abs(pos[0]) < 0.01 and abs(pos[1]) < 0.01
+
+
+def test_small_window_still_finishes(svc, esp):
+    homed(svc)
+    svc._link._window = 2                       # cửa sổ 2 dòng: `ok` chờ ESP báo ack
+    svc.start_job("square", SQUARE * 5)
+    assert wait_for(lambda: job_state(svc) == "done", timeout=15)
+    assert esp.done == len(SQUARE) * 5
+
+
+def test_device_error_fails_job_at_right_line(svc, esp):
+    homed(svc)
+    svc.start_job("bad", ["G21", "G1 F6000", "G2 X50 Y0 R1", "G1 X5"])   # dòng 3: error:33 (như test_job.py)
+    assert wait_for(lambda: job_state(svc) == "failed", timeout=5)
+    error = svc.snapshot()["job"]["error"]
+    assert error["code"] == "device_error" and error["line"] == 3 and error["device_code"] == 33
+
+
+def test_device_drop_fails_job(svc):
+    dev = FakeEsp(speed=1.0)                    # tốc độ thật: còn đang vẽ lúc rút
+    try:
+        homed(svc)
+        svc.start_job("slow", ["G90", "G1 F200", "G1 X100"])
+        assert wait_for(lambda: job_state(svc) == "running")
+    finally:
+        dev.stop()                               # ESP mất kết nối
+    assert wait_for(lambda: job_state(svc) == "failed")
+    assert svc.snapshot()["job"]["error"]["code"] == "link_lost"
+    assert not svc.connection_info()["connected"]
+
+
+def test_cancel_clears_esp_store(svc):
+    dev = FakeEsp(speed=1.0)
+    try:
+        homed(svc)
+        svc.start_job("slow", ["G90", "G1 F600"] + [f"G1 X{x}" for x in range(1, 40)])
+        assert wait_for(lambda: job_state(svc) == "running")
+        svc.cancel_job("reset")
+        assert wait_for(lambda: any(m["t"] == "rt" and m["c"] == 0x18 for m in dev.received))
+        assert any(m["t"] == "abort" for m in dev.received)
+        assert svc._link.backlog == 0
+    finally:
+        svc.disconnect()
+        dev.stop()
+
+
+def test_pong_keeps_link_alive_without_mks(svc):
+    """ESP chưa nối MKS: không có dòng trạng thái nào, chỉ `pong` trả `ping` của máy chủ."""
+    session = DeviceSession(lambda msg: msg["t"] == "ping" and threading.Thread(
+        target=HUB.on_message, args=(session, {"t": "pong"}), daemon=True).start(), {"id": "bare"})
+    HUB.attach(session)
+    try:
+        svc.connect("esp")
+        time.sleep(3.6)                                   # quá LINK_SILENT_S (3 s)
+        assert svc.connection_info()["connected"]
+    finally:
+        svc.disconnect()
+        HUB.detach(session)
+
+
+# --- WebSocket thiết bị -----------------------------------------------------------------------
+@pytest.fixture
+def client(tmp_path, monkeypatch):
+    monkeypatch.setenv("EXTRUXY_DATA_DIR", str(tmp_path))
+    from app import paths
+    monkeypatch.setattr(paths, "DATA_DIR", tmp_path)
+    from app.main import app
+    return TestClient(app), tmp_path
+
+
+def test_ws_rejects_without_key_file(client):
+    c, _ = client
+    with c.websocket_connect("/api/device/ws") as ws:
+        ws.send_json({"t": "hello", "key": "x" * 20})
+        with pytest.raises(WebSocketDisconnect) as info:
+            ws.receive_text()
+    assert info.value.code == 4401
+    assert HUB.session is None
+
+
+def test_ws_rejects_wrong_key_and_accepts_right_key(client):
+    c, data = client
+    (data / "esp_key.txt").write_text("dung-chia-khoa-0123456789\n", encoding="utf-8")
+    with c.websocket_connect("/api/device/ws") as ws:
+        ws.send_json({"t": "hello", "key": "sai-chia-khoa-0123456789"})
+        with pytest.raises(WebSocketDisconnect):
+            ws.receive_text()
+    with c.websocket_connect("/api/device/ws") as ws:
+        ws.send_json({"t": "hello", "id": "s3", "key": "dung-chia-khoa-0123456789", "ver": "1", "store": 5000})
+        assert ws.receive_json() == {"t": "welcome"}
+        assert HUB.info() == {"id": "s3", "ver": "1", "store": 5000}
+    assert wait_for(lambda: HUB.session is None)       # đóng kết nối: phiên bị gỡ
