@@ -406,17 +406,29 @@ function initMotionControls() {
 /* ==================== MỞ KHÓA / KHÓA CHUYỂN ĐỘNG ==================== */
 
 function initMotionLock() {
-    const setMotion = async (on) => {
+    const pinBox = $("unlock-pin");   // ô PIN nằm ngay trong thanh cảnh báo, không mở hộp nổi
+    if (pinBox) {
+        pinBox.placeholder = t("control.motion.pin_placeholder");
+        pinBox.title = pinBox.ariaLabel = t("control.motion.pin_prompt");
+        pinBox.addEventListener("keydown", (event) => { if (event.key === "Enter") setMotion(true); });
+        // Hiện ô khi mạch đòi PIN (cập nhật theo trạng thái, cùng nhịp với banner).
+        subscribe(() => { pinBox.hidden = !lastConnection?.unlock_needs_pin; });
+    }
+    async function setMotion(on) {
         try {
             let pin = null;
             if (on && lastConnection?.unlock_needs_pin) {
-                pin = window.prompt(t("control.motion.pin_prompt"));
-                if (pin === null) return;
+                pin = pinBox?.value ?? "";
+                if (!pin) { pinBox?.focus(); return; }   // chưa gõ PIN: đưa con trỏ vào ô, không gọi API
             }
             await api.motion(on, pin);
+            if (pinBox) pinBox.value = "";
             message({ text: on ? "Motion unlocked." : "Motion locked." });
-        } catch (error) { reportError(error); }
-    };
+        } catch (error) {
+            if (pinBox) { pinBox.value = ""; pinBox.focus(); }
+            reportError(error);
+        }
+    }
     $("unlock-motion-btn")?.addEventListener("click", () => setMotion(true));
     $("relock-motion-btn")?.addEventListener("click", () => setMotion(false));
 }
@@ -442,7 +454,11 @@ function initGcodePanel() {
     let lastJob = { id: null, state: null };
 
     // Tắt bắt buộc xem trước: ẩn cả nút lẫn ô tích (khung vẽ vẫn hiện ngay khi nạp tệp).
-    previewButton.hidden = !REQUIRE_PREVIEW_CONFIRM;
+    // 28/11/2026 (chủ dự án): riêng KHÁCH vẫn thấy nút "Xem trước" — nút chỉ vẽ lại đường chạy trong trình duyệt
+    // (jobstore.requestPreview, không gửi lệnh xuống máy), để khách tự xem tệp trước khi nhờ chủ máy chạy.
+    // Nút ▶ Chạy và "Lưu vào bản thảo" của khách đã bị ẩn bằng CSS (body.role-guest, polish.css).
+    // Quản lý giữ nguyên như chốt 12/11/2026 (ẩn nút, nạp tệp là hiện khung vẽ).
+    previewButton.hidden = !REQUIRE_PREVIEW_CONFIRM && isAdmin();
     const confirmLabel = confirmBox.closest("label");
     if (confirmLabel) confirmLabel.hidden = !REQUIRE_PREVIEW_CONFIRM;
 

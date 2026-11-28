@@ -82,6 +82,15 @@ export const api = {
     jobResumeInfo: () => request("GET", "/jobs/resume"),
     jobResume: (acceptWcoChange = false) => request("POST", "/jobs/resume", { accept_wco_change: acceptWcoChange }),
     jobResumeDiscard: () => request("DELETE", "/jobs/resume"),
+    // Bộ nhớ tệp (flash) của mạch — views/boardfiles.js. Tải về dùng liên kết thường (boardFileUrl).
+    boardFiles: () => request("GET", "/board/files"),
+    boardFileUpload: (file) => {
+        const form = new FormData();
+        form.append("file", file, file.name);
+        return request("POST", "/board/files", form);
+    },
+    boardFileDelete: (name) => request("DELETE", `/board/files/${encodeURIComponent(name)}`),
+    boardFileUrl: (name) => `${BASE}/board/files/${encodeURIComponent(name)}`,
     machineConfig: () => request("GET", "/machine/config"),
     machineConfigApply: (values) => request("POST", "/machine/config", { values }),
     machineConfigSave: () => request("POST", "/machine/config/save"),

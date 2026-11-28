@@ -111,6 +111,8 @@ class SimLink(BaseLink):
         self._feed = 1000.0
         self._feed_ov = 100                  # ghi đè tốc độ (%), Reset đưa về 100
         self._input: deque[str] = deque()
+        self._file_lines: deque[str] = deque()   # tệp đang chạy bằng $LocalFS/Run (mạch tự đọc, không trả ok từng dòng)
+        self._quiet_ok = False
         self._planner: deque[dict] = deque()
         self._current: dict | None = None
         self._reports = 0
@@ -207,6 +209,57 @@ class SimLink(BaseLink):
                 break  # planner đầy: giữ dòng lại, chưa trả ok (giống máy thật)
             self._raw = self._input.popleft().strip()     # giữ nguyên hoa/thường cho tên tệp
             self._handle(text)
+        # Tệp chạy từ bộ nhớ mạch: chỉ đọc tiếp khi kênh không còn lệnh; không trả ok cho từng dòng.
+        while self._file_lines and not self._input and self._state not in ("Home", "Alarm"):
+            text = self._clean(self._file_lines[0])
+            if self._is_motion(text) and self._planner_free() == 0:
+                break
+            self._raw = self._file_lines.popleft().strip()
+            self._quiet_ok = True
+            try:
+                self._handle(text)
+            finally:
+                self._quiet_ok = False
+
+    def _emit(self, line: str) -> None:
+        if self._quiet_ok:
+            if line == "ok":
+                return
+            if line.startswith("error:"):              # FluidNC: lỗi trong tệp thì dừng chạy tệp
+                self._file_lines.clear()
+        super()._emit(line)
+
+    # --- bộ nhớ tệp (LocalFS) cho services/board_files.py ở chế độ sim ---------------
+    FS_TOTAL_BYTES = 192 * 1024             # như mạch thật bản 4 MB (min_littlefs.csv, docs/07 mục 11.2)
+
+    @staticmethod
+    def _as_bytes(body) -> bytes:
+        return body if isinstance(body, bytes) else body.encode("utf-8")
+
+    def fs_list(self) -> dict:
+        with self._lock:
+            files = [{"name": n, "size": len(self._as_bytes(b))} for n, b in self._files.items()]
+        used = sum(f["size"] for f in files)
+        return {"files": files, "total": self.FS_TOTAL_BYTES, "used": used}
+
+    def fs_read(self, name: str) -> bytes | None:
+        with self._lock:
+            body = self._files.get(name)
+        return None if body is None else self._as_bytes(body)
+
+    def fs_write(self, name: str, data: bytes) -> bool:
+        """Ghi đè tại chỗ như mạch: đủ khi trống + cỡ tệp cũ ≥ cỡ tệp mới."""
+        with self._lock:
+            used = sum(len(self._as_bytes(b)) for b in self._files.values())
+            old = len(self._as_bytes(self._files[name])) if name in self._files else 0
+            if len(data) > self.FS_TOTAL_BYTES - used + old:
+                return False
+            self._files[name] = data
+            return True
+
+    def fs_delete(self, name: str) -> bool:
+        with self._lock:
+            return self._files.pop(name, None) is not None
 
     # --- xử lý lệnh -----------------------------------------------------------
     def _error(self, code: int) -> None:
@@ -214,6 +267,7 @@ class SimLink(BaseLink):
 
     def _alarm(self, code: int) -> None:
         self._input.clear()
+        self._file_lines.clear()
         self._planner.clear()
         self._current = None
         self._state = "Alarm"
@@ -331,11 +385,25 @@ class SimLink(BaseLink):
             if name not in self._files:
                 self._error(65)
                 return True
-            for line in self._files[name].splitlines():
+            for line in self._as_bytes(self._files[name]).decode("utf-8", "replace").splitlines():
                 self._emit(line)
         elif text == "$LOCALFS/LIST":
             for name, body in self._files.items():
-                self._emit(f"[FILE: {name}|SIZE:{len(body)}]")
+                self._emit(f"[FILE: {name}|SIZE:{len(self._as_bytes(body))}]")
+        elif text == "$LOCALFS/SIZE":
+            info = self.fs_list()
+            # Mạch thật in một dòng trần (log_stream, FileCommands.cpp:26)
+            self._emit(f"LocalFS  Total:{info['total'] / 1024:.2f} KB Used:{info['used'] / 1024:.2f} KB")
+        elif text.startswith("$LOCALFS/RUN="):
+            name = raw.split("=", 1)[1].strip().split("/")[-1]
+            if name not in self._files:
+                self._error(65)
+                return True
+            if self._state not in ("Idle",):
+                self._error(9)                       # FluidNC: chỉ chạy tệp khi Idle
+                return True
+            body = self._as_bytes(self._files[name]).decode("utf-8", "replace")
+            self._file_lines.extend(line for line in body.splitlines() if line.strip())
         elif text.startswith("$/"):
             path, _, value = raw[2:].partition("=")
             parent, key = self._cfg_find(path)
@@ -517,6 +585,7 @@ class SimLink(BaseLink):
         state = self._state
         moving = state in ("Run", "Jog", "Home") or (state == "Hold" and self._hold_sub == "1")
         self._input.clear()
+        self._file_lines.clear()
         self._planner.clear()
         self._current = None
         self._home_left = 0.0

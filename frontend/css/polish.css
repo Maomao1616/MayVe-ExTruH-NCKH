@@ -985,14 +985,14 @@ button:not(.nav-tab):active:not(:disabled) {
     display: none;
 }
 
-/* chevron cua thu muc: dong nhu mac dinh cua du an, mo thi xoay ve huong cu */
+/* chevron cua thu muc: cung goc nhu khoi thu gon (dong 0 do, mo 180 do) */
 .storage-summary .drawing-section-chevron {
     margin-left: 0;
     font-size: 18px;
 }
 
 .storage-folder[open] > .storage-summary .drawing-section-chevron {
-    transform: rotate(0deg);
+    transform: rotate(180deg);
 }
 
 .storage-body {
@@ -1109,6 +1109,18 @@ button:not(.nav-tab):active:not(:disabled) {
 
 .discard-modal-box .resume-facts {
     grid-template-columns: 1fr;
+}
+
+
+/* ---- O PIN mo khoa chuyen dong: nam ngay trong thanh canh bao "chi doc" ---- */
+.notice #unlock-pin {
+    width: 9rem;
+    flex: 0 0 auto;
+    margin-left: auto;          /* đẩy ô PIN + nút sang phải như nút cũ */
+}
+
+.notice #unlock-pin:not([hidden]) + button {
+    margin-left: 0;             /* nút đứng sát ô PIN */
 }
 
 
@@ -2670,3 +2682,223 @@ input[type="radio"]:focus-visible {
         display: none;
     }
 }
+
+/* ==================== CAI DAT: BAN THAO GON + BO NHO MACH (28/11/2026) ==================== */
+/* Ban thao: 3 o + nut Luu tren mot hang (truoc: luoi 2 cot + hang nut rieng, cao gap doi) */
+.drafts-compact {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+    align-items: end;
+    gap: 10px;
+}
+
+.drafts-compact > label > span {
+    white-space: nowrap;
+}
+
+#draft-settings-panel .help-text {
+    margin: 8px 0 0;
+    font-size: 12px;
+}
+
+#draft-settings-status:empty {
+    display: none;
+}
+
+@media (max-width: 640px) {
+    .drafts-compact {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* Bo nho mach: thanh % dung, hang tep co nut, o chon tep + nut nap */
+.board-meter {
+    height: 8px;
+    margin-bottom: 10px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--bg-elevated);
+}
+
+.board-meter > span {
+    display: block;
+    width: 0;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--accent-text);
+    transition: width 0.3s ease;
+}
+
+.board-meter.is-high > span {
+    background: var(--warning);
+}
+
+.board-files-list {
+    max-height: 320px;
+    overflow-y: auto;
+}
+
+.board-files-list .storage-file {
+    align-items: center;
+}
+
+.board-files-list .storage-file-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.board-file-actions {
+    display: inline-flex;
+    gap: 6px;
+    margin-left: auto;
+}
+
+.board-file-actions button {
+    min-height: 28px;
+    padding: 2px 10px;
+    font-size: 12.5px;
+}
+
+.board-upload {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+/* O chon tep cua trinh duyet (chu tieng Anh, khong dich duoc) duoc an; nhan "Chon tep" ben duoi thay no.
+   An kieu clip de van focus duoc bang ban phim. */
+.board-upload {
+    position: relative;
+}
+
+.board-upload input[type="file"] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    overflow: hidden;
+}
+
+.board-pick {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--control-height);
+    padding: 6px 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-button);
+    background: var(--bg-elevated);
+    color: var(--text-main);
+    cursor: pointer;
+    transition: border-color 0.2s ease;
+}
+
+.board-pick:hover,
+.board-upload input[type="file"]:focus-visible + .board-pick {
+    border-color: var(--accent-text);
+}
+
+.board-picked {
+    flex: 1 1 140px;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--text-muted);
+    font-size: 13px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* ==================== Khoảng cách nút + hàng nút "Chạy / Lưu vào bản thảo" (28/11/2026, chỉ CSS) ====================
+   1) Nhóm "Tối ưu nét": nút "Về mặc định" cách hàng ô tích một khoảng đủ thở (trước đây dính sát ô cuối).
+   2) Khối "Tệp G-code": nút "Lưu vào bản thảo" nằm CẠNH nút "▶ Chạy" (một hàng, mỗi nút một nửa).
+      Cách làm: cho chính khối thành lưới 2 cột; .gcode-actions bỏ hộp bao (display: contents) nên hai nút
+      bên trong trở thành ô của lưới. Mọi phần khác của khối (ô nạp tệp, danh sách tệp, cảnh báo, ô tiếp tục)
+      vẫn chiếm hết bề ngang như cũ. Không sửa HTML, không đổi hành vi nút.
+   3) Danh sách bản thảo: tên ở một dòng riêng, thông tin một dòng, hàng nút xuống dòng dưới và gọn lại —
+      bản thảo nhiều màu (Nạp 1 / Nạp 2 / Nạp 3 …) không còn chen nhau, tên không còn bị bóp thành "Ha…".
+*/
+
+/* --- 1) Nút "Về mặc định" của nhóm Tối ưu nét --- */
+#optimize-reset-btn {
+    margin-top: 14px;
+}
+
+/* --- 2) Khối Tệp G-code: Chạy | Lưu vào bản thảo trên cùng một hàng --- */
+.gcode-panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-content: start;
+    column-gap: 8px;
+}
+
+.gcode-panel > * {
+    grid-column: 1 / -1;
+}
+
+.gcode-panel > .gcode-actions {
+    display: contents;                  /* bỏ hộp bao: hai nút bên trong thành ô của lưới trên */
+}
+
+/* Nút Xem trước (nếu bật lại REQUIRE_PREVIEW_CONFIRM) giữ hàng riêng phía trên.
+   Lưu ý: nút nằm TRONG .gcode-actions (hộp bao bị bỏ) nên phải viết bộ chọn theo DOM thật. */
+.gcode-panel > .gcode-actions > #preview-gcode-btn {
+    grid-column: 1 / -1;
+    margin-top: 12px;
+    width: 100%;
+}
+
+/* Chạy (cột 1) và Lưu vào bản thảo (cột 2) nằm trên một hàng */
+.gcode-panel > .gcode-actions > #run-job-btn,
+.gcode-panel > #save-gcode-draft-btn {
+    grid-column: auto;                  /* mỗi nút một cột (bỏ qua luật "chiếm hết bề ngang" ở trên) */
+    margin-top: 12px;
+    width: 100%;
+}
+
+/* Khách không có nút Lưu (body.role-guest): nút Chạy chiếm cả hàng, không để nửa trái trống */
+body.role-guest .gcode-panel > .gcode-actions > #run-job-btn {
+    grid-column: 1 / -1;
+}
+
+/* Máy hẹp: xếp lại hai hàng như cũ để chữ trong nút không bị cắt */
+@media (max-width: 560px) {
+    .gcode-panel > .gcode-actions > #run-job-btn,
+    .gcode-panel > #save-gcode-draft-btn {
+        grid-column: 1 / -1;
+    }
+
+    .gcode-panel > #save-gcode-draft-btn {
+        margin-top: 8px;
+    }
+}
+
+/* --- 3) Danh sách bản thảo (tab Tạo bản vẽ): tên / thông tin / hàng nút, mỗi thứ một dòng --- */
+.draft-list .draft-item {
+    grid-template-columns: minmax(0, 1fr);   /* tên chiếm cả bề ngang: hết bị nút bóp lại */
+    row-gap: 6px;
+}
+
+.draft-list .draft-item-meta {
+    grid-column: 1;
+    grid-row: auto;
+}
+
+.draft-list .draft-item-actions {
+    grid-column: 1;
+    grid-row: auto;
+    justify-content: flex-start;
+    gap: 6px;
+}
+
+/* Nút trong hàng gọn và đều nhau (Nạp 1 / Nạp 2 / Ghim / Xóa) */
+.draft-list .draft-item-actions button {
+    flex: 0 0 auto;
+    min-height: 0;
+    padding: 3px 10px;
+    font-size: 12px;
+    line-height: 1.35;
+    white-space: nowrap;
+}
+

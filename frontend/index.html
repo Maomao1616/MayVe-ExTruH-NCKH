@@ -240,6 +240,7 @@
           <strong data-i18n="control.readonly.title">Máy thật đang ở chế độ chỉ đọc.</strong>
           <span data-i18n="control.readonly.desc">
           </span>
+          <input autocomplete="off" class="unlock-pin" hidden="" id="unlock-pin" maxlength="64" placeholder="PIN" type="password"/>
           <button class="secondary-button" data-i18n="control.motion.unlock" id="unlock-motion-btn" type="button">Mở khóa chuyển động</button>
         </div>
 
@@ -1586,27 +1587,50 @@
                 <span aria-hidden="true" class="drawing-section-chevron" data-i18n="common.icon.chevron">⌄</span>
               </summary>
               <div class="drawing-section-body">
-              <div class="form-grid form-grid-spaced">
+              <div class="drafts-compact">
                 <label for="draft-max-count">
-                      <span data-i18n="settings.drafts.maxCount">Số bản tối đa</span>
+                      <span data-i18n="settings.drafts.maxCountShort">Số bản tối đa</span>
                       <input id="draft-max-count" type="number" min="1" max="1000" step="1" value="50"/>
                     </label>
                 <label for="customer-days">
-                      <span data-i18n="settings.drafts.customerDays">Ảnh khách gửi giữ (ngày)</span>
+                      <span data-i18n="settings.drafts.customerDaysShort">Ảnh khách (ngày)</span>
                       <input id="customer-days" type="number" min="1" max="30" step="1" value="5"/>
                     </label>
                 <label for="draft-max-mb">
-                      <span data-i18n="settings.drafts.maxMb">Dung lượng tối đa (MB)</span>
+                      <span data-i18n="settings.drafts.maxMbShort">Tối đa (MB)</span>
                       <input id="draft-max-mb" type="number" min="10" max="100000" step="10" value="500"/>
                     </label>
-              </div>
-              <div class="mc-actions">
                 <button class="primary-button" data-i18n="common.action.save" id="draft-settings-save-btn" type="button">Lưu</button>
-                <span class="mc-status" id="draft-settings-status" role="status"></span>
               </div>
+              <span class="mc-status" id="draft-settings-status" role="status"></span>
               <p class="help-text" data-i18n="settings.drafts.help">
                 Thư mục bản thảo cố định (xem bảng Lưu trữ dữ liệu bên dưới). Bản đã ghim không tính vào hạn mức. Khi vượt hạn mức, hệ thống xóa bản cũ nhất chưa ghim.
               </p>
+              </div>
+            </details>
+
+            <details class="panel drawing-section board-files-panel" data-mobile-closed="" id="board-files-panel" open="">
+              <summary class="drawing-section-summary">
+                <span class="drawing-section-title" data-i18n="settings.board.title">Bộ nhớ mạch (flash)</span>
+                <span class="drawing-section-description" data-i18n="settings.board.desc">Tệp lưu trong mạch MKS: cấu hình, WebUI, G-code. Xem, tải về, nạp, chạy, xóa như trình quản lý tệp của WebUI.</span>
+                <span class="drawing-section-badge" id="board-files-usage">—</span>
+                <span aria-hidden="true" class="drawing-section-chevron" data-i18n="common.icon.chevron">⌄</span>
+              </summary>
+              <div class="drawing-section-body">
+                <div aria-hidden="true" class="board-meter"><span id="board-files-meter"></span></div>
+                <div class="storage-toolbar">
+                  <p class="help-text" id="board-files-source" data-i18n="settings.board.notLoaded">Chưa đọc. Nối mạch rồi bấm Làm mới.</p>
+                  <button class="secondary-button" data-i18n="common.action.refresh" id="board-files-refresh-btn" type="button">Làm mới</button>
+                </div>
+                <ul class="storage-list board-files-list" id="board-files-list"></ul>
+                <div class="board-upload">
+                  <input id="board-files-input" type="file"/>
+                  <label class="board-pick" for="board-files-input" data-i18n="settings.board.pick">Chọn tệp</label>
+                  <span class="board-picked" id="board-files-picked" data-i18n="settings.board.noFile">Chưa chọn tệp</span>
+                  <button class="primary-button" data-i18n="settings.board.upload" disabled="" id="board-files-upload-btn" type="button">Nạp lên mạch</button>
+                </div>
+                <p class="mc-status" id="board-files-status" role="status"></p>
+                <p class="help-text" data-i18n="settings.board.help">Cần Wi-Fi của mạch (kể cả khi nối USB). Nạp đè tệp cùng tên; WebUI phải tên đúng index.html.gz. Chỉ ghi / xóa khi máy đứng yên. WebUI hỏng: mở http://IP-mạch/?forcefallback=yes để nạp lại.</p>
               </div>
             </details>
           </div>

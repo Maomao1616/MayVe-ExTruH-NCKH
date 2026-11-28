@@ -22,6 +22,13 @@ export function formatWhen(iso) {
     return m ? `${m[3]}/${m[2]}/${m[1]} ${m[4]}:${m[5]}` : "—";
 }
 
+// 1536 -> "1.5 KB" (Lưu trữ dữ liệu, Bộ nhớ mạch)
+export function formatSize(bytes) {
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+}
+
 // Một dòng số liệu ngắn: "320 nét · 320 lần nhấc · ~12 phút" — `labels` do view truyền vào (đã dịch).
 export function summaryLine(draft, labels) {
     const total = draftTotals(draft);

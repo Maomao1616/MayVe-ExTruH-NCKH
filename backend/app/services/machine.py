@@ -272,6 +272,11 @@ class MachineService:
             if time.time() - self._motion_activity > self._unlock_minutes * 60:
                 self._relock("Idle timeout")
 
+    def sim_link(self):
+        """Máy giả đang nối (chế độ sim), hoặc None. Dùng cho bộ nhớ tệp giả (services/board_files.py)."""
+        with self._lock:
+            return self._link if self._info["mode"] == "sim" else None
+
     def connection_info(self) -> dict:
         with self._lock:
             return {"connected": self._link is not None, **self._info,

@@ -18,6 +18,7 @@ import { initDock } from "./views/dock.js";
 import { initDrawing } from "./views/drawing.js";
 import { initDrafts } from "./views/drafts.js";
 import { initStorage } from "./views/storage.js";
+import { initBoardFiles } from "./views/boardfiles.js";
 import { initBeta } from "./views/beta/index.js";           // tab Beta (docs/10); gỡ: bỏ dòng này và initBeta() bên dưới
 async function initApp() {
     try {
@@ -25,7 +26,6 @@ async function initApp() {
         initDetailsMemory();
         initTerminalAlwaysOpen();
         initMoreToggles();
-        initChevronOnlyToggle();
         await initLanguageSelector();
         initThemeSelector();
         await refreshAuth();             // biết mình là khách hay quản lý TRƯỚC khi các view khởi động
@@ -37,6 +37,7 @@ async function initApp() {
         initTerminal();
         initSettings();
         initStorage();
+        initBoardFiles();
         initBeta();
         initHeader();
         initShare();
@@ -182,20 +183,6 @@ function initMoreToggles() {
         const on = box.classList.toggle("show-more");
         button.setAttribute("aria-expanded", String(on));
     });
-}
-
-/* ==================== CHỈ BẤM MŨI TÊN MỚI THU GỌN / MỞ ==================== */
-// Bấm chỗ khác trên hàng tiêu đề thì không đóng / mở (trước đây bấm nút "Đọc từ máy" nằm trong tiêu đề cũng tô xám cả khối).
-// Giữ nguyên: bàn phím (Enter / Space trên tiêu đề: event.detail = 0), nút / ô nhập nằm trong tiêu đề, tiêu đề không có mũi tên.
-function initChevronOnlyToggle() {
-    const CHEVRON = ".drawing-section-chevron, .terminal-toggle";
-    document.addEventListener("click", (event) => {
-        if (event.detail === 0 || !(event.target instanceof Element)) return;
-        const summary = event.target.closest("details.drawing-section > summary");
-        if (!summary || !summary.querySelector(CHEVRON)) return;
-        if (event.target.closest(`${CHEVRON}, button, input, select, textarea, a, label`)) return;
-        event.preventDefault();
-    }, true);
 }
 
 /* ==================== TERMINAL LUÔN MỞ TRÊN MÁY TÍNH ==================== */

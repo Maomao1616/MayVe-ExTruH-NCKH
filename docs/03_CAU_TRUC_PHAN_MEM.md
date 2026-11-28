@@ -45,7 +45,7 @@ Chữ hiển thị (tiếng Việt / tiếng Anh) **không** viết thẳng tron
 ```
 ExtruXY/
 ├─ README.md                 cài đặt, chạy, kiểm tra
-├─ docs/                     tài liệu (01 … 13 cho người đọc; AI_* cho AI)
+├─ docs/                     tài liệu (01 … 12 cho người đọc; AI_* cho AI)
 ├─ frontend/                 GIAO DIỆN (không cần bước build, mở là chạy)
 │  ├─ index.html             toàn bộ nút, ô, khối của 3 tab
 │  ├─ css/                   style.css (nền) → drawing.css (tab vẽ) → polish.css (lớp chỉnh, thắng các lớp trước) → icons.css (icon nút, nạp sau cùng)
@@ -57,11 +57,13 @@ ExtruXY/
 │  ├─ app/                   xem mục 4
 │  ├─ tests/                 test tự động (pytest); draw_test/ cho tab vẽ
 │  └─ requirements.txt       danh sách thư viện
-├─ tools/                    công cụ đo (ink_sim, ink_real, do_thoi_gian, tone_read, log_read, style_preview, make_test_gcode, mo_phong_gui_lenh, do_duong_truyen; 11 mục 9) · export_context.py (bản đồ mã cho AI) · dong_goi.ps1 (đóng gói zip)
-│                            make_test_gcode.py (G-code bài thử tốc độ) · ink_sim.py (mô phỏng mực) · ink_real.py (đo tông trên ảnh thật)
-│                            tone_read.py (đọc ảnh tờ tông) · log_read.py (đọc nhật ký chạy) · style_preview.py (xem nhanh kiểu nét)
-│                            ink_real.py (đo sai tông của kiểu tô trên ảnh thật, trước / sau sửa sai)
+├─ tools/                    công cụ đo + xuất mã cho AI (công cụ nào đo gì: [11](11_THU_NGHIEM.md) mục 9.1):
+│                            ink_sim · ink_real · do_thoi_gian · tone_read · log_read · style_preview ·
+│                            make_test_gcode · mo_phong_gui_lenh · do_duong_truyen · export_context ·
+│                            probe_vpype · dong_goi.ps1 (đóng gói zip)
 ├─ launcher/                 bật / tắt phần mềm bằng icon (Windows)
+├─ scripts/                  phiếu giao việc cho AI + tài liệu chuẩn bị (P01, P02; xem scripts/README.md)
+├─ webui/                    mã nguồn trang WebUI nạp vào mạch (fork `MitchBradley/ESP3D-WEBUI`, GPL-3.0)
 ├─ Cap nhat.bat              cập nhật bản mang đi
 ├─ Python/                   (không lên Git) Python 3.12 mang theo cho máy không cài Python
 └─ data/                     (không lên Git, tự tạo) bản thảo, macro, sao lưu, hồ sơ, PIN
@@ -100,7 +102,7 @@ Quy tắc: view **không** dùng view khác (trừ `control.js` dùng `preview.j
 | views | `control.js`, `preview.js`, `jobchart.js`, `terminal.js`, `header.js`, `dock.js` | tab Điều khiển và các khối chung |
 | | `drawing.js` + `drawing/` (`params`, `canvas`, `crop`, `subject`, `presets`, `tonepreview`) | tab Tạo bản vẽ |
 | | `drafts.js` | danh sách bản thảo (tab vẽ) + Hàng đợi (tab Điều khiển) |
-| | `settings.js`, `storage.js` | tab Cài đặt |
+| | `settings.js`, `storage.js`, `boardfiles.js` | tab Cài đặt (`boardfiles.js`: khối Bộ nhớ mạch) |
 | | `auth.js` | khung đăng nhập ở đầu trang |
 
 ---
@@ -133,6 +135,7 @@ links/     nói chuyện với máy: serial thật (pyserial), Wi-Fi telnet ho�
 | `services/resume.py` | điểm dừng, tiếp tục từ dòng an toàn |
 | `services/joblog.py` | số liệu từng lần chạy máy → `data/job_logs/*.csv` + tóm tắt (biểu đồ ở tab Điều khiển) |
 | `services/machine_config.py` | đọc / sửa / lưu YAML trên mạch (thư viện PyYAML), sao lưu |
+| `services/board_files.py` | bộ nhớ tệp (flash) của mạch: xem, tải về, nạp, xóa qua máy chủ web của mạch (như WebUI) hoặc kho giả khi `sim`; chặn xóa tệp cấu hình đang dùng; chỉ ghi / xóa khi máy đứng yên (`api/board_files.py`, `/api/board/files`, chỉ quản lý) |
 | `services/profile.py` | hồ sơ phần mềm (`data/profile.json`): Z bút (điều khiển) và Z nhấc khi sinh G-code, tốc độ bút, bước jog tối đa |
 | `services/macros.py` · `services/storage.py` | macro trên đĩa · xem thư mục dữ liệu (chỉ đọc) |
 | `services/drawing/` | dây chuyền tab vẽ ([05_TAB_TAO_BAN_VE.md](05_TAB_TAO_BAN_VE.md) mục 9) |

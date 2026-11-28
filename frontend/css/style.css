@@ -1272,15 +1272,15 @@ label select {
     font-size: 22px;
 }
 
+/* Góc mũi tên (28/11/2026, chủ dự án): đóng = 0°, mở = 180° (mũi tên gốc ⌄ chỉ xuống; mở thì lật lên) */
 .terminal-toggle,
 .drawing-section-chevron {
-    /* Các thuộc tính cũ... */
-    transform: rotate(540deg); /* Mặc định mũi tên xoay ngược lên */
+    transform: rotate(180deg);
 }
 
 .terminal-panel[open] .terminal-toggle,
 .drawing-section[open] > .drawing-section-summary .drawing-section-chevron {
-    transform: rotate(0deg); /* Khi mở thì quay về hướng gốc (cắm xuống) */
+    transform: rotate(0deg);
 }
 /* ==================== 10. TAB CAI DAT ==================== */
 .settings-layout {

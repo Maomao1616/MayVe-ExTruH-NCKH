@@ -4,7 +4,7 @@
 // Hiển thị kiểu cây: lúc đầu chỉ thấy thư mục; mở thư mục nào mới thấy tệp bên trong thư mục đó.
 import { api } from "../core/api.js";
 import { t } from "../core/i18n.js";
-import { formatWhen } from "../lib/drafts.js";
+import { formatSize, formatWhen } from "../lib/drafts.js";
 
 const $ = (id) => document.getElementById(id);
 const REFRESH_MS = 20000;
@@ -38,12 +38,6 @@ async function load() {
         return;
     }
     render();
-}
-
-export function formatSize(bytes) {
-    if (bytes < 1024) return `${bytes} B`;
-    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-    return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
 
 const fill = (template, vars) => Object.entries(vars).reduce((s, [k, v]) => s.replace(`{${k}}`, String(v)), template);

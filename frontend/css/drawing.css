@@ -124,7 +124,7 @@
     gap: 8px 14px;
     min-height: 50px;
     padding: 12px var(--panel-padding);
-    cursor: default;                 /* 26/11/2026: chỉ bấm mũi tên mới thu gọn / mở (app.js initChevronOnlyToggle), không tô xám cả hàng */
+    cursor: pointer;                 /* 28/11/2026: bấm cả thanh tiêu đề để thu gọn / mở (bỏ kiểu "chỉ bấm mũi tên" của 26/11) */
     list-style: none;
     user-select: none;
 }
@@ -141,7 +141,7 @@
     outline-offset: -3px;
 }
 
-/* Mũi tên là chỗ bấm duy nhất: vùng bấm rộng hơn chữ (ngón tay) và chỉ nó đổi nền khi rê chuột / chạm */
+/* Cả thanh tiêu đề bấm được; mũi tên có vùng bấm rộng hơn chữ (ngón tay) và đổi nền khi rê chuột */
 .drawing-section-summary .drawing-section-chevron,
 .drawing-section-summary .terminal-toggle {
     cursor: pointer;
