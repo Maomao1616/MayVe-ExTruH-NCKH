@@ -89,7 +89,7 @@ Máy có động cơ thật: một lệnh sai có thể đâm bút xuống bàn,
 - Cắm USB, chọn cổng ở Cài đặt → Kết nối. Chế độ chỉ đọc chỉ xem trạng thái và gửi lệnh đọc.
 - Muốn máy chạy: **Mở khóa chuyển động** (tự khóa sau 15 phút). Chỉ mở khi có người đứng cạnh, tay gần công tắc nguồn.
 - Nút Reset / Dừng trên web **không phải dừng khẩn cấp**. Dừng khẩn cấp thật là công tắc cắt nguồn 12 V.
-- **Hai vai trò**: khách (không đăng nhập) chỉ xem, được **Gửi ảnh**; quản lý nhập PIN. Chưa đặt PIN thì ai vào cũng là quản lý: khi cho máy khác vào mạng, đặt PIN quản lý trong `data\pin.txt` (dòng `admin=…`; dòng `unlock=` **không dùng**) — hoặc đổi ngay trong Cài đặt → PIN quản lý. Xem [07_MANG_KET_NOI_TRIEN_KHAI.md](docs/07_MANG_KET_NOI_TRIEN_KHAI.md) phần A4, B.
+- **Hai vai trò**: khách (không đăng nhập) chỉ xem, được **Gửi ảnh**; quản lý nhập PIN. Chưa đặt PIN thì ai vào cũng là quản lý: khi cho máy khác vào mạng, đặt PIN quản lý trong `data\pin.txt` (dòng `admin=…`; dòng `unlock=` **không dùng**) — hoặc đổi ngay trong Cài đặt → PIN quản lý. Xem [07_MANG_KET_NOI_TRIEN_KHAI.md](docs/07_MANG_KET_NOI_TRIEN_KHAI.md) mục 6.3 (phân quyền, PIN) và 9.6 (an toàn khi mở ra ngoài).
 - Tắt Wi-Fi của mạch MKS trước khi cho người khác vào mạng (WebUI FluidNC vượt qua mọi khóa của phần mềm).
 
 ## Thư mục
