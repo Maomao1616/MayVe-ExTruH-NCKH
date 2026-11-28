@@ -165,4 +165,7 @@ button[onclick*="\\xA0"], button[onclick*="\\xA1"],
 #tablettab .col-tablet:has(> .btn-zero[value="A"]), #tablettab .col-tablet:has(> .btn-goto[value="A"]),
 #control_a_position_display, #zero_a_btn,
 /* Nhiet do / do am (DHT) gia tri gia */
-#DHT_humidity, #DHT_temperature { display: none !important; }
+#DHT_humidity, #DHT_temperature,
+/* Khoi SD Files o Dashboard: mach MKS cua minh khong khai sdcard (luon bao "No SD card").
+   Tep flash xem o tab FluidNC, nut thu muc "Manage local files". Co the them SD thi bo dong nay. */
+#filesPanel { display: none !important; }
