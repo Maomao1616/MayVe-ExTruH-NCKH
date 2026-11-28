@@ -2,7 +2,7 @@
 
 Không sửa tay: chạy `python tools/export_context.py --map` để tạo lại. Cột token là ước tính (ký tự ÷ 3,2) để
 chọn đọc tệp nào; dòng mô tả lấy từ chú thích đầu tệp. Muốn đọc nhanh: xem bản đồ này, rồi chỉ lấy gói cần
-(`python tools/export_context.py --list`). Toàn bộ dự án ~682,361 token nếu đọc hết.
+(`python tools/export_context.py --list`). Toàn bộ dự án ~1,094,877 token nếu đọc hết.
 
 ## API backend (đọc từ `backend/app/api/*.py`)
 
@@ -83,7 +83,7 @@ chọn đọc tệp nào; dòng mô tả lấy từ chú thích đầu tệp. Mu
 
 | Tệp | Token | Vai trò |
 |---|---|---|
-| `CLAUDE.md` | ~1,958 |  |
+| `CLAUDE.md` | ~1,964 |  |
 | `README.md` | ~3,748 |  |
 
 ### `.clinerules/`
@@ -92,7 +92,7 @@ chọn đọc tệp nào; dòng mô tả lấy từ chú thích đầu tệp. Mu
 |---|---|---|
 | `00-bat-dau.md` | ~413 |  |
 | `01-an-toan.md` | ~502 |  |
-| `02-cau-truc.md` | ~818 |  |
+| `02-cau-truc.md` | ~825 |  |
 | `03-quy-trinh.md` | ~918 |  |
 | `04-giao-tiep.md` | ~574 |  |
 
@@ -115,7 +115,7 @@ chọn đọc tệp nào; dòng mô tả lấy từ chú thích đầu tệp. Mu
 | `config.py` | ~663 | API cấu hình máy (YAML trên mạch, services/machine_config.py) và hồ sơ phần mềm |
 | `customer.py` | ~818 | API ảnh khách gửi (services/customer.py). Chỉ POST /api/customer mở cho khách; mọi thứ khác cần quản lý. |
 | `draw.py` | ~4,290 | API tab Tạo bản vẽ. Mỏng: mọi logic nằm trong services/drawing. Không gọi máy trực tiếp (A4). |
-| `events.py` | ~1,308 | Luồng sự kiện máy chủ → trình duyệt (SSE, `text/event-stream`): trạng thái máy + nhật ký terminal, thay cho hỏ |
+| `events.py` | ~1,616 | Luồng sự kiện máy chủ → trình duyệt (SSE, `text/event-stream`): trạng thái máy + nhật ký terminal, thay cho hỏ |
 | `machine.py` | ~1,646 | API điều khiển máy: kết nối, trạng thái, lệnh, tác vụ, mở khóa. Mỏng: logic ở MachineService. |
 | `share.py` | ~182 | Địa chỉ + mã QR để mở giao diện từ máy khác (docs/07). Khách thấy địa chỉ Internet; địa chỉ mạng nhà chỉ cho q |
 | `storage.py` | ~481 | API lưu trữ: macro (CRUD) và xem/tải nội dung thư mục dữ liệu (chỉ đọc). Mỏng: logic ở services. |
@@ -137,7 +137,7 @@ chọn đọc tệp nào; dòng mô tả lấy từ chú thích đầu tệp. Mu
 | `customer.py` | ~3,356 | Ảnh khách gửi: khách (không đăng nhập) chọn ảnh + cắt + khổ giấy + kiểu nét "mong muốn" rồi bấm "Gửi ảnh"; quả |
 | `job.py` | ~4,727 | JobRunner: chạy một tệp G-code bằng cách gửi TỪNG DÒNG và chờ `ok`/`error` của firmware. |
 | `joblog.py` | ~5,866 | Số liệu thật của từng lần chạy máy: mỗi báo cáo trạng thái ghi một dòng vào data/job_logs/<id>.csv. |
-| `machine.py` | ~16,301 | MachineService: quản lý kết nối, trạng thái máy và nhật ký. |
+| `machine.py` | ~16,604 | MachineService: quản lý kết nối, trạng thái máy và nhật ký. |
 | `machine_config.py` | ~3,292 | Đọc / sửa / lưu cấu hình FluidNC qua cổng serial. |
 | `macros.py` | ~1,709 | Macro (nút chạy nhanh) lưu trên máy chủ: mỗi macro một tệp `<thư mục dữ liệu>/macros/<id>.json`. |
 | `profile.py` | ~824 | Hồ sơ phần mềm: thông số chỉ phần mềm dùng (không nằm trong YAML của mạch). |
@@ -205,13 +205,14 @@ chọn đọc tệp nào; dòng mô tả lấy từ chú thích đầu tệp. Mu
 | `test_board_paths.py` | ~2,262 | Mọi nút và mọi dòng terminal phải tới được board; hành vi theo log MKS DLC32 thật |
 | `test_customer.py` | ~3,048 | Ảnh khách gửi (services/customer.py, api/customer.py): lưu ảnh đã giải mã lại, thông số sạch, giới hạn, tự xóa |
 | `test_docs_tools.py` | ~867 | Tài liệu và công cụ xuất mã không được mục: gói xuất phải trỏ tới tệp có thật, liên kết trong docs phải sống. |
-| `test_events.py` | ~1,714 | Luồng SSE /api/events: trạng thái cho mọi người, nhật ký chỉ cho quản lý, nhịp tim, đóng khi ngắt / hết phiên, |
+| `test_events.py` | ~2,142 | Luồng SSE /api/events: trạng thái cho mọi người, nhật ký chỉ cho quản lý, nhịp tim, đóng khi ngắt / hết phiên, |
 | `test_idle.py` | ~489 | app/idle.py: tự tắt server khi đóng hết trang (chỉ khi đặt EXTRUXY_IDLE_EXIT_MIN). |
 | `test_job.py` | ~2,097 | Tác vụ G-code: làm sạch dòng, chạy từng dòng chờ ok, lỗi, hủy, chặn lệnh khác. |
 | `test_joblog.py` | ~3,904 | Số liệu từng lần chạy máy (services/joblog.py): ghi CSV khi chạy, tóm tắt, API, dọn bớt, không làm hỏng luồng  |
 | `test_machine_config.py` | ~2,514 | Đọc / sửa / lưu cấu hình FluidNC (machine_config.py) và hồ sơ phần mềm (profile.py). |
 | `test_machine_service.py` | ~2,231 |  |
 | `test_make_test_gcode.py` | ~695 | tools/make_test_gcode.py: các tệp bài thử tốc độ phải qua bộ làm sạch G-code của backend và nằm trong vùng máy |
+| `test_mo_phong_gui_lenh.py` | ~487 | Mô hình gửi G-code qua mạng có trễ (tools/mo_phong_gui_lenh.py): giữ kết luận chọn kho lệnh trên ESP32-S3. |
 | `test_motion_unlock.py` | ~1,024 |  |
 | `test_protocol.py` | ~562 |  |
 | `test_regressions.py` | ~2,275 | Hồi quy cho các lỗi đã gặp ở Giai đoạn "xác thực" (28/10/2026). |
@@ -271,18 +272,18 @@ chọn đọc tệp nào; dòng mô tả lấy từ chú thích đầu tệp. Mu
 |---|---|---|
 | `01_TONG_QUAN.md` | ~3,309 |  |
 | `02_PHAN_CUNG_MAY.md` | ~4,090 |  |
-| `03_CAU_TRUC_PHAN_MEM.md` | ~6,245 |  |
+| `03_CAU_TRUC_PHAN_MEM.md` | ~6,250 |  |
 | `04_TAB_DIEU_KHIEN.md` | ~5,824 |  |
 | `05_TAB_TAO_BAN_VE.md` | ~5,685 |  |
 | `06_THUAT_TOAN_XU_LY_ANH.md` | ~19,723 |  |
 | `07_MANG_KET_NOI_TRIEN_KHAI.md` | ~15,901 |  |
-| `08_QUYET_DINH_THIET_KE.md` | ~8,625 |  |
+| `08_QUYET_DINH_THIET_KE.md` | ~8,680 |  |
 | `09_HUONG_PHAT_TRIEN.md` | ~4,059 |  |
 | `10_TAB_BETA_PDF.md` | ~10,262 |  |
-| `11_THU_NGHIEM.md` | ~7,553 |  |
-| `12_VIEC_CAN_LAM.md` | ~4,070 |  |
+| `11_THU_NGHIEM.md` | ~7,713 |  |
+| `12_VIEC_CAN_LAM.md` | ~4,342 |  |
 | `AI_CODEMAP.md` | ~8,275 |  |
-| `AI_START.md` | ~4,282 |  |
+| `AI_START.md` | ~4,315 |  |
 
 ### `frontend/`
 
@@ -406,6 +407,13 @@ chọn đọc tệp nào; dòng mô tả lấy từ chú thích đầu tệp. Mu
 | `preview.test.mjs` | ~561 | Kiểm views/preview.js phần thuần: makeTransform (mapX / mapY phải khớp toScreen, vì vòng lặp vẽ tệp dùng mapX  |
 | `subject.test.mjs` | ~987 | Kiểm lib/subject.js: node --test frontend/tests/subject.test.mjs |
 
+### `scripts/`
+
+| Tệp | Token | Vai trò |
+|---|---|---|
+| `P01-esp32-s3-cau-noi.md` | ~3,385 |  |
+| `README.md` | ~363 |  |
+
 ### `tools/`
 
 | Tệp | Token | Vai trò |
@@ -416,6 +424,181 @@ chọn đọc tệp nào; dòng mô tả lấy từ chú thích đầu tệp. Mu
 | `ink_sim.py` | ~1,915 | Mô phỏng mực: nét (mm) -> ảnh độ phủ mực với bề rộng nét thật, so với độ đậm mong muốn. Không cần in giấy. |
 | `log_read.py` | ~1,388 | Đọc nhật ký chạy máy data/job_logs/<id>.csv (services/joblog.py): hàng đợi cạn lúc nào, tốc độ thật, từng vùng |
 | `make_test_gcode.py` | ~845 | Sinh sẵn các tệp G-code cho các bài thử máy (docs/11_THU_NGHIEM.md mục 6). Chỉ dùng thư viện chuẩn. |
+| `mo_phong_gui_lenh.py` | ~2,975 | Mô phỏng gửi G-code qua mạng có trễ: so 3 cách gửi để chọn cỡ kho lệnh cho ESP32-S3 (docs/07 mục 13). |
 | `probe_vpype.py` | ~153 |  |
 | `style_preview.py` | ~1,663 | Vẽ thử một ảnh với nhiều kiểu tô / preset ra PNG để so (không cần mở giao diện), kèm số nét, thời gian ước tín |
 | `tone_read.py` | ~3,350 | Đọc ảnh chụp Thang tông / tờ hiệu chỉnh tông -> độ đậm mắt thấy của 16 ô (docs/11 mục 2, docs/06 mục 8.12). |
+
+### `webui/`
+
+| Tệp | Token | Vai trò |
+|---|---|---|
+| `gulpfile.js` | ~2,989 |  |
+| `package.json` | ~384 |  |
+| `README-goc.md` | ~2,912 |  |
+| `README.md` | ~1,183 |  |
+
+### `webui/tablet/`
+
+| Tệp | Token | Vai trò |
+|---|---|---|
+| `README.md` | ~2,078 |  |
+
+### `webui/tablet/src/tablet/`
+
+| Tệp | Token | Vai trò |
+|---|---|---|
+| `displayer.js` | ~5,892 | Display the XY-plane projection of a GCode toolpath on a 2D canvas |
+| `expression.js` | ~3,705 |  |
+| `flowcontrol.js` | ~3,829 | Ported from FluidNC/src/FlowControl.cpp. See GCode.cpp's O-word dispatch: |
+| `gcodekbd.css` | ~1,232 | GCode keyboard - colors follow numpad.css |
+| `gcodekbd.js` | ~6,749 | On-screen keyboard tuned for entering GCode, replacing the device's |
+| `grbl.js` | ~3,950 |  |
+| `numpad.css` | ~548 | (A) WRAPPER |
+| `numpad.js` | ~2,035 | (A) CREATE NUMPAD HTML |
+| `parameters.js` | ~3,598 | Copyright (c) 2024 - Mitch Bradley |
+| `populate-dom.js` | ~4,131 |  |
+| `probewiz.css` | ~1,263 | Probe Wizard - colors follow numpad.css/gcodekbd.css.  Sits just below |
+| `probewiz.js` | ~10,272 | Probe Wizard, ported from the P4 tablet UI (FluidNC TabletGui's Probe |
+| `simple-interpreter.js` | ~2,127 | eslint no-continue: 0 |
+| `simple-parser.js` | ~1,427 | This file was derived from |
+| `subfile.js` | ~1,599 | Handles $sd/run=NAME and $localfs/run=NAME lines. On real hardware these |
+| `system_parameters.js` | ~1,812 | JavaScript version of the FluidNC C++ code for predefined parameters |
+| `tablet.css` | ~1,572 |  |
+| `tablet.js` | ~14,111 |  |
+| `toolpath.js` | ~10,183 | Adapted from https://github.com/cncjs/gcode-toolpath |
+| `utils.js` | ~198 |  |
+
+### `webui/tablet/src/webui3/`
+
+| Tệp | Token | Vai trò |
+|---|---|---|
+| `interfase.js` | ~4,593 | The navbar is outside the parent element |
+| `panel.css` | ~322 | Panel Extension |
+
+### `webui/www/`
+
+| Tệp | Token | Vai trò |
+|---|---|---|
+| `index.html` | ~1,501 |  |
+
+### `webui/www/css/`
+
+| Tệp | Token | Vai trò |
+|---|---|---|
+| `bootstrap.css` | ~36,689 | ! |
+| `config.json` | ~5,604 |  |
+| `extratablet.css` | ~379 |  |
+| `menu.css` | ~390 |  |
+| `modaldlg.css` | ~854 | The Modal (background) |
+| `style.css` | ~2,185 |  |
+| `tabs.css` | ~362 | Style the tab |
+| `tooltip.css` | ~155 | visibility: hidden; |
+| `wizard.css` | ~527 | Style the step |
+
+### `webui/www/docs/`
+
+| Tệp | Token | Vai trò |
+|---|---|---|
+| `dropsdown.html` | ~432 |  |
+| `libglyph.html` | ~25,910 |  |
+| `library.html` | ~1,511 |  |
+| `modal.html` | ~1,487 |  |
+| `nav.html` | ~281 |  |
+| `roundtab-index.html` | ~1,032 |  |
+| `tabs.html` | ~949 |  |
+
+### `webui/www/js/`
+
+| Tệp | Token | Vai trò |
+|---|---|---|
+| `alertdlg.js` | ~118 | alert dialog |
+| `app.js` | ~5,743 |  |
+| `camera.js` | ~545 |  |
+| `commands.js` | ~1,563 |  |
+| `config.js` | ~4,682 |  |
+| `confirmdlg.js` | ~120 | confirm dialog |
+| `connectdlg.js` | ~815 | Connect dialog |
+| `controls.js` | ~3,190 |  |
+| `creditsdlg.js` | ~44 | Credits dialog |
+| `custom.js` | ~349 | Functions to handle custom messages sent via serial. |
+| `dropmenu.js` | ~421 |  |
+| `files.js` | ~6,129 |  |
+| `filetransport.js` | ~1,346 | Shared file-management transport for FluidNC's two file-serving |
+| `grblProbe.js` | ~1,280 |  |
+| `http.js` | ~3,243 | When served from FluidNC's /ui/<name>/, the WebSocket, commands and |
+| `icons.js` | ~6,150 | bootstrap icons |
+| `inputdlg.js` | ~219 | input dialog |
+| `interface.js` | ~5,544 |  |
+| `localstorage.js` | ~218 |  |
+| `macrodlg.js` | ~4,213 | Macro dialog |
+| `modaldlg.js` | ~543 | Create the modal |
+| `preferencesdlg.js` | ~12,983 | Preferences dialog |
+| `printercmd.js` | ~567 |  |
+| `restartdlg.js` | ~389 | restart dialog |
+| `scanwifidlg.js` | ~1,150 | scanwifi dialog |
+| `settings.js` | ~6,215 |  |
+| `setupdlg.js` | ~1,799 | setup dialog |
+| `SPIFFSdlg.js` | ~3,698 | SPIFFS dialog |
+| `statusdlg.js` | ~1,039 | status dialog |
+| `tabs.js` | ~255 |  |
+| `translate.js` | ~1,465 | removeIf(de_lang_disabled) |
+| `UIdisableddlg.js` | ~89 | UIdisabled dialog |
+| `updatedlg.js` | ~1,403 | update dialog |
+| `util.js` | ~286 |  |
+| `wasmbridge.js` | ~6,370 | FluidNC WASM demo bridge for the three transport gateways |
+| `wizard.js` | ~182 |  |
+
+### `webui/www/js/language/`
+
+| Tệp | Token | Vai trò |
+|---|---|---|
+| `de.js` | ~5,727 | removeIf(de_lang_disabled) |
+| `en.js` | ~1,667 | removeIf(en_lang_disabled) |
+| `es.js` | ~6,038 | removeIf(es_lang_disabled) |
+| `fl.js` | ~1,535 | removeIf(fl_lang_disabled) |
+| `fr.js` | ~6,812 | french |
+| `hu.js` | ~6,692 | removeIf(hu_lang_disabled) |
+| `it.js` | ~5,864 | removeIf(it_lang_disabled) |
+| `ja.js` | ~14,704 | ja |
+| `pl.js` | ~6,317 | removeIf(pl_lang_disabled) |
+| `ptbr.js` | ~7,038 | removeIf(ptbr_lang_disabled) |
+| `ru.js` | ~5,948 | removeIf(ru_lang_disabled) |
+| `tr.js` | ~7,042 | removeIf(tr_lang_disabled) |
+| `uk.js` | ~5,921 | removeIf(uk_lang_disabled) |
+| `zh_CN.js` | ~10,020 | zh_CN |
+
+### `webui/www/sub/`
+
+| Tệp | Token | Vai trò |
+|---|---|---|
+| `alertdlg.html` | ~437 |  |
+| `cameratab.html` | ~1,233 |  |
+| `commandpanel.html` | ~607 |  |
+| `configtab.html` | ~674 |  |
+| `confirmdlg.html` | ~607 |  |
+| `connectdlg.html` | ~308 |  |
+| `controlspanel.html` | ~4,081 |  |
+| `creditsdlg.html` | ~376 |  |
+| `dashtab.html` | ~146 |  |
+| `files.html` | ~2,282 |  |
+| `grblpanel.html` | ~13,179 |  |
+| `inputdlg.html` | ~361 |  |
+| `macrodlg.html` | ~595 |  |
+| `navbar.html` | ~3,473 |  |
+| `preferencesdlg.html` | ~8,050 |  |
+| `restartdlg.html` | ~237 |  |
+| `scanwifidlg.html` | ~939 |  |
+| `settingstab.html` | ~2,192 |  |
+| `setupdlg.html` | ~1,902 |  |
+| `SPIFFSdlg.html` | ~1,979 |  |
+| `statusdlg.html` | ~803 |  |
+| `tablettab.html` | ~5,742 |  |
+| `UIdisableddlg.html` | ~241 |  |
+| `updatedlg.html` | ~681 |  |
+
+### `webui/www/tools/`
+
+| Tệp | Token | Vai trò |
+|---|---|---|
+| `includes.js` | ~1,800 | W3Data ver 1.31 by W3Schools.com |
