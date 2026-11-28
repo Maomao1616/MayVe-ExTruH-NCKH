@@ -37,6 +37,14 @@
                 <!-- replaceSVG --><object data="images/jogdial.svg" type="image/svg+xml"></object><!-- /replaceSVG -->
             </div>
             <div class="col col-lg-4 " >
+                <!-- ExtruXY: 3 nac but nhu tab Dieu khien cua web minh. Z lam viec (G54), nhay tuyet doi, F3000.
+                     Muon doi do cao: sua so Z trong lenh VA nhan ngay canh (config.js: penUpZ 5, penMidZ 3, penDownZ 0, penFeed 3000) -->
+                <div id="pen_levels">
+                    <div class="pen-title">B&uacute;t</div>
+                    <button id="pen_up_btn" class="btn btn-default" onclick="SendPrinterCommand('$J=G90 G21 F3000 Z5', true, get_Position)">&#9650; L&ecirc;n <b>Z5</b></button>
+                    <button id="pen_mid_btn" class="btn btn-default" onclick="SendPrinterCommand('$J=G90 G21 F3000 Z3', true, get_Position)">&#9679; Gi&#7919;a <b>Z3</b></button>
+                    <button id="pen_down_btn" class="btn btn-default" onclick="SendPrinterCommand('$J=G90 G21 F3000 Z0', true, get_Position)">&#9660; Xu&#7889;ng <b>Z0</b></button>
+                </div>
                 <div id="Macro_list" class="macro-container">
                 </div>
             </div>

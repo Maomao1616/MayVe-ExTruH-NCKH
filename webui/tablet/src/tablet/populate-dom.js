@@ -206,7 +206,7 @@ const attachApp = (container) => {
                 div('jog-controls', 'middle-block jog-controls', [
                     columns('', 'jog-row', [
                         div('distance', 'col-tablet col-2 info-button', ""),
-                        jog_control('jog-y-plus', 'Y+'),
+                        jog_control('jog-y-minus', 'Y-'),   // ExtruXY: Y- o tren, Y+ o duoi (giong tab Dieu khien); id giu nguyen
                         col(2, ""),
                         jog_control('jog-z-plus', 'Z+'),
                         jog_distance('jog00', '0.001'),
@@ -249,7 +249,7 @@ const attachApp = (container) => {
 
                     columns('', 'jog-row', [
                         div('emptyLLHC', 'col-tablet col-2 info-button', ""),
-                        jog_control('jog-y-minus', 'Y-'),
+                        jog_control('jog-y-plus', 'Y+'),
                         div('emptyLRHC', 'col-tablet col-2 info-button', ""),
                         jog_control('jog-z-minus', 'Z-'),
                         jog_distance('jog20', '0.005'),

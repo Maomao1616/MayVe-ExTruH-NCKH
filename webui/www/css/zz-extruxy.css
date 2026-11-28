@@ -1,0 +1,168 @@
+/* ExtruXY: lop ao cho WebUI tren mach (ban thao 28/11/2026).
+   Chi doi mau, khoang cach, an phan khong dung. KHONG doi id, KHONG doi JS.
+   Mau lay tu frontend/assets/css/tokens.css (theme toi). */
+/* MAC DINH: SANG (theme sang cua tokens.css). Doi sang toi: dat data-theme="dark" len <html>. */
+:root {
+  color-scheme: light;
+  --x-bg: #fdfdfd;
+  --x-panel: #ffffff;
+  --x-raised: #ffedcc;
+  --x-text: #15181d;
+  --x-muted: #5b6370;
+  --x-hi: #b85c00;
+  --x-hover: #d96d00;
+  --x-on-hi: #ffffff;
+  --x-accent: #fbf0c2;
+  --x-accent-text: #6f5600;
+  --x-border: #b4bfcc;
+  --x-control: #7d8a9c;
+  --x-ok: #00875a;
+  --x-danger: #c62828;
+  --x-stripe: rgba(0,0,0,.03);
+  --x-r: 12px;
+  --x-rb: 8px;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --x-bg: #0f0f0f;
+  --x-panel: #1a2230;
+  --x-raised: #26324a;
+  --x-text: #e6e9ef;
+  --x-muted: #9aa4b6;
+  --x-hi: #ff9102;
+  --x-hover: #ffb04a;
+  --x-on-hi: #1a1000;
+  --x-accent: #2a2400;
+  --x-accent-text: #ffd400;
+  --x-border: #46536e;
+  --x-control: #6b7b99;
+  --x-ok: #00ffa2;
+  --x-danger: #f80000;
+  --x-stripe: rgba(255,255,255,.03);
+}
+
+/* ---------- 1. Nen, chu ---------- */
+html, body { background: var(--x-bg) !important; color: var(--x-text); }
+body { font-size: 15px; }
+a { color: var(--x-hi); }
+hr { border-color: var(--x-border); }
+
+/* ---------- 2. Thanh tren ---------- */
+.navbar, .navbar-default { background: var(--x-panel); border: 0; border-bottom: 1px solid var(--x-border); border-radius: 0; }
+.navbar-brand, .navbar-default .navbar-brand { color: var(--x-hi) !important; font-weight: 700; }
+.navbar-default .navbar-nav > li > a, .nav-tabs > li > a { color: var(--x-muted); border: 0; }
+.navbar-default .navbar-nav > .active > a,
+.nav-tabs > li.active > a, .nav-tabs > li.active > a:hover, .nav-tabs > li.active > a:focus {
+  background: var(--x-accent) !important; color: var(--x-accent-text) !important; border: 0; border-radius: var(--x-rb);
+}
+.nav-tabs { border-bottom: 0; }
+.nav-tabs > li > a:hover { background: var(--x-raised); color: var(--x-text); }
+.dropdown-menu { background: var(--x-panel); border: 1px solid var(--x-border); }
+.dropdown-menu > li > a { color: var(--x-text); }
+.dropdown-menu > li > a:hover { background: var(--x-raised); color: var(--x-hi); }
+
+/* ---------- 3. Khoi (panel) ---------- */
+.panel, .panel-default {
+  background: var(--x-panel); border: 1px solid var(--x-border); border-radius: var(--x-r);
+  box-shadow: none; overflow: hidden;
+}
+.panel-heading, .panel-default > .panel-heading {
+  background: transparent !important; color: var(--x-hi) !important; border-bottom: 1px solid var(--x-border);
+  font-weight: 700; letter-spacing: .02em;
+}
+.panel-footer { background: transparent; border-top: 1px solid var(--x-border); }
+.panel-body { background: transparent; }
+
+/* ---------- 4. Nut, o nhap ---------- */
+.btn, .btn-default, .tablinks {
+  background: var(--x-raised); color: var(--x-text); border: 1px solid var(--x-border); border-radius: var(--x-rb);
+}
+.btn:hover, .btn-default:hover, .tablinks:hover { background: var(--x-accent); color: var(--x-accent-text); border-color: var(--x-hi); }
+.btn-primary, .btn-info, .btn-success { background: var(--x-hi); color: var(--x-on-hi); border-color: var(--x-hi); font-weight: 700; }
+.btn-primary:hover, .btn-info:hover, .btn-success:hover { background: var(--x-hover); color: var(--x-on-hi); }
+.btn-danger { background: var(--x-danger); color: #fff; border-color: var(--x-danger); }
+.btn svg path[fill="black"], .btn svg [fill="black"] { fill: currentColor; }
+.tab { background: transparent; border: 0; }
+.tab button.tablinks { margin-right: 4px; }
+.tab button.tablinks, .tab button.tablinks * { color: var(--x-muted); }
+.tab button.tablinks.active * { color: var(--x-accent-text); }
+.tab button.tablinks.active, .tablinks.active { background: var(--x-accent); color: var(--x-accent-text); border-color: var(--x-hi); }
+.form-control, input, select, textarea {
+  background: var(--x-bg) !important; color: var(--x-text) !important; border: 1px solid var(--x-control) !important; border-radius: var(--x-rb);
+}
+.input-group-addon { background: var(--x-raised); color: var(--x-muted); border-color: var(--x-control); }
+.label, .badge { background: var(--x-raised); color: var(--x-text); }
+.tabcontent { background: transparent; border-color: var(--x-border); }
+.table > tbody > tr > td, .table > thead > tr > th { border-color: var(--x-border); }
+.table-striped > tbody > tr:nth-of-type(odd) { background: var(--x-stripe); }
+.table-hover > tbody > tr:hover { background: var(--x-raised); }
+
+/* Terminal, nhat ky */
+pre, #cmd_content, .well { background: var(--x-bg) !important; color: var(--x-text) !important; border: 1px solid var(--x-border); border-radius: var(--x-rb); }
+
+/* Hop thoai */
+.modal-content { background: var(--x-panel); color: var(--x-text); border: 1px solid var(--x-border); border-radius: var(--x-r); }
+.modal-header, .modal-footer { background: transparent !important; border-color: var(--x-border) !important; }
+
+
+/* ---------- 5. Tab Tablet ---------- */
+#tablettab { background: var(--x-bg) !important; }
+#axis-position, #setAxis, #control-pad, #mdifiles, #gcode-states, #messages, #gcode-scroller {
+  background: var(--x-panel) !important; color: var(--x-text);
+}
+#control-pad, #axis-position, #mdifiles { border-radius: var(--x-r); }
+.btn-tablet, .mdi-entry { background: var(--x-raised) !important; color: var(--x-text) !important; border: 1px solid var(--x-border) !important; border-radius: var(--x-rb); }
+.btn-go { background: var(--x-hi) !important; color: var(--x-on-hi) !important; border: 0 !important; border-radius: var(--x-rb); font-weight: 700; }
+.btn-go:disabled, .btn-tablet:disabled { background: var(--x-panel) !important; color: var(--x-muted) !important; opacity: .6; }
+#tablettab * { border-color: var(--x-border); }
+.btn-tablet:hover { background: var(--x-accent) !important; color: var(--x-accent-text) !important; }
+.mposition, .gcode-line-num { color: var(--x-muted) !important; background: transparent !important; }
+.gcode-line.line-executing .gcode-line-text { background: var(--x-accent) !important; color: var(--x-accent-text); }
+.gcode-line.line-waiting .gcode-line-text { background: var(--x-raised) !important; }
+#previewpane, #toolpath { background: var(--x-panel); border-color: var(--x-border) !important; }
+
+/* ---------- 5B. Bo cuc Dashboard giong tab Dieu khien cua web minh ----------
+   Cot trai: Vi tri + Di chuyen thu cong, roi Tep G-code. Cot phai: thanh GRBL gon, roi Terminal.
+   Man hinh hep (< 900px) giu bo cuc mot cot cua goc. */
+@media (min-width: 900px) {
+  #maintab .grid-container {
+    display: grid; width: 100%; max-width: 1600px; margin: 0 auto; box-sizing: border-box;
+    grid-gap: 16px; padding: 16px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr; align-items: start;
+  }
+  #controlPanel  { grid-column: 1; grid-row: 1 / span 2; }
+  #filesPanel    { grid-column: 1; grid-row: 3; }
+  #grblPanel     { grid-column: 2; grid-row: 1; }
+  #commandsPanel { grid-column: 2; grid-row: 2 / span 2; }
+}
+/* Tieu de khoi: chu trang dam + vach cam ben trai, giong web minh */
+.panel-heading, .panel-default > .panel-heading { color: var(--x-text) !important; }
+.panel-heading b { border-left: 3px solid var(--x-hi); padding-left: 8px; font-size: 16px; }
+.panel-heading { padding: 14px 18px; }
+.panel-footer { padding: 12px 18px; }
+.panel { margin-bottom: 0; }
+
+/* Khoi GRBL: GIU trang thai may, Unlock ($X), Pause, Resume, Reset; chi bo cac tab Override / Spindle / Probe.
+   (Ban dau toi an ca #control-body va mat cac nut do: da sua 28/11.) */
+#grblPanel #grbluitablinks, #grblPanel #grbluitabscontent { display: none !important; }
+
+/* 3 nac but Z (giong tab Dieu khien: Len / Giua / Xuong) */
+#pen_levels { display: flex; flex-direction: column; gap: 8px; width: 120px; margin-bottom: 12px; }
+#pen_levels .btn { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; font-weight: 700; }
+#pen_levels .btn b { color: var(--x-hi); font-weight: 700; }
+#pen_levels .pen-title { color: var(--x-muted); font-size: 12px; letter-spacing: .04em; text-transform: uppercase; }
+
+/* ---------- 6. An phan may ve khong co ---------- */
+/* Spindle / laser (may ve but: Z la servo nhac but) */
+#grblspindletablink, #grblspindletab,
+button[onclick*="\\x99"], button[onclick*="\\x9A"], button[onclick*="\\x9B"], button[onclick*="\\x9C"],
+button[onclick*="\\x9D"], button[onclick*="\\x9E"],
+/* Flood / Mist (lam mat) */
+button[onclick*="\\xA0"], button[onclick*="\\xA1"],
+/* Truc A tren tab Tablet */
+#tablettab .col-3:has(#wpos-a),
+#tablettab .col-tablet:has(> .btn-zero[value="A"]), #tablettab .col-tablet:has(> .btn-goto[value="A"]),
+#control_a_position_display, #zero_a_btn,
+/* Nhiet do / do am (DHT) gia tri gia */
+#DHT_humidity, #DHT_temperature { display: none !important; }

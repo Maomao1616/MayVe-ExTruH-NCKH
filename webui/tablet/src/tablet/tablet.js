@@ -1238,12 +1238,12 @@ const handleKeyDown = (event) => {
             jogClick('jog-x-minus');
             event.preventDefault();
             break;
-        case "ArrowUp":
-            jogClick('jog-y-plus');
+        case "ArrowUp":                     // ExtruXY: mui ten len = Y- (khop vi tri nut)
+            jogClick('jog-y-minus');
             event.preventDefault();
             break;
         case "ArrowDown":
-            jogClick('jog-y-minus');
+            jogClick('jog-y-plus');
             event.preventDefault();
             break;
         case "PageUp":
