@@ -1,4 +1,4 @@
-"""EspLink: nối mạch MKS qua ESP32-S3 làm cầu nối (gói 5, scripts/P01-esp32-s3-cau-noi.md mục 3).
+"""EspLink: nối mạch MKS qua ESP32-S3 làm cầu nối (gói 5, scripts/P01-esp32-s3-cau-noi-27-11.md mục 3).
 
 Đường đi:  máy chủ ──WebSocket (/api/device/ws, qua Cloudflare)──> ESP32-S3 ──UART 115200──> MKS (uart_channel1)
 
@@ -24,6 +24,7 @@ CHƯA thử với ESP thật (về ~29/11/2026); đã thử với ESP giả tron
 from __future__ import annotations
 
 import logging
+import re
 import threading
 import time
 from collections import deque
@@ -45,6 +46,32 @@ LINK_SILENT_S = 8.0      # không nhận tin nào từ ESP 8 s thì coi là mấ
                          # 29/11: 3 s quá sát, 4G điện thoại có lúc lặng ~2-3 s (esp/README.md "Thử lần đầu")
 STATUS_QUERY = 0x3F      # `?`: ESP tự hỏi, máy chủ không gửi
 SOFT_RESET = 0x18        # Ctrl-X: ESP xóa kho rồi chuyển xuống MKS
+
+
+MAX_EVENTS = 30          # số sự kiện tối đa ghi từ một tin `log` của ESP (ESP nhớ tối đa 20)
+MAX_EVENT_CHARS = 120    # cắt dòng sự kiện: nội dung do ESP gửi là DỮ LIỆU, không tin
+
+
+def _number(value) -> float | None:
+    return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else None
+
+
+def log_device_events(msg: dict) -> None:
+    """ESP gửi `{"t":"log","up":<ms>,"ev":[{"ms":..,"e":".."},..]}` (29/11): nhật ký sự kiện của ESP (rớt Wi-Fi, rớt
+    WebSocket, lý do khởi động lại...). Ghi ra log máy chủ (data\\server-loi.txt) kèm GIỜ MÁY CHỦ tính ngược từ mốc
+    uptime của ESP: giờ = bây giờ - (up - ms) / 1000. Chạy cả khi chưa bấm Kết nối."""
+    events = msg.get("ev")
+    if not isinstance(events, list):
+        return
+    now = time.time()
+    up = _number(msg.get("up"))
+    for ev in events[:MAX_EVENTS]:
+        if not isinstance(ev, dict):
+            continue
+        ms = _number(ev.get("ms"))
+        text = re.sub(r"[^\x20-\x7e\u00a0-\uffff]", "?", str(ev.get("e", "")))[:MAX_EVENT_CHARS]
+        when = now - (up - ms) / 1000.0 if up is not None and ms is not None and 0 <= ms <= up else now
+        log.warning("%s ESP event: %s", time.strftime("%H:%M:%S", time.localtime(when)), text)
 
 
 class DeviceSession:
@@ -108,6 +135,9 @@ class DeviceHub:
             if session is not self._session:
                 return
             link = self._link
+        if msg.get("t") == "log":
+            log_device_events(msg)           # không cần liên kết: ESP gửi ngay khi nối, trước khi ai bấm Kết nối
+            return
         if link is not None:
             link._on_device(msg)
 

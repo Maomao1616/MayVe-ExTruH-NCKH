@@ -292,6 +292,37 @@ def test_idle_drop_without_reconnect_is_lost(svc, monkeypatch):
     assert wait_for(lambda: not svc.connection_info()["connected"], timeout=3.0)
 
 
+def test_device_events_are_logged_with_server_time(svc, caplog):
+    """29/11: ESP gửi `log` (sự kiện đã nhớ) ngay khi nối, kể cả khi chưa ai bấm Kết nối; máy chủ ghi kèm giờ."""
+    dev = FakeEsp()
+    try:
+        with caplog.at_level("WARNING", logger="app.links.esp_link"):
+            dev.up({"t": "log", "up": 10000, "ev": [
+                {"ms": 2000, "e": "ws disconnected reason='Connection lost' silent=5100ms rssi=-25"},
+                {"ms": 9000, "e": "boot\x00 fw=0.3 reset=brownout"},
+                "khong phai dict", {"ms": "x", "e": 5}]})
+        text = " | ".join(r.getMessage() for r in caplog.records)
+        assert "ESP event: ws disconnected reason='Connection lost'" in text
+        assert "reset=brownout" in text and "\x00" not in text          # ký tự điều khiển bị thay
+        assert text.count("ESP event:") == 3                              # dòng không phải dict bị bỏ qua
+    finally:
+        dev.stop()
+
+
+def test_device_events_garbage_is_ignored(svc, caplog):
+    dev = FakeEsp()
+    try:
+        with caplog.at_level("WARNING", logger="app.links.esp_link"):
+            dev.up({"t": "log", "ev": "khong phai danh sach"})
+            dev.up({"t": "log", "up": "x", "ev": [{"ms": 1, "e": "a" * 500}]})
+            dev.up({"t": "log", "ev": [{"e": "x"}] * 100})
+        sizes = [len(r.getMessage()) for r in caplog.records]
+        assert max(sizes) < 200                                           # cắt 120 ký tự
+        assert len(sizes) == 1 + 30                                       # tin 3 chỉ ghi tối đa 30 sự kiện
+    finally:
+        dev.stop()
+
+
 # --- WebSocket thiết bị -----------------------------------------------------------------------
 @pytest.fixture
 def client(tmp_path, monkeypatch):

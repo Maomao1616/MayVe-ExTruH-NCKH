@@ -1,4 +1,4 @@
-"""Đường WebSocket cho thiết bị cầu nối ESP32-S3 (gói 5a, scripts/P01-esp32-s3-cau-noi.md mục 3.1).
+"""Đường WebSocket cho thiết bị cầu nối ESP32-S3 (gói 5a, scripts/P01-esp32-s3-cau-noi-27-11.md mục 3.1).
 
 ESP gọi vào  wss://<tên miền>/api/device/ws  (qua Cloudflare, cùng tên miền với giao diện) và gửi tin đầu tiên
 {"t": "hello", "id": ..., "key": ..., "ver": ..., "store": ...}. Chìa khóa so với dòng đầu của data/esp_key.txt
