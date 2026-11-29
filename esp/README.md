@@ -23,6 +23,12 @@ Giống một người trực máy ở cạnh máy vẽ:
 
 Phía máy chủ: `backend/app/links/esp_link.py` (kiểu kết nối `esp`), `backend/app/api/device.py` (đường `/api/device/ws`, chìa khóa trong `data/esp_key.txt`).
 
+## Bo ESP của chủ dự án (ảnh 29/11)
+- Module `ESP32-S3-N16R8` (chữ in trên vỏ), bo 2 cổng USB-C, đèn RGB (GPIO48, `pins_arduino.h:13`), có ổ ăng-ten IPEX cạnh ăng-ten in trên mạch; hai nút RST / BOOT.
+- Cổng COM của ESP khi nạp / xem log: **COM6** (MKS là COM5). **Cổng nào trong hai cổng USB-C là "USB", cổng nào là "COM": chưa kiểm** (ghi chú: cổng gắn thẳng chip hiện "USB JTAG/serial debug unit", cổng qua cầu nối hiện "USB-SERIAL CH34x"; chưa thấy tên thật trong Device Manager). Mã bật `ARDUINO_USB_CDC_ON_BOOT=1` nên log ra cổng gắn thẳng chip; log đã đọc được qua COM6.
+- Chân UART nối MKS: GPIO17 (TX) → IO19, GPIO18 (RX) ← IO23, GND chung. 17 / 18 **không** phải chân mặc định của S3 (mặc định UART1 của lõi 2.0.17 là RX 15 / TX 16, `HardwareSerial.h:146-159`); chọn vì là chân thường, không dính khởi động / USB / PSRAM, và đổi được ở `MKS_TX_PIN` / `MKS_RX_PIN`.
+- Sóng Wi-Fi đo 29/11 gần bộ phát: rssi −23 … −28 dBm (ăng-ten ổn).
+
 ## Làm lần đầu (bạn tự chạy, theo thứ tự)
 **Máy đã có PlatformIO (6.2.0, kiểm 28/11) thì dùng PlatformIO, bỏ arduino-cli** (bước 1 ở bảng dưới):
 
@@ -50,12 +56,34 @@ Nếu bước 1 báo không có phiên bản: bỏ phần `@3.0.7` / `@2.6.1` / 
 Nếu bước 4 báo sai tùy chọn bo: chạy `arduino-cli board details -b esp32:esp32:esp32s3` xem tên đúng rồi sửa dòng `$Fqbn`.
 
 ## Treo PC ở nhà, máy vẽ ở nơi khác (hỏi đáp 29/11; chưa thử trọn một ngày)
-**PC (làm một lần):** Power → Sleep = Never, tắt Hibernate; cắm dây mạng nếu được; launcher tự chạy khi đăng nhập (đặt lối tắt `launcher\start.vbs` vào `shell:startup`, bật đường ống trong cấu hình mạng của launcher); Windows Update đặt giờ hoạt động để không tự khởi động lại; BIOS "Restore on AC power loss = On" nếu muốn mất điện có lại tự bật (khi đó Windows phải tự đăng nhập, nếu không launcher không chạy).
+**Lỗi đã gặp 29/11:** chủ dự án **chép** `start.vbs` vào `shell:startup` (tệp 22/11): vô dụng, vì `start.vbs` tìm `start.ps1` **cùng thư mục với chính nó** (`GetParentFolderName(WScript.ScriptFullName)`, `launcher/start.vbs` dòng 3) mà Startup không có `start.ps1`. Phải đặt **lối tắt (Shortcut)** trỏ tới `launcher\start.vbs`, cột Type phải ghi "Shortcut". Mỗi lần khởi động launcher mở thêm một cửa sổ trình duyệt (`start.ps1:143`).
+**PC (làm một lần):** Power → Sleep = Never, tắt Hibernate; cắm dây mạng nếu được; launcher tự chạy khi đăng nhập (đặt **lối tắt** `launcher\start.vbs` vào `shell:startup`, bật đường ống trong cấu hình mạng của launcher); Windows Update đặt giờ hoạt động để không tự khởi động lại; BIOS "Restore on AC power loss = On" nếu muốn mất điện có lại tự bật (khi đó Windows phải tự đăng nhập, nếu không launcher không chạy).
 **Đỡ tốn điện mà vẫn trực:** PC **không được ngủ** (ngủ là mất phần mềm + đường ống); thay vào đó tắt màn hình sau 1 phút (hoặc tắt hẳn nút nguồn màn hình), gói điện Balanced, Processor minimum state 5 %, tắt đèn RGB, rút thiết bị USB thừa, đóng trình duyệt / ứng dụng trên PC; card mạng bỏ tích "Allow the computer to turn off this device to save power" (nếu không mạng tự tắt). Đo bằng ổ cắm đo điện; số W máy để bàn lúc rảnh **chưa đo**.
 **ESP (làm một lần):** khai trong `bi_mat.h` các mạng ở nơi đặt máy (`WIFI_SSID2/3`). Wi-Fi trường có trang đăng nhập (captive portal) hoặc kiểu doanh nghiệp (WPA2-Enterprise, đăng nhập bằng tài khoản) thì ESP **không vào được** (mã chưa hỗ trợ) → dùng điểm phát điện thoại (4G đo 29/11: rớt ~1 lần/phút) hoặc bộ phát riêng. Nguồn ESP từ XL4005 5 V, chung GND với MKS.
 **Mỗi ngày:** bật máy vẽ → đợi đèn ESP xanh → điện thoại mở tên miền → đăng nhập quản lý → Cài đặt → Kết nối → "Máy thật (qua ESP32-S3)" → Kết nối. Máy chủ **không tự kết nối** khi khởi động; ESP rớt quá 25 s lúc máy rảnh, hoặc rớt khi đang vẽ, thì bấm Kết nối lại.
 
 **ESP vẫn cắm khi dùng USB / telnet:** từ 29/11 (fw 0.2 bản sau) ESP **chỉ hỏi `?` khi máy chủ đang dùng nó** (có tin máy chủ trong `POLL_ACTIVE_MS` = 3 s, tức đã bấm Kết nối kiểu ESP) hoặc kho đang có bài; dùng USB / telnet thì ESP im. Trước đó ESP hỏi liên tục từ lúc bật: vô hại (MKS trả về đúng cổng đã hỏi) nhưng tốn việc cho MKS. ESP **không tự gửi `!`** khi kho rỗng. Cùng lần sửa: tuổi tin máy chủ tính có dấu (`serverAge`), tránh phép trừ tràn làm ESP tự `!` nhầm.
+
+## Các tham số thời gian (chốt 29/11; nguồn là mã, đổi ở đó rồi sửa bảng này)
+| Tham số | Giá trị | Ở đâu | Là gì / hết thì sao |
+|---|---|---|---|
+| `POLL_MS` | 100 ms | `esp.ino:37` | ESP hỏi MKS `?` (chỉ khi được dùng) |
+| `POLL_ACTIVE_MS` | 3 s | `esp.ino:38` | ESP coi là "đang được dùng" nếu máy chủ gửi tin trong chừng này giây |
+| `ACK_MS` | 50 ms | `esp.ino:39` | ESP báo số dòng đã chạy lên máy chủ tối đa 20 lần/s |
+| `PREFILL_WAIT_MS` | 300 ms | `esp.ino:36` | chờ gói mới không tới thì coi đã nhận hết bài và bắt đầu vẽ (cùng nạp trước 2000 dòng) |
+| `SERVER_LOST_MS` | 6 s | `esp.ino:40` | đang vẽ mà không nghe máy chủ: ESP gửi `!` tạm dừng, đèn tím |
+| `HB_PING_MS` / `HB_PONG_MS` | 10 s / 8 s | `esp.ino:41-42` | heartbeat WebSocket; 2 lần trượt thì ESP đóng WebSocket (tối đa ~16 s) |
+| `setReconnectInterval` | 2 s | `esp.ino:299` | WebSocket đứt thì thử nối lại mỗi 2 s |
+| Quét Wi-Fi | 3 s / lần, chặn tới 8 s | `esp.ino:305-306` | mất Wi-Fi thì quét lại, chọn mạng mạnh nhất (chỉ lõi mạng chờ) |
+| `PING_S` | 0,5 s | `esp_link.py:41` | máy chủ gửi `ping` JSON cho ESP (chỉ sau khi bấm Kết nối) |
+| `LINK_SILENT_S` | 8 s | `esp_link.py:44` | máy chủ không nhận tin nào từ ESP: báo mất kết nối |
+| `RECONNECT_GRACE_S` | 25 s | `esp_link.py:42` | máy rảnh mà ESP rớt: chờ nối lại chừng này rồi mới báo mất (đang vẽ: báo ngay) |
+| `FLUSH_S` | 20 ms | `esp_link.py:40` | máy chủ gom dòng tối đa chừng này rồi gửi một gói (tối đa `CHUNK_LINES` = 200 dòng) |
+| `HELLO_TIMEOUT_S` | 5 s | `device.py:30` | ESP mới mở WebSocket phải gửi chìa khóa trong 5 s, quá thì bị cắt |
+| `POLL.statusMs` | 100 ms | `frontend/js/core/config.js:35` | trình duyệt hỏi trạng thái |
+| `POLL.staleMs` | 2 s | `frontend/js/core/config.js:37` | trạng thái cũ hơn 2 s: web khóa điều khiển (chốt an toàn, không nới) |
+
+**Thứ tự khi mạng chết hẳn lúc đang vẽ** (từ lần tin cuối): 2 s web khóa → 6 s ESP tự `!` → 8 s máy chủ báo mất và hủy tác vụ (nếu chưa thấy WebSocket đóng) → ~8–16 s ESP đóng WebSocket và thử nối lại mỗi 2 s. Máy rảnh thì máy chủ chờ thêm tới 25 s. Thứ tự cố ý: báo người dùng trước, dừng máy, rồi mới bỏ cuộc. Số 6 s và 8 s chọn theo log 4G 29/11 (khoảng lặng thường 0,5–2,7 s, có lúc 4–10 s); chưa có số đo dài ngày.
 
 ## Đọc log (`pio device monitor -d esp -p COM6`, fw 0.2)
 | Dòng / trường | Nghĩa | Bình thường |
@@ -106,7 +134,9 @@ ESP chỉ nối khi máy chủ đưa ra chứng chỉ **đúng tên miền** và
 - **Log fw 0.2 (29/11, ESP qua 4G điện thoại, ~4 phút):** mọi lần rớt đều `reason='Connection lost'` (**TCP đứt thật**, không phải heartbeat) — 4 lần, `silent` 5,1 / 44,3 / 8,6 / 5,2 s. Lúc đang nối, `gap` (lặng dài nhất / 5 s, ping 0,5 s) thường 0,5–2,7 s, có lúc 4,1 và 10,2 s. Có 1 lần ESP vẫn tưởng nối (`ws=1`, `out` gần như đứng) suốt ~44 s trước khi biết đứt. `drop` lên 146 / 284 lúc mạng kẹt (hàng 64 tin đầy, mất dòng trạng thái — chấp nhận được). Mạng 4G điện thoại → Cloudflare tệ hơn nhiều so với PC qua Wi-Fi nhà (129,7 ms, max 142 ms, 0 hỏng ngày 28/11). Bước tiếp: thêm `rssi=` vào `alive`; thử ESP nối **Wi-Fi nhà** (đổi một thứ) để tách lỗi ăng-ten ESP khỏi lỗi 4G.
 - **Kết quả tách lỗi (29/11, ESP qua Wi-Fi nhà, cùng mã, ~4,5 phút):** **0 lần rớt**; `rssi` −23 … −28 dBm (ăng-ten ổn, đặt gần bộ phát); `gap` đa số 0,50–0,53 s (= nhịp ping 0,5 s), lác đác 0,8–1,9 s, lớn nhất **2,46 s**; `in` +9…+11 / 5 s, `drop` không tăng sau lúc nối. ⇒ **Lỗi do đường 4G điện thoại**, không do ESP. Còn gap ~2,5 s cả ở Wi-Fi nhà (chưa rõ đoạn nào: PC ↔ Cloudflare hay ESP ↔ Cloudflare) → web có thể thoáng khóa (ngưỡng 2 s).
 - **Chạy thật qua ESP (29/11, Wi-Fi nhà, nhấc bút):** `$I` ra `[VER:4.1 FluidNC v4.1.1 (esp32-wifi) :]`; jog, Home được; tệp 1348 dòng chạy **hết 100 %** trong ~1 phút 50 s; Biểu đồ: **hàng đợi lệnh trong máy giữ 15 khối suốt bài** (không đói lệnh, không khựng), tốc độ trung bình ~3000 mm/phút. Trạng thái trên web cập nhật trễ ~0,5–1 s (chủ dự án ước; ước tính: hỏi `?` ≤ 0,1 s + ESP → Cloudflare → PC + PC → Cloudflare → trình duyệt, mỗi lượt Cloudflare ~0,13 s; chưa đo từng đoạn). Chưa thử: rút mạng giữa bài.
-- **Mất máy chủ giữa bài (29/11, chủ dự án thử):** tắt backend khi đang chạy → ESP chuyển **đèn tím** (tự `!` tạm dừng, `SERVER_LOST_MS` 6 s) ✅. Chưa thử: rút Wi-Fi của ESP giữa bài, và Tiếp tục sau khi có lại máy chủ.
+- **Mất máy chủ giữa bài (29/11, chủ dự án thử):** tắt backend khi đang chạy → ESP chuyển **đèn tím** (tự `!` tạm dừng, `SERVER_LOST_MS` 6 s) ✅. Chưa thử: rút Wi-Fi của ESP giữa bài. **Tiếp tục sau khi có lại máy chủ (29/11, chủ dự án):** nút chạy được, nhưng **không có máy vẽ nên chưa kiểm máy có vẽ tiếp đúng chỗ không**. Điểm cần kiểm khi có máy (nhấc bút): ESP giữ kho khi tự `!` (`esp.ino`, không xóa kho); tác vụ ở máy chủ thì bị hủy khi mất kết nối (`machine.py:212` `job.abort("link_lost")`), nên bấm Tiếp tục có thể làm ESP **chạy nốt kho cũ trong khi web không còn tác vụ**; `begin_job` (`machine.py:685`) và Reset (0x18, `clearAll`) mới xóa kho. Chưa đọc kỹ đường này, chưa chứng minh là an toàn.
+- **Cách tiếp tục đúng sau khi mất kết nối giữa bài (đề xuất, chưa thử trên máy):** nút "Tiếp tục" trên thanh điều khiển chỉ nhả tạm dừng (`~`), không phải nút vẽ tiếp. Tác vụ đã bị hủy nên dùng thẻ **"Tác vụ đã dừng giữa chừng"** (`control.resume.*` ở `frontend/locales/vi.json:838-855`, `machine.py:702-745`) bấm "▶ Tiếp tục": máy tiếp từ điểm dừng, lùi một đoạn, cần Home và giữ nguyên Zero. Để chắc ESP không còn kho cũ: bấm **Reset** (Ctrl-X, ESP xóa kho `clearAll`) → mở khóa / Home → thẻ "▶ Tiếp tục".
+- **Sửa 29/11 (chưa thử trên chip):** ESP nối lại khi máy rảnh, hoặc bấm Kết nối, thì máy chủ **tự gửi `abort`** (`EspLink._drop_stale_store`, `esp_link.py`) để ESP bỏ kho tác vụ cũ; ESP `abort` còn đặt `jobDone = 0` (`esp.ino`); máy chủ kẹp `ack` theo số dòng đã gửi (ack muộn của tác vụ cũ không làm `_done` vượt `_sent`). Vẫn nên Reset + nâng bút sau khi mất mạng giữa nét: `abort` chỉ xóa kho ESP, **không** dừng MKS và **không** nâng bút (dòng đã vào bộ đệm MKS vẫn chạy nốt). 15 bài ESP, backend 759 qua.
 - **Ngắt mạng giữa bài (29/11 16:08:32, chủ dự án thử):** ESP log `Connection lost` → `server lost -> feed hold` (đèn tím) ✅; máy chủ `ESP link lost: ESP32-S3 disconnected` (đang chạy → báo mất ngay, đúng thiết kế). Nối lại bị `WebSocket handshake failed - HTTP 502` = tới được Cloudflare nhưng Cloudflare không tới được phần mềm trên PC (đường ống / PC đang mất mạng).
 - **Rớt tự nhiên lúc máy rảnh (server-loi.txt 16:06:30, Wi-Fi nhà):** tin từ ESP ngừng tới máy chủ ~6 s rồi WebSocket đóng `code=1005` (đóng không mã); ESP nối lại sau **9 s** (16:06:39) nhưng máy chủ đã báo mất lúc 16:06:32 vì đếm 8 s từ tin cuối. Sửa: máy rảnh thì chờ ESP nối lại **25 s tính từ lúc rớt** (`RECONNECT_GRACE_S`). Nguyên nhân ngừng tin ~6 s vẫn chưa rõ.
 

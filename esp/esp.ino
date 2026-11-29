@@ -239,7 +239,7 @@ static void onServer(const uint8_t *payload, size_t len) {
   } else if (!strcmp(t, "begin")) {
     LOCK(); dropJobLines(); jobDone = 0; UNLOCK(); ackDirty = true;
   } else if (!strcmp(t, "abort")) {
-    LOCK(); dropJobLines(); UNLOCK(); ackDirty = true;
+    LOCK(); dropJobLines(); jobDone = 0; UNLOCK(); ackDirty = true;   // jobDone = 0: ack kế không mang số của tác vụ cũ
   } else if (!strcmp(t, "end")) {
     LOCK(); jobEndSeen = true; UNLOCK();
   } else if (!strcmp(t, "ping")) {

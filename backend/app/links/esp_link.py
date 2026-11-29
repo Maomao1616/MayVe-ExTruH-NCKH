@@ -11,7 +11,7 @@ EspLink cùng giao diện BaseLink nên MachineService dùng như USB / telnet, 
    Vì `ok` đến sớm hơn nét vẽ: tiến độ và điểm dừng lấy số dòng ESP BÁO ĐÃ CHẠY (job_executed), máy được coi là
    còn chạy khi ESP còn dòng (backlog), lỗi `error:` của dòng tác vụ báo riêng qua on_job_error.
 2. `?` không gửi đi: ESP tự hỏi `?` 10 lần/giây tại chỗ và chuyển dòng `<...>` lên (P01 mục 3.2 cách b).
-3. Mất tin từ ESP quá LINK_SILENT_S thì coi là mất kết nối. Phía ESP: mất tin máy chủ quá 2 s khi đang chạy thì
+3. Mất tin từ ESP quá LINK_SILENT_S thì coi là mất kết nối. Phía ESP: mất tin máy chủ quá 6 s (SERVER_LOST_MS, esp.ino) khi đang chạy thì
    tự gửi `!` (tạm dừng) xuống MKS. Máy chủ gửi `ping` mỗi PING_S để ESP biết máy chủ còn sống.
 
 Giao thức (JSON, một tin một khung chữ):
@@ -38,7 +38,7 @@ CHUNK_LINES = 200        # gom tối đa chừng này dòng một gói (~6 KB): 
                          # giới hạn tin ~15 KB (WEBSOCKETS_MAX_DATA_SIZE, chưa kiểm trên chip); mô phỏng đề xuất
                          # gói ~1000 dòng nhưng điều quyết định là kho ESP đủ lớn, không phải cỡ gói
 FLUSH_S = 0.02           # gom dòng tối đa 20 ms rồi gửi (job.py đưa từng dòng một)
-PING_S = 0.5             # máy chủ báo "còn sống" cho ESP; ESP tự `!` sau 2 s không nghe gì khi đang chạy
+PING_S = 0.5             # máy chủ báo "còn sống" cho ESP; ESP tự `!` sau 6 s không nghe gì khi đang chạy
 RECONNECT_GRACE_S = 25.0  # máy rảnh mà ESP rớt WebSocket: chờ ESP nối lại tới chừng này giây (29/11: nối lại TLS
                           # mất ~9 s, server-loi.txt 16:06:30 -> 16:06:39) rồi mới báo mất. Đang chạy tác vụ thì báo ngay.
 LINK_SILENT_S = 8.0      # không nhận tin nào từ ESP 8 s thì coi là mất kết nối (ESP gửi trạng thái 10 lần/giây).
@@ -152,6 +152,16 @@ class EspLink(BaseLink):
         self._hub.bind(self)
         self._thread = threading.Thread(target=self._loop, name="esp-link", daemon=True)
         self._thread.start()
+        self._drop_stale_store(session)
+
+    def _drop_stale_store(self, session: DeviceSession) -> None:
+        """29/11: mất kết nối giữa bài thì ESP giữ kho và `!` nhưng không xóa kho; máy chủ thì đã hủy tác vụ. Lúc nối
+        lại (hoặc bấm Kết nối) máy chủ không có tác vụ nào, nên bảo ESP bỏ dòng tác vụ cũ để bấm Tiếp tục không chạy
+        nốt kho cũ mà web không biết. Gửi thẳng vào phiên (không qua _send): lỗi gửi không được làm mất liên kết ở đây."""
+        try:
+            session.send({"t": "abort"})
+        except Exception as exc:                          # phiên vừa đứt: vòng _loop sẽ tự xử lý
+            log.warning("%s abort after (re)connect failed: %s", time.strftime("%H:%M:%S"), exc)
 
     def close(self) -> None:
         self._stop.set()
@@ -187,6 +197,7 @@ class EspLink(BaseLink):
         self._session = session
         self._last_rx = time.monotonic()
         log.warning("%s ESP reattached (idle)", time.strftime("%H:%M:%S"))
+        self._drop_stale_store(session)
 
     def _detached(self) -> None:
         """ESP rớt WebSocket. Máy rảnh: chờ ESP nối lại tới RECONNECT_GRACE_S (vòng _loop đếm). Đang chạy: báo mất ngay."""
@@ -303,7 +314,8 @@ class EspLink(BaseLink):
                 self._emit(text)
         elif kind == "ack":
             with self._wake:
-                self._done = max(self._done, int(msg.get("done", 0)))
+                # Kẹp theo số dòng đã gửi: ack muộn của tác vụ cũ (ESP chưa xóa đếm) không được làm _done vượt _sent.
+                self._done = max(self._done, min(int(msg.get("done", 0)), self._sent))
                 self._wake.notify_all()
         elif kind == "err":
             text = str(msg.get("s", "error"))

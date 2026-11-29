@@ -249,10 +249,38 @@ def test_idle_reconnect_keeps_connection(svc, monkeypatch):
             assert svc.connection_info()["connected"]
             svc.send_line("$I")
             assert wait_for(lambda: any(m["t"] == "line" for m in second.received))
+            assert any(m["t"] == "abort" for m in second.received)       # ESP nối lại: bỏ kho cũ (29/11)
         finally:
             second.stop()
     finally:
         svc.disconnect()
+
+
+def test_connect_tells_esp_to_drop_stale_store(svc):
+    """29/11: ESP giữ kho của tác vụ đã bị hủy lúc mất kết nối; bấm Kết nối thì máy chủ bảo ESP bỏ kho đó."""
+    dev = FakeEsp()
+    try:
+        dev.store.append(("job", "G1 X5", 1))             # kho cũ còn sót
+        svc.connect("esp")
+        assert wait_for(lambda: any(m["t"] == "abort" for m in dev.received))
+        assert wait_for(lambda: not any(x[0] == "job" for x in dev.store))
+    finally:
+        svc.disconnect()
+        dev.stop()
+
+
+def test_stale_ack_cannot_exceed_lines_sent(svc):
+    """Ack muộn mang số dòng của tác vụ cũ (ESP chưa xóa đếm) không được làm máy chủ tưởng đã chạy xong."""
+    dev = FakeEsp()
+    try:
+        svc.connect("esp")
+        dev.up({"t": "ack", "done": 700})
+        time.sleep(0.1)
+        assert svc._link.job_executed == 0
+        assert svc._link.backlog == 0
+    finally:
+        svc.disconnect()
+        dev.stop()
 
 
 def test_idle_drop_without_reconnect_is_lost(svc, monkeypatch):
