@@ -48,6 +48,8 @@ Không dùng chân endstop / probe làm UART: có tụ lọc RC làm méo cạnh
 
 **Còn phải đo:** IO23 có lên **3,3 V** sau khi khai `uart1` (xác nhận đúng là TX của mạch); đầu nào là chân 1 trên bo; J11 (IO34) đủ kéo lên.
 
+**Vị trí chân EXP2 trên bo (29/11, đối chiếu 2 ảnh nhãn chủ dự án gửi với bảng mục 2.1, chưa đo lại):** hai hàng 5 chân. Hàng trên từ trái: GND (9) · NC (7) · NC (5) · IO39 (3) · **IO19 (1)**. Hàng dưới từ trái: 3V3 (10) · RESET (8) · **IO23 (6)** · NC (4) · IO18 (2). Khớp số đo 28/11: chân cạnh RESET đo 3,3 V là IO23. Nối: ESP GPIO17 → IO19 (góc trên phải), ESP GPIO18 ← IO23 (giữa hàng dưới), GND ↔ góc trên trái. **IO18 của MKS (góc dưới phải) không dùng**, dù trùng số với GPIO18 của ESP.
+
 **Bước đo TX (28/11, chuẩn bị bởi AI, chủ dự án nạp):**
 - Bản cấu hình đang chạy trên mạch đã được tải về và sao lưu ở `data/config_backups/20261128-1657_tu-mach_ConfigNCKH-16.yaml`.
 - Bản sửa chỉ thêm **4 dòng `uart1`** (đặt trước `spi:`), còn lại giữ nguyên.
@@ -64,7 +66,7 @@ ESP32-S3 GND ─── EXP2 chân 9 (GND)  ── GND của Mini560
 Mini560 5V   ──► chân 5V của ESP32-S3       (không nối gì sang 5V / 3V3 của MKS)
 Nút Tạm dừng: J11 chân tín hiệu (IO34) ── nút ── GND của J11
 ```
-Chân UART phía ESP32-S3: đề xuất **GPIO17 (TX), GPIO18 (RX)** (mặc định UART1 của nhiều thư viện, chưa kiểm cho bo cụ thể). ESP32-S3 định tuyến UART qua ma trận GPIO nên đổi được; **tránh** GPIO0, 3, 45, 46 (khởi động), 19, 20 (USB), 26–37 (flash / PSRAM octal của bản N16R8). Kiểm sơ đồ bo ESP32-S3 thật trước khi đấu.
+Chân UART phía ESP32-S3: đề xuất **GPIO17 (TX), GPIO18 (RX)**. **Sửa 29/11:** đây *không* phải chân mặc định của S3. Lõi Arduino 2.0.17 đặt UART1 mặc định của S3 là RX 15 / TX 16 (`HardwareSerial.h:146-159`); 17 / 18 là mặc định của S2. `esp.ino` truyền chân rõ ràng ở `MKS.begin(..., MKS_RX_PIN, MKS_TX_PIN)` nên chân nào cũng dùng được. Bo mua về (ảnh 29/11, module ghi `ESP32-S3-N16R8`) có chân 17, 18 ở hàng trái, cạnh 16 và 8; đèn RGB ở GPIO48 (`variants/esp32s3/pins_arduino.h:13`). ESP32-S3 định tuyến UART qua ma trận GPIO nên đổi được; **tránh** GPIO0, 3, 45, 46 (khởi động), 19, 20 (USB), 26–37 (flash / PSRAM octal của bản N16R8). Kiểm sơ đồ bo ESP32-S3 thật trước khi đấu.
 
 ### 2.3 Cấu hình MKS cần thêm (đề xuất; **chủ dự án tự ghi xuống mạch**, sao lưu trước)
 Khóa đã kiểm trong mã FluidNC ở `D:\FluidNC-4.1.1` (`Uart.cpp`, `UartChannel.h`, `Control.cpp`, `MachineConfig.cpp` dòng 60–61), chưa thử trên mạch:
@@ -162,9 +164,9 @@ Cách c, đọc mã FluidNC 4.1.1 (`UartChannel.h:68-79`, `Channel.cpp:242-300`)
 | 3 | Đo bằng đồng hồ: IO19, IO23 không dính tụ / điện trở lạ; J11 đủ kéo lên | chủ dự án | ảnh + số | 🟡 28/11: IO23 / IO19 / GND / RESET xong (mục 2.1a); còn TX sau khi khai `uart1` và J11 |
 | 4 | Mua ESP32-S3 N16R8; chụp sơ đồ chân bo mua về | chủ dự án | ảnh | ⏳ |
 | 5 | ESP giả trong test + `links/esp_link.py` + `api/device.py` (`/api/device/ws`, chìa khóa `data/esp_key.txt`) + chọn chế độ ở Cài đặt | Claude | `backend/tests/test_esp_link.py` 11 bài: tác vụ chạy hết, cửa sổ nhỏ, lỗi đúng dòng, mất ESP, hủy xóa kho, `pong` khi chưa nối MKS, chìa khóa sai / đúng; `esp` thuộc `REAL_MODES` | ✅ 28/11 (ESP giả) |
-| 6 | Mã ESP32-S3 Arduino `esp/esp.ino`: Wi-Fi (trong `bi_mat.h`), WebSocket TLS, kho 5000 dòng PSRAM, nạp trước 2000 dòng / 300 ms, đếm ký tự 128 byte, tự hỏi `?` 0,1 s, tự `!` sau 2 s mất máy chủ, đèn RGB | Claude viết, chủ dự án nạp (`esp/build.ps1`) | thử theo `esp/README.md` (MKS **không lắp bút / nhấc bút**) | 🟡 28/11 viết xong, **biên dịch được** bằng PlatformIO (chủ dự án chạy; RAM 14,4 %, flash 13,4 %); chưa nạp; chưa có trang cài Wi-Fi; 28/11 **ESP xác minh chứng chỉ máy chủ** (`chung_chi.h`: ISRG X1/X2 + SSL.com, kiểm bằng openssl; chưa có gốc Google Trust Services) |
-| 7 | Thêm `uart1` / `uart_channel1` / `control` vào cấu hình MKS | chủ dự án ghi xuống mạch | `$CD` in ra có mục mới; `$I` ổn | ⏳ |
-| 8 | Đo thật: số dòng/giây, khựng (Biểu đồ + `log_read.py`), rút mạng giữa bản vẽ | chủ dự án | bài C7–C9 ở `docs/11` | ⏳ |
+| 6 | Mã ESP32-S3 Arduino `esp/esp.ino`: Wi-Fi (trong `bi_mat.h`), WebSocket TLS, kho 5000 dòng PSRAM, nạp trước 2000 dòng / 300 ms, đếm ký tự 128 byte, tự hỏi `?` 0,1 s, tự `!` sau 2 s mất máy chủ, đèn RGB | Claude viết, chủ dự án nạp (`esp/build.ps1`) | thử theo `esp/README.md` (MKS **không lắp bút / nhấc bút**) | 🟡 28/11 viết xong, **biên dịch được** bằng PlatformIO (chủ dự án chạy; RAM 14,4 %, flash 13,4 %); chưa nạp; chưa có trang cài Wi-Fi; 28/11 **ESP xác minh chứng chỉ máy chủ** (`chung_chi.h`: ISRG X1/X2 + SSL.com, kiểm bằng openssl; chưa có gốc Google Trust Services); **29/11 nạp, chạy trên chip thật**, fw 0.2: tách hai lõi, `!` sau **6 s**, heartbeat 10 / 8 s, tối đa 3 mạng Wi-Fi (`WiFiMulti`), log `alive` (chi tiết `esp/README.md`) |
+| 7 | Thêm `uart1` / `uart_channel1` / `control` vào cấu hình MKS | chủ dự án ghi xuống mạch | `$CD` in ra có mục mới; `$I` ổn | 🟡 29/11 AI soạn `data/nap_mach_esp/ConfigFinal.yaml` (= bản trên mạch 28/11 17:07 + 2 dòng `uart_channel1: uart_num: 1`, CRLF, SD vẫn `NO_PIN`); ✅ 29/11 chủ dự án nạp; IO19 = 3,1 V khi ESP chạy; `$I` qua ESP ra `[VER:4.1 FluidNC v4.1.1 ...]` (`control` / nút cứng chưa thêm) |
+| 8 | Đo thật: số dòng/giây, khựng (Biểu đồ + `log_read.py`), rút mạng giữa bản vẽ | chủ dự án | bài C7–C9 ở `docs/11` | 🟡 29/11 Wi-Fi nhà: tệp 1348 dòng hết 100 % (~1 ph 50 s), hàng đợi máy giữ 15 khối suốt bài (không khựng), trạng thái web trễ ~0,5–1 s; 4G điện thoại: TCP đứt ~1 lần/phút (`esp/README.md`); tắt backend giữa bài → ESP tự tạm dừng (đèn tím) ✅; **chưa thử rút Wi-Fi của ESP giữa bài** |
 
 ## 5. Xong khi
 - Một bản vẽ thật chạy qua ESP32-S3 từ máy chủ ở xa, **không khựng** khi mạng thường, và **tự tạm dừng** khi rút mạng; "Tiếp tục từ điểm dừng" chạy được.

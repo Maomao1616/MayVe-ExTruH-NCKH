@@ -19,6 +19,28 @@ PC: phần mềm (cổng 8000) ⇄ cloudflared       ESP32-S3 ──dây UART 11
 
 Ngày nay (chưa có ESP), máy chủ nối mạch bằng **USB** hoặc **telnet** (Wi-Fi trong nhà). ESP là đường thêm cho lúc máy chủ ở xa máy vẽ.
 
+**Ba kiểu kết nối máy (Cài đặt → Kết nối), hỏi đáp 29/11:**
+
+| Kiểu | Đường lệnh đi | Qua Cloudflare? | Điều kiện |
+|---|---|---|---|
+| USB (`serial`) | PC ──dây USB──► MKS | không | PC đặt cạnh máy |
+| Telnet (`wifi`) | PC ──Wi-Fi, TCP cổng 23──► MKS | không | PC và MKS chung một mạng Wi-Fi |
+| ESP32-S3 (`esp`) | PC ⇄ đường ống ⇄ Cloudflare ⇄ ESP (4G / Wi-Fi bất kỳ) ──dây UART──► MKS | **có** (ESP gọi tới, như điện thoại) | PC ở đâu cũng được; ESP cần Internet |
+
+Trình duyệt / điện thoại ở xa thì luôn đi qua Cloudflare, dù máy nối kiểu nào. Kiểu `esp` thêm Cloudflare vào cả đoạn máy chủ → máy, nên ESP giữ kho lệnh để mạng giật không làm khựng nét.
+
+**Khi máy đứng yên (kiểu `esp`, đã bấm Kết nối):** ESP hỏi MKS `?` 10 lần/s và chuyển câu trả lời `<Idle|...>` lên máy chủ (`rx`); máy chủ gửi `ping` 2 lần/s, ESP đáp `pong`; thư viện WebSocket tự ping 5 s/lần. Máy chủ 3 s không nhận tin nào thì báo "no message for 3 s" (`LINK_SILENT_S`, `links/esp_link.py:42`). Ước ~1,3 KB/s (~4,5 MB/giờ 4G), tính từ độ dài tin, chưa đo.
+
+**Ba lớp "còn sống không?" (fw 0.2, 29/11):**
+
+| Lớp | Ai hỏi → ai đáp | Nhịp / ngưỡng | Hết hạn thì |
+|---|---|---|---|
+| Heartbeat WebSocket (thư viện tự làm, khung ping/pong của giao thức) | ESP → máy chủ (uvicorn tự đáp) | ping 10 s, chờ 8 s, trượt 2 lần | ESP đóng kết nối, tự nối lại |
+| `ping` / `pong` JSON của mình | máy chủ → ESP, ESP đáp | 2 lần/s (chỉ khi đã bấm Kết nối) | đang vẽ mà ESP 6 s không nghe gì từ máy chủ → tự `!` (`SERVER_LOST_MS`) |
+| Dòng trạng thái `rx` | ESP → máy chủ → web | 10 lần/s | máy chủ 8 s không nghe gì → báo mất (`LINK_SILENT_S`); web 2 s không có trạng thái mới → khóa điều khiển (`POLL.staleMs`) |
+
+ESP hỏi MKS `?` **chỉ khi máy chủ đang dùng nó** (có tin máy chủ trong 3 s gần nhất, tức đã bấm Kết nối kiểu ESP) hoặc đang vẽ; dùng USB / telnet thì ESP im (sửa 29/11; trước đó hỏi liên tục từ lúc bật). Mạng lặng ≥ 2 s là web khóa, bất kể nguyên nhân.
+
 ## 2. Ai gọi ai (vì sao PC cần đường ống, ESP thì không)
 
 | | Vai | Cần gì |

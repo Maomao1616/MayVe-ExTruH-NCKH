@@ -39,7 +39,10 @@ CHUNK_LINES = 200        # gom tối đa chừng này dòng một gói (~6 KB): 
                          # gói ~1000 dòng nhưng điều quyết định là kho ESP đủ lớn, không phải cỡ gói
 FLUSH_S = 0.02           # gom dòng tối đa 20 ms rồi gửi (job.py đưa từng dòng một)
 PING_S = 0.5             # máy chủ báo "còn sống" cho ESP; ESP tự `!` sau 2 s không nghe gì khi đang chạy
-LINK_SILENT_S = 3.0      # không nhận tin nào từ ESP 3 s thì coi là mất kết nối (ESP gửi trạng thái 10 lần/giây)
+RECONNECT_GRACE_S = 25.0  # máy rảnh mà ESP rớt WebSocket: chờ ESP nối lại tới chừng này giây (29/11: nối lại TLS
+                          # mất ~9 s, server-loi.txt 16:06:30 -> 16:06:39) rồi mới báo mất. Đang chạy tác vụ thì báo ngay.
+LINK_SILENT_S = 8.0      # không nhận tin nào từ ESP 8 s thì coi là mất kết nối (ESP gửi trạng thái 10 lần/giây).
+                         # 29/11: 3 s quá sát, 4G điện thoại có lúc lặng ~2-3 s (esp/README.md "Thử lần đầu")
 STATUS_QUERY = 0x3F      # `?`: ESP tự hỏi, máy chủ không gửi
 SOFT_RESET = 0x18        # Ctrl-X: ESP xóa kho rồi chuyển xuống MKS
 
@@ -81,10 +84,10 @@ class DeviceHub:
         with self._lock:
             old, self._session = self._session, session
             link = self._link
+        if link is not None and (old is not None or link._session is None):
+            link._reattach(session)            # gắn phiên mới TRƯỚC khi đóng phiên cũ: vòng _loop không gửi vào phiên đã đóng
         if old is not None:
             old.closed = True
-            if link is not None:
-                link._lost("ESP32-S3 reconnected: previous session dropped")
 
     def detach(self, session: DeviceSession) -> None:
         with self._lock:
@@ -92,9 +95,9 @@ class DeviceHub:
                 return
             self._session = None
             link = self._link
-        session.closed = True
         if link is not None:
-            link._lost("ESP32-S3 disconnected")
+            link._detached()
+        session.closed = True
 
     def bind(self, link: EspLink | None) -> None:
         with self._lock:
@@ -136,7 +139,8 @@ class EspLink(BaseLink):
     # --- vòng đời -------------------------------------------------------------
     @property
     def is_open(self) -> bool:
-        return self._session is not None and not self._stop.is_set()
+        # Không xét _session: lúc ESP đang nối lại (máy rảnh) kết nối vẫn tính là mở, chờ tới LINK_SILENT_S.
+        return self._thread is not None and not self._stop.is_set()
 
     def open(self) -> None:
         session = self._hub.session
@@ -166,13 +170,37 @@ class EspLink(BaseLink):
                 return
             self._stop.set()
             self._wake.notify_all()
+        log.warning("%s ESP link lost: %s", time.strftime("%H:%M:%S"), reason)
         self._emit_closed(reason)
         self.close()
+
+    def _idle(self) -> bool:
+        with self._lock:
+            return not self._pending and self._sent == self._done
+
+    def _reattach(self, session: DeviceSession) -> None:
+        """ESP nối lại (29/11): máy rảnh thì gắn phiên mới, không bắt người dùng bấm Kết nối lại.
+        Đang chạy tác vụ thì vẫn báo mất: dòng gửi trong lúc đứt đã mất, không ghép tiếp được."""
+        if not self._idle():
+            self._lost("ESP32-S3 reconnected during a job: job stopped")
+            return
+        self._session = session
+        self._last_rx = time.monotonic()
+        log.warning("%s ESP reattached (idle)", time.strftime("%H:%M:%S"))
+
+    def _detached(self) -> None:
+        """ESP rớt WebSocket. Máy rảnh: chờ ESP nối lại tới RECONNECT_GRACE_S (vòng _loop đếm). Đang chạy: báo mất ngay."""
+        if not self._idle():
+            self._lost("ESP32-S3 disconnected")
+            return
+        self._session = None
+        # Tính hạn chờ từ LÚC RỚT (không từ tin cuối: tin cuối có khi đã cũ ~6 s trước khi rớt).
+        self._last_rx = time.monotonic() + RECONNECT_GRACE_S - LINK_SILENT_S
 
     def _send(self, msg: dict) -> None:
         session = self._session
         if session is None:
-            raise LinkError("ESP32-S3 link is not open")
+            raise LinkError("ESP32-S3 is reconnecting, try again")
         try:
             session.send(msg)
         except LinkError as exc:
@@ -255,7 +283,7 @@ class EspLink(BaseLink):
             try:
                 if batch:
                     self._send({"t": "job", "first": first, "lines": batch})
-                elif now - self._last_ping >= PING_S:
+                elif self._session is not None and now - self._last_ping >= PING_S:
                     self._send({"t": "ping"})
                     self._last_ping = now
             except LinkError:

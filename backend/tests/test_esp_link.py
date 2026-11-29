@@ -9,6 +9,7 @@ import pytest
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
+from app.links import esp_link
 from app.links.esp_link import HUB, DeviceSession
 from app.links.sim_link import SimLink
 from app.services.machine import MachineService, ServiceError
@@ -217,18 +218,50 @@ def test_cancel_clears_esp_store(svc):
         dev.stop()
 
 
-def test_pong_keeps_link_alive_without_mks(svc):
+def test_pong_keeps_link_alive_without_mks(svc, monkeypatch):
     """ESP chưa nối MKS: không có dòng trạng thái nào, chỉ `pong` trả `ping` của máy chủ."""
+    monkeypatch.setattr(esp_link, "LINK_SILENT_S", 1.5)
     session = DeviceSession(lambda msg: msg["t"] == "ping" and threading.Thread(
         target=HUB.on_message, args=(session, {"t": "pong"}), daemon=True).start(), {"id": "bare"})
     HUB.attach(session)
     try:
         svc.connect("esp")
-        time.sleep(3.6)                                   # quá LINK_SILENT_S (3 s)
+        time.sleep(2.2)                                   # quá LINK_SILENT_S (1,5 s trong bài này)
         assert svc.connection_info()["connected"]
     finally:
         svc.disconnect()
         HUB.detach(session)
+
+
+def test_idle_reconnect_keeps_connection(svc, monkeypatch):
+    """29/11: 4G làm ESP rớt WebSocket vài chục giây một lần. Máy rảnh thì ESP nối lại là dùng tiếp, không bấm Kết nối."""
+    monkeypatch.setattr(esp_link, "LINK_SILENT_S", 1.5)
+    monkeypatch.setattr(esp_link, "RECONNECT_GRACE_S", 1.5)
+    first = FakeEsp()
+    svc.connect("esp")
+    try:
+        assert wait_for(lambda: (svc.snapshot()["machine"] or {}).get("state") is not None)
+        first.stop()                                      # rớt
+        assert svc.connection_info()["connected"]         # chưa báo mất: đang chờ nối lại
+        second = FakeEsp()                                # nối lại trong hạn
+        try:
+            time.sleep(2.0)                               # quá hạn 1,5 s nếu không gắn lại
+            assert svc.connection_info()["connected"]
+            svc.send_line("$I")
+            assert wait_for(lambda: any(m["t"] == "line" for m in second.received))
+        finally:
+            second.stop()
+    finally:
+        svc.disconnect()
+
+
+def test_idle_drop_without_reconnect_is_lost(svc, monkeypatch):
+    monkeypatch.setattr(esp_link, "LINK_SILENT_S", 1.0)
+    monkeypatch.setattr(esp_link, "RECONNECT_GRACE_S", 1.0)
+    dev = FakeEsp()
+    svc.connect("esp")
+    dev.stop()
+    assert wait_for(lambda: not svc.connection_info()["connected"], timeout=3.0)
 
 
 # --- WebSocket thiết bị -----------------------------------------------------------------------

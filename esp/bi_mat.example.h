@@ -5,6 +5,12 @@
 // Wi-Fi ma ESP noi vao (vd diem phat tu dien thoai). Chi ho tro 2,4 GHz.
 #define WIFI_SSID     "ten-wifi"
 #define WIFI_PASS     "mat-khau-wifi"
+// Them mang du phong (tuy chon, toi da 3). ESP quet va chon mang nao SONG MANH NHAT trong danh sach.
+// Muon dung thi bo `//` o dau dong.
+// #define WIFI_SSID2    "wifi-nha"
+// #define WIFI_PASS2    "mat-khau-2"
+// #define WIFI_SSID3    "wifi-khac"
+// #define WIFI_PASS3    "mat-khau-3"
 
 // Ten mien may chu (khong co https://, khong co / o cuoi). ESP goi wss://SERVER_HOST/api/device/ws
 #define SERVER_HOST   "plotter.tenmien.com"

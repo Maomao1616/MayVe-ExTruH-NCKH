@@ -12,12 +12,16 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import secrets
+import time
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
 from .. import paths
 from ..links.esp_link import HUB, DeviceSession
+
+log = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api")
 
@@ -62,6 +66,9 @@ async def device_ws(ws: WebSocket) -> None:
     public = {k: hello.get(k) for k in ("id", "ver", "store")}   # không giữ chìa khóa trong bộ nhớ phiên
     session = DeviceSession(send, public)
     HUB.attach(session)
+    # 29/11: ghi mốc nối / rớt (ra data\server-loi.txt qua launcher) để đối chiếu log ESP `[ws] disconnected`.
+    log.warning("%s ESP connected", time.strftime("%H:%M:%S"))
+    close_code = None
     writer = asyncio.create_task(_writer(ws, outbox))
     try:
         await ws.send_text(json.dumps({"t": "welcome"}))
@@ -72,11 +79,12 @@ async def device_ws(ws: WebSocket) -> None:
                 continue                   # tin hỏng: bỏ qua, không cắt kết nối
             if isinstance(msg, dict):
                 HUB.on_message(session, msg)
-    except WebSocketDisconnect:
-        pass
+    except WebSocketDisconnect as exc:
+        close_code = exc.code
     finally:
         writer.cancel()
         HUB.detach(session)
+        log.warning("%s ESP disconnected code=%s", time.strftime("%H:%M:%S"), close_code)
 
 
 async def _writer(ws: WebSocket, outbox: asyncio.Queue) -> None:
@@ -90,7 +98,7 @@ async def _writer(ws: WebSocket, outbox: asyncio.Queue) -> None:
 async def _close(ws: WebSocket, code: int) -> None:
     try:
         await ws.close(code=code)
-    except RuntimeError:
+    except (RuntimeError, WebSocketDisconnect):    # ESP đã tự đóng trước khi chào xong (29/11: traceback trong server-loi.txt)
         pass
 
 
