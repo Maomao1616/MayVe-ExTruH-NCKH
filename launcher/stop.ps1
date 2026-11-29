@@ -1,4 +1,8 @@
 # VMU PlotterPen - tat server dang nghe cong 8000 (kem tien trinh con xu ly anh) va duong ham Cloudflare (neu co).
+# Tat giam sat cloudflared TRUOC (giam_sat.ps1), neu khong khi tat cloudflared o duoi no se bat lai ngay.
+Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" -ErrorAction SilentlyContinue |
+  Where-Object { $_.CommandLine -match 'giam_sat\.ps1' } |
+  ForEach-Object { taskkill /PID $_.ProcessId /T /F | Out-Null }
 Get-NetTCPConnection -LocalPort 8000 -State Listen -ErrorAction SilentlyContinue |
   ForEach-Object { taskkill /PID $_.OwningProcess /T /F | Out-Null }
 # Server chay voi --reload (start.ps1) co them tien trinh CHA (reloader) khong giu cong 8000: tat not,

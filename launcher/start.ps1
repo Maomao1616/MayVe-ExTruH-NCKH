@@ -88,6 +88,12 @@ if (-not (Test-Port $port)) {
   # neu khong thi ghi ban thao / nhat ky / pin.txt se lam server khoi dong lai giua luc dang ve.
   # Can watchfiles (co trong requirements.txt va trong Python\). Dang ve thi dung sua ma: nap lai = dut ket noi may.
   # Tat --reload: xoa hai muc "--reload","--reload-dir","app" o duoi.
+  # Giu ban ghi lan truoc: server-loi.txt -> server-loi.truoc.txt (29/11/2026: log su kien ESP nam o day, khoi dong lai may
+  # giua dem khong duoc lam mat). Loi (tep dang bi khoa...) thi bo qua.
+  try {
+    $old = Join-Path $root "data\server-loi.txt"
+    if ((Test-Path $old) -and ((Get-Item $old).Length -gt 0)) { Move-Item $old (Join-Path $root "data\server-loi.truoc.txt") -Force }
+  } catch {}
   $proc = Start-Process $python -PassThru -WindowStyle Hidden -WorkingDirectory (Join-Path $root "backend") `
     -ArgumentList "-m","uvicorn","app.main:app","--host","0.0.0.0","--port",$port,"--no-access-log","--log-level","warning","--reload","--reload-dir","app" `
     -RedirectStandardError (Join-Path $root "data\server-loi.txt")
@@ -111,27 +117,10 @@ if (-not (Test-Port $port)) {
   # May mang theo (SSD): launcher\cloudflared.exe + chia khoa data\cloudflared\*.json -> chay thang bang chia khoa, khong can config.yml.
   # May chinh: cloudflared da cai + config.yml o thu muc nguoi dung (cach cu, giu lam du phong).
   if ($tunnel) {
-    $cf = Join-Path $PSScriptRoot "cloudflared.exe"
-    if (-not (Test-Path $cf)) { $g = Get-Command cloudflared -ErrorAction SilentlyContinue; $cf = if ($g) { $g.Source } else { $null } }
-    $key = Get-ChildItem (Join-Path $root "data\cloudflared") -Filter *.json -File -ErrorAction SilentlyContinue | Select-Object -First 1
-    # Ban mang theo (cung thu muc launcher, thuong nam tren SSD USB): chep sang thu muc tam cua may roi chay o do, vi chay thang
-    # tu USB ma nguon USB yeu thi tep 55 MB bi doc sai -> cloudflared sap luc khoi dong. Chep hong / dang bi dung thi chay ban goc.
-    if ($cf -eq (Join-Path $PSScriptRoot "cloudflared.exe")) {
-      try {
-        $tmpDir = Join-Path $env:TEMP "vmu-plotterpen"
-        New-Item -ItemType Directory -Force -Path $tmpDir | Out-Null
-        $local = Join-Path $tmpDir "cloudflared.exe"
-        $src = Get-Item $cf
-        $same = (Test-Path $local) -and ((Get-Item $local).Length -eq $src.Length) -and ((Get-Item $local).LastWriteTimeUtc -eq $src.LastWriteTimeUtc)
-        if (-not $same) { Copy-Item $cf $local -Force }
-        $dst = Get-Item $local
-        if (($dst.Length -eq $src.Length) -and ($dst.LastWriteTimeUtc -eq $src.LastWriteTimeUtc)) { $cf = $local }
-      } catch {}
-    }
-    if ($cf) {
-      $cfArgs = if ($key) { @("tunnel","--no-autoupdate","run","--cred-file",$key.FullName,"--url","http://localhost:$port",$tunnel) } else { @("tunnel","run",$tunnel) }
-      $cfProc = Start-Process $cf -PassThru -WindowStyle Hidden -ArgumentList $cfArgs -RedirectStandardError (Join-Path $root "data\tunnel-loi.txt")
-    }
+    # Tim cloudflared + chia khoa, bat an, ghi loi vao data\tunnel-loi.txt (ban cu giu o tunnel-loi.truoc.txt):
+    # xem launcher\tunnel.ps1 (tach 29/11/2026 de giam_sat.ps1 dung chung).
+    . (Join-Path $PSScriptRoot "tunnel.ps1")
+    $cfProc = Start-PlotterTunnel $root $port $tunnel
   }
 }
 # Server da chay tu truoc ma IP may da doi (doi mang): server khong nhan IP moi -> mo localhost (luon vao duoc tren may nay).
@@ -152,3 +141,8 @@ if ($cfProc) {
     $sh.Popup("Duong ham Cloudflare (cloudflared) bi tat ngay luc khoi dong, nen chua vao duoc tu ngoai.`nVao trong mang nha van dung binh thuong.`n`n$tail`n`nChi tiet: $log", 0, "VMU PlotterPen", 48) | Out-Null
   }
 }
+# Giam sat cloudflared (29/11/2026): chet giua chung thi tu bat lai. Khong co tunnel= trong data\mang.txt thi script tu thoat.
+# Chay ca khi server da chay tu truoc (bam icon lai se dua giam sat tro lai neu no da tat). Loi thi bo qua, khong chan viec khac.
+try {
+  Start-Process powershell -WindowStyle Hidden -ArgumentList "-NoProfile","-ExecutionPolicy","Bypass","-WindowStyle","Hidden","-File",(Join-Path $PSScriptRoot "giam_sat.ps1")
+} catch {}
