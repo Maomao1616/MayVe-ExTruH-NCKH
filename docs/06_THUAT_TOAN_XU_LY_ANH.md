@@ -661,7 +661,7 @@ Các gói khác trong `requirements.txt` (`networkx`, `svgelements`, `pnoise`, `
 
 ## 17. Còn có thể thêm
 
-Việc lớn (Soạn font, IoT, tự hiệu chỉnh bằng ArUco) ở [09](09_HUONG_PHAT_TRIEN.md) và [12](12_VIEC_CAN_LAM.md). Thuật toán vẽ ảnh **đã chốt** (5 kiểu + Bỏ giới hạn + tách mực), chỉ chỉnh hằng số theo kết quả in. Từ khóa tiếng Anh để tự tra:
+Việc lớn (Soạn font, IoT, tự hiệu chỉnh bằng ArUco) ở [09](09_HUONG_PHAT_TRIEN.md) và [P00](../scripts/P00-viec-can-lam.md). Thuật toán vẽ ảnh **đã chốt** (5 kiểu + Bỏ giới hạn + tách mực), chỉ chỉnh hằng số theo kết quả in. Từ khóa tiếng Anh để tự tra:
 
 | Hướng | Thư viện / cách | Được gì | Từ khóa |
 |---|---|---|---|

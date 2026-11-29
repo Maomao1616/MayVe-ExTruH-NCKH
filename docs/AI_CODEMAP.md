@@ -2,7 +2,7 @@
 
 Không sửa tay: chạy `python tools/export_context.py --map` để tạo lại. Cột token là ước tính (ký tự ÷ 3,2) để
 chọn đọc tệp nào; dòng mô tả lấy từ chú thích đầu tệp. Muốn đọc nhanh: xem bản đồ này, rồi chỉ lấy gói cần
-(`python tools/export_context.py --list`). Toàn bộ dự án ~1,126,900 token nếu đọc hết.
+(`python tools/export_context.py --list`). Toàn bộ dự án ~1,150,396 token nếu đọc hết.
 
 ## API backend (đọc từ `backend/app/api/*.py`)
 
@@ -88,17 +88,17 @@ chọn đọc tệp nào; dòng mô tả lấy từ chú thích đầu tệp. Mu
 
 | Tệp | Token | Vai trò |
 |---|---|---|
-| `CLAUDE.md` | ~2,018 |  |
-| `README.md` | ~3,762 |  |
+| `CLAUDE.md` | ~2,087 |  |
+| `README.md` | ~3,778 |  |
 
 ### `.clinerules/`
 
 | Tệp | Token | Vai trò |
 |---|---|---|
-| `00-bat-dau.md` | ~413 |  |
+| `00-bat-dau.md` | ~449 |  |
 | `01-an-toan.md` | ~502 |  |
-| `02-cau-truc.md` | ~879 |  |
-| `03-quy-trinh.md` | ~932 |  |
+| `02-cau-truc.md` | ~911 |  |
+| `03-quy-trinh.md` | ~955 |  |
 | `04-giao-tiep.md` | ~574 |  |
 
 ### `backend/app/`
@@ -120,6 +120,7 @@ chọn đọc tệp nào; dòng mô tả lấy từ chú thích đầu tệp. Mu
 | `board_files.py` | ~498 | API bộ nhớ tệp của mạch (services/board_files.py). Chỉ quản lý (không có trong GUEST_ROUTES). |
 | `config.py` | ~663 | API cấu hình máy (YAML trên mạch, services/machine_config.py) và hồ sơ phần mềm |
 | `customer.py` | ~818 | API ảnh khách gửi (services/customer.py). Chỉ POST /api/customer mở cho khách; mọi thứ khác cần quản lý. |
+| `device.py` | ~1,341 | Đường WebSocket cho thiết bị cầu nối ESP32-S3 (gói 5a, scripts/P01-esp32-s3-cau-noi-27-11.md mục 3.1). |
 | `draw.py` | ~4,290 | API tab Tạo bản vẽ. Mỏng: mọi logic nằm trong services/drawing. Không gọi máy trực tiếp (A4). |
 | `events.py` | ~1,616 | Luồng sự kiện máy chủ → trình duyệt (SSE, `text/event-stream`): trạng thái máy + nhật ký terminal, thay cho hỏ |
 | `machine.py` | ~1,648 | API điều khiển máy: kết nối, trạng thái, lệnh, tác vụ, mở khóa. Mỏng: logic ở MachineService. |
@@ -131,6 +132,7 @@ chọn đọc tệp nào; dòng mô tả lấy từ chú thích đầu tệp. Mu
 | Tệp | Token | Vai trò |
 |---|---|---|
 | `base.py` | ~756 | Giao diện chung cho mọi kiểu kết nối tới bộ điều khiển (máy thật hoặc mô phỏng). |
+| `esp_link.py` | ~5,141 | EspLink: nối mạch MKS qua ESP32-S3 làm cầu nối (gói 5, scripts/P01-esp32-s3-cau-noi-27-11.md mục 3). |
 | `protocol.py` | ~2,742 | Phân tích các dòng phản hồi của FluidNC v4.1.1. |
 | `serial_link.py` | ~1,058 | SerialLink: kết nối FluidNC thật qua USB/serial (CH340). |
 | `sim_link.py` | ~9,191 | SimLink: máy FluidNC giả để phát triển khi chưa có board. |
@@ -214,6 +216,7 @@ chọn đọc tệp nào; dòng mô tả lấy từ chú thích đầu tệp. Mu
 | `test_customer.py` | ~3,048 | Ảnh khách gửi (services/customer.py, api/customer.py): lưu ảnh đã giải mã lại, thông số sạch, giới hạn, tự xóa |
 | `test_do_duong_truyen.py` | ~1,252 | Công cụ đo đường truyền (tools/do_duong_truyen.py): chỉ gửi lệnh đọc, đếm đúng lần hỏng, không treo. Không chạ |
 | `test_docs_tools.py` | ~867 | Tài liệu và công cụ xuất mã không được mục: gói xuất phải trỏ tới tệp có thật, liên kết trong docs phải sống. |
+| `test_esp_link.py` | ~4,375 | Cầu nối ESP32-S3 (links/esp_link.py, api/device.py) thử với ESP GIẢ: một luồng làm đúng việc của esp/esp.ino |
 | `test_events.py` | ~2,142 | Luồng SSE /api/events: trạng thái cho mọi người, nhật ký chỉ cho quản lý, nhịp tim, đóng khi ngắt / hết phiên, |
 | `test_idle.py` | ~489 | app/idle.py: tự tắt server khi đóng hết trang (chỉ khi đặt EXTRUXY_IDLE_EXIT_MIN). |
 | `test_job.py` | ~2,097 | Tác vụ G-code: làm sạch dòng, chạy từng dòng chờ ok, lỗi, hủy, chặn lệnh khác. |
@@ -279,20 +282,25 @@ chọn đọc tệp nào; dòng mô tả lấy từ chú thích đầu tệp. Mu
 
 | Tệp | Token | Vai trò |
 |---|---|---|
-| `01_TONG_QUAN.md` | ~3,309 |  |
-| `02_PHAN_CUNG_MAY.md` | ~4,090 |  |
-| `03_CAU_TRUC_PHAN_MEM.md` | ~6,443 |  |
-| `04_TAB_DIEU_KHIEN.md` | ~5,892 |  |
+| `01_TONG_QUAN.md` | ~3,357 |  |
+| `02_PHAN_CUNG_MAY.md` | ~4,518 |  |
+| `03_CAU_TRUC_PHAN_MEM.md` | ~6,522 |  |
+| `04_TAB_DIEU_KHIEN.md` | ~5,896 |  |
 | `05_TAB_TAO_BAN_VE.md` | ~5,685 |  |
-| `06_THUAT_TOAN_XU_LY_ANH.md` | ~19,723 |  |
-| `07_MANG_KET_NOI_TRIEN_KHAI.md` | ~15,501 |  |
-| `08_QUYET_DINH_THIET_KE.md` | ~8,828 |  |
-| `09_HUONG_PHAT_TRIEN.md` | ~4,059 |  |
+| `06_THUAT_TOAN_XU_LY_ANH.md` | ~19,727 |  |
+| `07_MANG_KET_NOI_TRIEN_KHAI.md` | ~18,050 |  |
+| `08_QUYET_DINH_THIET_KE.md` | ~10,709 |  |
+| `09_HUONG_PHAT_TRIEN.md` | ~4,068 |  |
 | `10_TAB_BETA_PDF.md` | ~10,262 |  |
-| `11_THU_NGHIEM.md` | ~7,575 |  |
-| `12_VIEC_CAN_LAM.md` | ~4,193 |  |
-| `AI_CODEMAP.md` | ~10,437 |  |
-| `AI_START.md` | ~4,288 |  |
+| `11_THU_NGHIEM.md` | ~5,516 |  |
+| `AI_CODEMAP.md` | ~10,815 |  |
+| `AI_START.md` | ~4,524 |  |
+
+### `esp/`
+
+| Tệp | Token | Vai trò |
+|---|---|---|
+| `README.md` | ~7,309 |  |
 
 ### `frontend/`
 
@@ -421,9 +429,9 @@ chọn đọc tệp nào; dòng mô tả lấy từ chú thích đầu tệp. Mu
 
 | Tệp | Token | Vai trò |
 |---|---|---|
-| `P01-esp32-s3-cau-noi.md` | ~6,199 |  |
-| `P02-do-mach-tai-nha.md` | ~2,916 |  |
-| `README.md` | ~450 |  |
+| `P05-ra-soat-test-26-11.md` | ~4,228 |  |
+| `P06-wifi-telnet-26-11.md` | ~9,574 |  |
+| `README.md` | ~1,552 |  |
 
 ### `tools/`
 
@@ -431,7 +439,7 @@ chọn đọc tệp nào; dòng mô tả lấy từ chú thích đầu tệp. Mu
 |---|---|---|
 | `do_duong_truyen.py` | ~2,398 | Đo đường truyền: tới mạch (USB / Wi-Fi telnet / máy giả) hoặc tới máy chủ qua tên miền (Cloudflare). |
 | `do_thoi_gian.py` | ~5,284 | Đo thời gian từng bước + RAM đỉnh của dây chuyền ảnh -> nét -> G-code, để so laptop với MiniPC. |
-| `export_context.py` | ~4,890 | Xuất mã nguồn thành MỘT tệp markdown gọn để đưa cho AI khác, tiết kiệm token. |
+| `export_context.py` | ~4,891 | Xuất mã nguồn thành MỘT tệp markdown gọn để đưa cho AI khác, tiết kiệm token. |
 | `ink_real.py` | ~1,229 | Đo sai tông của một kiểu tô trên ẢNH THẬT, trước / sau vòng sửa sai (backend/app/services/drawing/refine.py). |
 | `ink_sim.py` | ~1,915 | Mô phỏng mực: nét (mm) -> ảnh độ phủ mực với bề rộng nét thật, so với độ đậm mong muốn. Không cần in giấy. |
 | `log_read.py` | ~1,388 | Đọc nhật ký chạy máy data/job_logs/<id>.csv (services/joblog.py): hàng đợi cạn lúc nào, tốc độ thật, từng vùng |

@@ -2,7 +2,7 @@
 
 > Dành cho người đọc và người viết báo cáo (phần "hướng phát triển"). Chưa làm. Mọi thời gian là **ước lượng**, phải đo trên máy chủ thật.
 > Ký hiệu: ✅ chủ dự án đã đồng ý ý này · 💡 gợi ý · ⚠ chưa kiểm chứng.
-> Việc đã xếp lịch và câu hỏi chờ bạn chọn: [12_VIEC_CAN_LAM.md](12_VIEC_CAN_LAM.md). Thư viện / thuật toán ảnh có thể thêm: [06](06_THUAT_TOAN_XU_LY_ANH.md) mục 17.
+> Việc đã xếp lịch và câu hỏi chờ bạn chọn: [P00-viec-can-lam.md](../scripts/P00-viec-can-lam.md). Thư viện / thuật toán ảnh có thể thêm: [06](06_THUAT_TOAN_XU_LY_ANH.md) mục 17.
 
 Nguyên tắc chung: **không sửa firmware FluidNC.** Đóng góp của đề tài nằm ở cách ghép dây chuyền, tối ưu cho phần cứng yếu, phần cứng gắn thêm bên ngoài, và **số đo trước / sau**.
 
@@ -82,7 +82,7 @@ ESP32 dùng hạ áp 5 V riêng (servo giật dòng làm ESP32 khởi động l�
 ---
 
 ## 4. Tính năng phần mềm nhỏ
-Thứ tự làm ở [12](12_VIEC_CAN_LAM.md) mục 4.2. Còn lại:
+Thứ tự làm ở [P00](../scripts/P00-viec-can-lam.md) mục 4.2. Còn lại:
 - 💡 Vệt bút theo dòng G-code cho cả macro / tiếp tục tác vụ (hiện chỉ cho tệp đang chạy).
 - 💡 `.devcontainer/` cho GitHub Codespaces.
 - 💡 2-opt trong Web Worker, chỉ khi đo trên máy chủ thấy sắp xếp nét lâu.

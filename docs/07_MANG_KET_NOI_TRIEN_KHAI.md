@@ -48,7 +48,7 @@ Ví dụ đời thường: **phần mềm trên máy chủ là người điều 
 ```
 
 Ba điều cần nhớ:
-- **Đường (1), (2), (3) đều đi qua phần mềm**, nên chịu PIN và khóa chuyển động (`REAL_MODES = ("serial", "wifi")` trong `services/machine.py`; kiểu (3) sẽ thêm vào đó).
+- **Đường (1), (2), (3) đều đi qua phần mềm**, nên chịu PIN và khóa chuyển động (`REAL_MODES = ("serial", "wifi", "esp")` trong `services/machine.py:75`; `esp` thêm 29/11/2026).
 - **Đường (4) không có khóa nào ngoài mật khẩu Wi-Fi** của mạch (mục 11).
 - **Mạch nhận lệnh từ mọi cổng cùng lúc.** Đang vẽ qua phần mềm mà ai bấm jog hay Home trên WebUI thì mạch vẫn làm, phần mềm không chặn được. Đang vẽ thì không bấm gì trên WebUI.
 
@@ -59,10 +59,21 @@ Ba điều cần nhớ:
 | **USB** | ✅ dùng hằng ngày | Có | ~125 dòng/giây (đo 13/11/2026, [02](02_PHAN_CUNG_MAY.md) F13) | Cáp USB, máy chủ cạnh máy vẽ | Rút cáp giữa bản vẽ: máy chạy nốt bộ đệm rồi dừng |
 | **Wi-Fi telnet** | 🧪 mã xong 26/11 (`links/telnet_link.py`, test với mạch giả) | Có | chưa đo | Mạch và máy chủ cùng mạng | Telnet **không mật khẩu**; mất sóng thì bút có thể đang hạ |
 | **WebUI của FluidNC** | ✅ chủ dự án đã vào `fluidnc.local` và địa chỉ điểm phát, điều khiển được | **Không** | thủ công | Điện thoại cùng mạng với mạch | Vượt mọi khóa; mật khẩu Wi-Fi là khóa duy nhất |
-| **ESP32-S3 cầu nối** | ⏳ kế hoạch 27/11, chưa mua | Có (kiểu kết nối mới) | dự kiến gần USB nhờ kho lệnh trên ESP (mục 4, 13) | ESP32-S3 N16R8, 3 dây UART, nút cứng | Viết mã mới ở hai phía; mất Internet giữa bản vẽ |
+| **ESP32-S3 cầu nối** | 🟡 chạy thật 29/11 (fw 0.2; 15 test ở backend); còn nút cứng, trang cài Wi-Fi | Có (kiểu kết nối `esp`) | 29/11: vẽ hết tệp qua Wi-Fi nhà; đo tốc độ riêng: chưa | ESP32-S3 N16R8, 3 dây UART, nút cứng | Viết mã mới ở hai phía; mất Internet giữa bản vẽ |
 | **MiniPC / máy nhỏ cạnh máy vẽ** | ⏸ tạm bỏ | Có | như USB | Mua máy | Chưa thử Linux (mục 14) |
 
 Điểm phát dự phòng của mạch (`FluidNC`, `192.168.0.1`) luôn giữ làm đường cuối cùng, bất kể chọn phương án nào.
+
+**Ba kiểu kết nối trong mã** (một chỗ khai: `services/machine.py:75`):
+
+| Kiểu | Đường | Qua Cloudflare? | Điều kiện |
+|---|---|---|---|
+| `serial` | USB COM | Không | cáp USB, máy chủ cạnh máy vẽ |
+| `wifi` | TCP cổng 23 (telnet) | Không | máy chủ cùng mạng với mạch |
+| `esp` | ESP32-S3 tự gọi ra `/api/device/ws` (WebSocket) | Có | ESP có Internet + dây UART xuống MKS |
+| `sim` | máy giả | Không | thử giao diện, không chạm máy thật |
+
+`REAL_MODES = ("serial", "wifi", "esp")` — cả ba đều là **máy thật**, đều chịu khóa chuyển động; chỉ `sim` được tự do.
 
 # 3. Quy chuẩn và đường truyền
 
@@ -108,7 +119,7 @@ Lần đầu mở kết nối mất 1,75 s: thiết bị nhỏ phải **giữ k�
 ExtruXY/
 ├─ Python/          Python 3.12 embeddable 64-bit + pip + thư viện (không lên Git, vài trăm MB)
 ├─ backend/ frontend/
-├─ launcher/        start.vbs · start.ps1 · stop.vbs · stop.ps1 · tao_bieu_tuong.vbs · cap_nhat.ps1 · icon.ico
+├─ launcher/        start.vbs · start.ps1 · tunnel.ps1 · giam_sat.ps1 · stop.vbs · stop.ps1 · tao_bieu_tuong.vbs · cap_nhat.ps1 · icon.ico
 ├─ data/            dữ liệu của bạn (tự tạo, không lên Git)
 ├─ Cap nhat.bat     cập nhật mã, giữ nguyên Python/ và data/
 └─ tools/dong_goi.ps1   (máy phát triển) tạo zip bản cập nhật / bản đầy đủ vào export/
@@ -372,7 +383,7 @@ tunnel=plotter
 
 **Chủ dự án chốt 26/11/2026:** laptop của bạn cùng dự án là **máy chạy cố định**; máy ở nhà chỉ để code; bỏ cách mang SSD đi (mục 16). Gửi cả `data\` (kể cả `pin.txt`, chìa khóa `cloudflared\`) cho bạn đó (người cùng dự án, chủ dự án chấp nhận). Trên laptop đó: clone repo, chạy `Cai may moi.bat`, tải `cloudflared.exe` từ GitHub (kiểm mã băm), cập nhật mã bằng `git pull`. **`data\` trên laptop đó là bản chính**; `data\` ở nhà chỉ để thử. **Chỉ máy đó bật đường ống**: máy ở nhà bỏ dòng `tunnel=` trong `data\mang.txt` (hai máy cùng bật thì Cloudflare chia người xem sang cả hai). **27/11:** bạn đó tải `data` (zip) cùng `cloudflared.exe` về máy mình và chạy được (chủ dự án báo); chưa nối được mạch vì chưa biết cài Wi-Fi cho mạch (mục 11).
 
-**Chạy trên máy thứ hai — chưa thử** (việc: [12](12_VIEC_CAN_LAM.md) mục 4.2 việc 7):
+**Chạy trên máy thứ hai — chưa thử** (việc: [P00](../scripts/P00-viec-can-lam.md) mục 4.2 việc 7):
 
 | Việc | Cách làm | Vì sao |
 |---|---|---|
@@ -407,18 +418,18 @@ Mục đích: thêm **một lựa chọn** nối máy chủ với mạch không 
 | Mạng dự phòng | `FluidNC`, IP `192.168.0.1`; mật khẩu mặc định (công khai trong mã nguồn, **phải đổi**: `$AP/Password`) | `WifiConfig.cpp` 681–683; chế độ `STA>AP` dòng 35–42 |
 | Tiết kiệm điện Wi-Fi | `$WiFi/PsMode` mặc định `None` (phản hồi nhanh nhất) | `esp32/WifiImpl.cpp` |
 | Tên, IP, lệnh cài Wi-Fi | `$Hostname` = `fluidnc` (mDNS `fluidnc.local`); IP xem bằng `$System/IP`; cài bằng `$WiFi/Mode`, `$Sta/SSID`, `$Sta/Password`, `$AP/SSID`, `$AP/Password` | `NetSettings.cpp`, `WifiConfig.cpp` 678–698 |
-| Bộ nhớ tệp, nạp WebUI, trang cứu | flash **192 KB** (`min_littlefs.csv`, `FileCommands.cpp` 26, 699–703) chứa `config.yaml` + `index.html.gz` (~110 KB); nạp đè **tại chỗ** (đủ khi chỗ trống + cỡ tệp cũ ≥ cỡ mới; đứt giữa chừng thì xóa phần dở — `WebUIServer.cpp` 1407–1423); thiếu `index.html.gz` thì mạch tự hiện **trang quản lý tệp dựng sẵn**, `http://<IP>/?forcefallback=yes` mở trang đó bất cứ lúc nào (`WebUIServer.cpp` 665–675). Xem, nạp, cứu: [P02](../scripts/P02-do-mach-tai-nha.md) chặng D–E |
-| Bộ nhớ tệp trong phần mềm của mình (28/11) | Cài đặt → **Bộ nhớ mạch (flash)**: Total / Used + thanh %, danh sách tệp, Tải về / Nạp / Chạy / Xóa (gọi máy chủ web của mạch nên **mạch phải có Wi-Fi**). Chi tiết + test: [12](12_VIEC_CAN_LAM.md) mục 4.3 | `services/board_files.py` |
+| Bộ nhớ tệp, nạp WebUI, trang cứu | flash **192 KB** (`min_littlefs.csv`, `FileCommands.cpp` 26, 699–703) chứa `config.yaml` + `index.html.gz` (~110 KB); nạp đè **tại chỗ** (đủ khi chỗ trống + cỡ tệp cũ ≥ cỡ mới; đứt giữa chừng thì xóa phần dở — `WebUIServer.cpp` 1407–1423); thiếu `index.html.gz` thì mạch tự hiện **trang quản lý tệp dựng sẵn**, `http://<IP>/?forcefallback=yes` mở trang đó bất cứ lúc nào (`WebUIServer.cpp` 665–675). Xem, nạp, cứu: [P02](../scripts/P02-do-mach-tai-nha-28-11.md) chặng D–E |
+| Bộ nhớ tệp trong phần mềm của mình (28/11) | Cài đặt → **Bộ nhớ mạch (flash)**: Total / Used + thanh %, danh sách tệp, Tải về / Nạp / Chạy / Xóa (gọi máy chủ web của mạch nên **mạch phải có Wi-Fi**). Chi tiết + test: [P00](../scripts/P00-viec-can-lam.md) mục 4.3 | `services/board_files.py` |
 
 ## 11.3 Đã làm trong phần mềm (26/11/2026, commit `3962d63`; rà lại 27/11)
 - `links/telnet_link.py` (mới): `TelnetLink(BaseLink)`, `kind="wifi"`; mở kết nối chờ 5 s, mất sóng 3 s, luồng đọc thức dậy mỗi 0,5 s, ghi có thời hạn riêng.
-- `services/machine.py`: `connect(..., host, tcp_port)`, `mode="wifi"`; **`REAL_MODES = ("serial", "wifi")`** nên khóa chuyển động áp cho cả Wi-Fi (sửa an toàn).
+- `services/machine.py`: `connect(..., host, tcp_port)`, `mode="wifi"`; **`REAL_MODES = ("serial", "wifi", "esp")`** nên khóa chuyển động áp cho cả Wi-Fi và ESP (sửa an toàn; `esp` thêm 29/11/2026, `machine.py:75`).
 - `api/machine.py`: `ConnectRequest` thêm `mode="wifi"`, `host` (chỉ chữ, số, `.`, `-`), `tcp_port` 1–65535. Cài đặt → Kết nối có "Máy thật (Wi-Fi, telnet)", ô địa chỉ (mặc định `fluidnc.local`), cảnh báo không mật khẩu.
 - `tests/test_telnet_link.py`: mạch giả qua TCP — nối; Wi-Fi vẫn khóa chuyển động; chạy trọn tác vụ; mất sóng giữa chừng thì dừng và chạy tiếp được; im lặng thì báo mất; cổng đóng thì báo lỗi gọn; thiếu host thì từ chối.
 
 ## 11.4 Rà lại 27/11/2026
-- **Đã sửa** (bạn cùng dự án rà mã, Claude đối chiếu): `TelnetFilter` lọc đủ chuỗi điều khiển telnet và giữ trạng thái qua các lần đọc; ghi lỗi / quá hạn thì báo mất kết nối **ngay** (một lần); ô baud chỉ kiểm khi dùng USB; test lên **23 bài** (đã kiểm đột biến). Số test cả bộ: [12](12_VIEC_CAN_LAM.md) mục 1.
-- **Chưa kiểm chứng:** nối mạch thật; đo tốc độ; đối chiếu lại mã FluidNC trên máy bạn (máy đó không có `D:\FluidNC-4.1.1`). Các bước kiểm: chặng B của [phiếu P02](../scripts/P02-do-mach-tai-nha.md).
+- **Đã sửa** (bạn cùng dự án rà mã, Claude đối chiếu): `TelnetFilter` lọc đủ chuỗi điều khiển telnet và giữ trạng thái qua các lần đọc; ghi lỗi / quá hạn thì báo mất kết nối **ngay** (một lần); ô baud chỉ kiểm khi dùng USB; test lên **23 bài** (đã kiểm đột biến). Số test cả bộ: [P00](../scripts/P00-viec-can-lam.md) mục 1.
+- **Chưa kiểm chứng:** nối mạch thật; đo tốc độ; đối chiếu lại mã FluidNC trên máy bạn (máy đó không có `D:\FluidNC-4.1.1`). Các bước kiểm: chặng B của [phiếu P02](../scripts/P02-do-mach-tai-nha-28-11.md).
 
 
 ## 11.5 Rủi ro đã biết
@@ -433,7 +444,7 @@ Mục đích: thêm **một lựa chọn** nối máy chủ với mạch không 
 | **Mạch nhận lệnh từ mọi cổng cùng lúc** (telnet, WebUI, USB) | Đang vẽ thì không bấm gì trên WebUI; mật khẩu Wi-Fi là khóa chung |
 | Telnet khóa bằng sửa firmware (`ENABLE_AUTHENTICATION`) | **Không làm:** chỉ khóa việc đọc / ghi cài đặt `$`, không khóa G-code; lại phải biên dịch và nạp lại firmware. Khóa thật là mật khẩu điểm phát |
 
-## 11.6 Việc còn phải làm (cùng tên chặng với [phiếu P02](../scripts/P02-do-mach-tai-nha.md))
+## 11.6 Việc còn phải làm (cùng tên chặng với [phiếu P02](../scripts/P02-do-mach-tai-nha-28-11.md))
 | Chặng · bước | Việc | Ai |
 |---|---|---|
 | **A · USB** (bước 1) | đọc `$I`, `$WiFi/Mode`, `$Telnet/Enable`, `$Telnet/Port`, `$WiFi/PsMode`, `$System/IP`, `$LocalFS/Size` — không gửi mật khẩu cho ai. Đổi `$AP/Password` hoặc đặt `$WiFi/Mode=STA` | chủ dự án (ghi xuống mạch = người bấm) |
@@ -441,7 +452,7 @@ Mục đích: thêm **một lựa chọn** nối máy chủ với mạch không 
 | **C · Cloudflare** (bước 4) | `--url <tên miền>` qua 4G | chủ dự án |
 | Quyết theo số đo | gần bằng USB thì dùng; chậm thì gửi dồn; hay rớt thì giữ USB làm chính | cùng quyết |
 
-Công cụ đo (✅ 28/11): `tools/do_duong_truyen.py` — 500 lần `$G` và `?` (chỉ đọc), in giữa / 95 % / lâu nhất, lần/giây, số lần hỏng; `--port COMx` / `--host <IP>` / `--sim` / `--url <tên miền>` ([11](11_THU_NGHIEM.md) bài C7–C8).
+Công cụ đo (✅ 28/11): `tools/do_duong_truyen.py` — 500 lần `$G` và `?` (chỉ đọc), in giữa / 95 % / lâu nhất, lần/giây, số lần hỏng; `--port COMx` / `--host <IP>` / `--sim` / `--url <tên miền>` ([P00-thu-nghiem](../scripts/P00-thu-nghiem.md) bài C7–C8).
 
 
 # 12. WebUI của FluidNC và việc đổi giao diện
@@ -459,13 +470,13 @@ Nguồn gốc (suy luận, chưa có nguồn nói thẳng ở phần lịch sử
 
 ## 12.2 Tệp WebUI của chủ dự án
 `D:\index.html.gz` (**111 625 byte**, bản trên mạch — giữ lại để trả về) là ESP3D-WEBUI `@a690c889`. Mã nguồn đã chép vào **`webui/`**; cỡ tệp, cách đóng gói, luật sửa (`giữ mọi id`), danh sách đã sửa: **[webui/README.md](../webui/README.md)**.
-Mạch **chỉ phát tệp tên đúng `index.html.gz`** (`WebUIServer.cpp` dòng 667); tệp tên khác bị **tải về** thay vì hiện (dòng 708–709). Nạp: [P02](../scripts/P02-do-mach-tai-nha.md) chặng E.
+Mạch **chỉ phát tệp tên đúng `index.html.gz`** (`WebUIServer.cpp` dòng 667); tệp tên khác bị **tải về** thay vì hiện (dòng 708–709). Nạp: [P02](../scripts/P02-do-mach-tai-nha-28-11.md) chặng E.
 
 ## 12.3 Vì sao không đưa tab Điều khiển của mình vào mạch
 Tab Điều khiển chỉ là vỏ; **khóa chuyển động, PIN, gửi từng dòng, dừng an toàn, chạy tiếp, nhật ký đều nằm ở backend Python**, mạch không có Python. Trang trên điện thoại mà tự gửi từng dòng thì điện thoại tắt màn là bản vẽ dừng. Thêm một cửa điều khiển nữa không qua PIN cũng là giảm an toàn. Kết luận: giữ WebUI gốc làm đường cứu hộ; mọi điều khiển bản vẽ đi qua phần mềm.
 
 ## 12.4 Đổi giao diện WebUI, giữ nguyên chức năng (chốt 27/11: **cách B**; bản đầu đã làm 28/11, chưa nạp)
-**Đã làm 28/11:** giao diện sáng theo `tokens.css`, Dashboard hai cột như tab Điều khiển, ẩn Override / spindle / flood / mist / trục A, đảo vị trí nút Y (↑ = Y−), thêm 3 nút Bút Z5 / Z3 / Z0. Danh sách tệp đã sửa: [webui/README.md](../webui/README.md). Tệp nạp: `webui\index.html.gz` (không lên Git). Nạp và kiểm theo [P02](../scripts/P02-do-mach-tai-nha.md) **chặng D–E, bước 5–7**.
+**Đã làm 28/11:** giao diện sáng theo `tokens.css`, Dashboard hai cột như tab Điều khiển, ẩn Override / spindle / flood / mist / trục A, đảo vị trí nút Y (↑ = Y−), thêm 3 nút Bút Z5 / Z3 / Z0. Danh sách tệp đã sửa: [webui/README.md](../webui/README.md). Tệp nạp: `webui\index.html.gz` (không lên Git). Nạp và kiểm theo [P02](../scripts/P02-do-mach-tai-nha-28-11.md) **chặng D–E, bước 5–7**.
 
 | | Cách A: chèn CSS của mình vào tệp có sẵn | Cách B: build lại từ mã nguồn GitHub (**đã chọn**) |
 |---|---|---|
@@ -476,9 +487,9 @@ Tab Điều khiển chỉ là vỏ; **khóa chuyển động, PIN, gửi từng 
 
 **Chủ dự án chốt 27/11:** khung phải **dễ nhìn như web của mình**; máy chỉ dùng bút nên **ẩn spindle / laser**; macro hiện không có nút để bấm; **giữ nguyên mọi chức năng JS**, chỉ đổi giao diện. Tệp thành phẩm để **ở gốc repo, cùng cấp README** (tên tệp: chưa chốt), ghi chú ở `webui/README.md`. Chủ dự án tự tải tệp mới lên bộ nhớ tệp của mạch; **Claude không ghi xuống mạch**. **Chưa kiểm chứng:** chức năng thật chỉ thử được sau khi nạp; dung lượng còn trống trên mạch.
 
-Phương án khác (ý 26/11, chưa quyết): một **trang cứu hộ riêng** ≤ 30 KB nén chỉ có trạng thái và tọa độ, Mở khóa, Home, jog, bút lên xuống, Tạm dừng / Chạy tiếp / Dừng; không xử lý ảnh, không gửi từng dòng.
+Phương án khác (ý 26/11, ~~chưa quyết~~ → **không làm trang riêng**: chủ dự án xác nhận 29/11 "trang cứu hộ" chính là WebUI mới ở trên (cách B, chỉ sửa giao diện WebUI gốc), **đã nạp xuống mạch**; mã ở `webui/`, commit `d5be5b8`, `fe6719b`, `fbfdd81`): một **trang cứu hộ riêng** ≤ 30 KB nén chỉ có trạng thái và tọa độ, Mở khóa, Home, jog, bút lên xuống, Tạm dừng / Chạy tiếp / Dừng; không xử lý ảnh, không gửi từng dòng. Chi tiết quyết định: [phiếu P06](../scripts/P06-wifi-telnet-26-11.md) mục 0 và 5d.
 
-# 13. ESP32-S3 làm cầu nối và nút dừng cứng ⏳
+# 13. ESP32-S3 làm cầu nối và nút dừng cứng 🟡 (chạy thật 29/11; còn nút cứng, trang cài Wi-Fi)
 
 Ý của chủ dự án (27/11): máy chủ (PC ở nhà hoặc server cloud) chạy phần mềm; quanh máy vẽ chỉ cần **một ESP32-S3** nối vào Internet và nối dây tín hiệu vào mạch MKS (sơ đồ 4 đường ở mục 1, đường số 3). Không cần cấu hình chung Wi-Fi nội bộ giữa máy chủ và mạch; vẫn giữ điểm phát dự phòng. **Đây là thêm một phương pháp**, USB và telnet giữ nguyên.
 
@@ -489,16 +500,16 @@ Phương án khác (ý 26/11, chưa quyết): một **trang cứu hộ riêng** 
 | ESP vẫn cần mạng có Internet | cài Wi-Fi cho ESP **một lần** (trang cài riêng trên ESP). Wi-Fi công cộng / bắt đăng nhập qua trang web thì ESP không qua được: mang điện thoại phát 4G, để sẵn hai mạng |
 | Chia việc | **máy chủ quyết định** (chạy, dừng, chạy tiếp, biết dòng nào), **ESP thực hiện** (giữ sẵn nhiều dòng, tự gửi từng dòng xuống mạch tại chỗ, chờ `ok` tại chỗ). Số đo mục 4 cho thấy **không thể gửi một dòng rồi chờ `ok` qua Internet**. 10 000 dòng ≈ 200 KB; ESP32-S3 N16R8 có 512 KB RAM + 8 MB PSRAM (thông số hãng), dư sức; lưu lượng thật ~2,5 KB/giây |
 | Dừng an toàn, chạy tiếp | chia việc giữa máy chủ và ESP là phần việc lớn nhất ([08](08_QUYET_DINH_THIET_KE.md), `services/machine.py`); sửa `JobRunner` phải hỏi chủ dự án trước |
-| **Chốt hướng (27/11)** | kho ≥ 5000 dòng trong PSRAM, gói ~1000 dòng, nạp trước ~2000 dòng (hoặc cả bài nếu ngắn hơn) rồi mới chạy; ESP gửi xuống MKS bằng đếm ký tự tại chỗ; ký tự tức thời chuyển ngay, Ctrl-X xóa kho. Chi tiết, giao thức nháp, gói việc: [phiếu P01](../scripts/P01-esp32-s3-cau-noi.md) |
+| **Chốt hướng (27/11)** | kho ≥ 5000 dòng trong PSRAM, gói ~~~1000 dòng~~ → **đề xuất ~1000 dòng, thực tế 200 dòng** (`CHUNK_LINES`, `backend/app/links/esp_link.py:37`; 29/11), nạp trước ~2000 dòng (hoặc cả bài nếu ngắn hơn) rồi mới chạy; ESP gửi xuống MKS bằng đếm ký tự tại chỗ; ký tự tức thời chuyển ngay, Ctrl-X xóa kho. Chi tiết, giao thức nháp, gói việc: [phiếu P01](../scripts/P01-esp32-s3-cau-noi-27-11.md) |
 
 **Mô hình trễ** (`tools/mo_phong_gui_lenh.py`, 27/11; **mô hình, chưa đo**): 3000 dòng nét 0,5 mm (lý tưởng 11,2 s) — gửi từng dòng chờ `ok` qua mạng 570 s; đếm ký tự qua mạng 48 s (khựng ~2 300 lần); **kho ESP 5000 dòng / gói 1000 / nạp trước 2000: ~11,9 s, 0 khựng** kể cả 4G giật (0,3 s, vọt 3 s, 8 %). Gói nhỏ 200 dòng vẫn khựng khi mạng giật.
 
-**Mã (28/11, chưa thử chip):** máy chủ `backend/app/links/esp_link.py` + `api/device.py` (ESP gọi `wss://plotter.tenmien.com/api/device/ws`, xác thực bằng chìa khóa `data/esp_key.txt`; WebSocket không qua middleware Host / phiên quản lý nên route tự kiểm chìa khóa); ESP `esp/esp.ino`, cách biên dịch / nạp / thử: `esp/README.md`. Giải thích bằng lời thường (ai gọi ai, HTTP / SSE / WebSocket, chứng chỉ, Arduino / PlatformIO): [scripts/P03](../scripts/P03-hieu-duong-truyen.md). Cloudflare Tunnel chuyển WebSocket mặc định, chưa thử qua đường ống thật.
+**Mã (28/11, chưa thử chip):** máy chủ `backend/app/links/esp_link.py` + `api/device.py` (ESP gọi `wss://plotter.tenmien.com/api/device/ws`, xác thực bằng chìa khóa `data/esp_key.txt`; WebSocket không qua middleware Host / phiên quản lý nên route tự kiểm chìa khóa); ESP `esp/esp.ino`, cách biên dịch / nạp / thử: `esp/README.md`. Giải thích bằng lời thường (ai gọi ai, HTTP / SSE / WebSocket, chứng chỉ, Arduino / PlatformIO): [scripts/P03](../scripts/P03-hieu-duong-truyen-28-11.md). Cloudflare Tunnel chuyển WebSocket mặc định, chưa thử qua đường ống thật.
 
 ## 13.2 Phía mạch MKS (không sửa firmware)
 FluidNC 4.1.1 nhận thêm một cổng UART qua `config.yaml` (`uart:` và `uart_channel:`, `MachineConfig.cpp` dòng 60–61); cổng phụ vào cùng danh sách kênh với USB (`UartChannel.cpp` dòng 36) nên nhận G-code và trả trạng thái giống USB. Mới đọc mã, **chưa thử trên mạch**. Không dùng chung cổng UART của USB (CH340). Baud mặc định 115200, 8N1 (`Uart.cpp`); bộ đệm nhận của cổng phụ **chưa kiểm** (kênh mặc định 256 byte).
 
-**Chân (đọc sơ đồ 27/11; đo bằng đồng hồ 28/11: IO23 không trở kéo, RESET 5,5 kΩ, GND thông, 3V3 = 3,3 V — chưa xác nhận TX của mạch; bảng đầy đủ + cách đấu dây + nguồn: [phiếu P01](../scripts/P01-esp32-s3-cau-noi.md) mục 2):**
+**Chân (đọc sơ đồ 27/11; đo bằng đồng hồ 28/11: IO23 không trở kéo, RESET 5,5 kΩ, GND thông, 3V3 = 3,3 V — chưa xác nhận TX của mạch; bảng đầy đủ + cách đấu dây + nguồn: [phiếu P01](../scripts/P01-esp32-s3-cau-noi-27-11.md) mục 2):**
 | Việc | Kết quả |
 |---|---|
 | UART phụ | **EXP2 chân 6 = IO23 (TX của MKS), chân 1 = IO19 (RX của MKS), chân 9 = GND**, nối thẳng ESP32, không qua IC đệm. EXP2 chân 8 là RESET: không đụng. EXP1 chân 3–7 đi qua IC đệm một chiều nên không dùng làm RX |
@@ -515,13 +526,64 @@ Khai trong `config.yaml` mục `control:` (`Control.cpp`):
 | `reset_pin` | Reset mềm, như Ctrl-X |
 | `estop_pin` (và `fault_pin`, cùng việc) | Dừng gấp, **không giảm tốc (có thể mất vị trí)**, báo động nghiêm trọng chỉ reset mềm mới gỡ. Chú thích trong mã: nút này chỉ dừng ở mức tín hiệu điều khiển, dừng khẩn thật còn phải cắt nguồn. Có thêm hay không: chủ dự án quyết |
 
-Lớp an toàn: (1) nút cứng thẳng MKS, mất Internet hay ESP treo vẫn chạy; (2) ESP **tự gửi `!`** khi mất kết nối với máy chủ quá N giây lúc đang vẽ (N chưa chốt; phải viết trong mã ESP); (3) điểm phát dự phòng của mạch.
+Lớp an toàn: (1) nút cứng thẳng MKS, mất Internet hay ESP treo vẫn chạy; (2) ESP **tự gửi `!`** khi mất kết nối với máy chủ quá **6 s** lúc đang vẽ (`SERVER_LOST_MS`, `esp.ino:44`; chốt 29/11); (3) điểm phát dự phòng của mạch.
 
 ## 13.4 An toàn và các việc còn mở
 - Lệnh chuyển động từ Internet vào máy thật: ESP32 và máy chủ có **chìa khóa bí mật riêng** (trong `data\`, không lên Git); PIN và khóa chuyển động vẫn ở backend; Cloudflare Access cân nhắc.
 - Máy chủ chuyển lên cloud: đo RAM đỉnh bằng `tools/do_thoi_gian.py` trước khi chọn gói; backend **chưa từng chạy trên Linux**. Camera khi máy chủ ở xa: **chưa chốt** (ESP32-CAM chỉ để xem, hoặc webcam + máy nhỏ cạnh máy vẽ).
-- Thứ tự: (1) tài liệu ✅; (2) đọc sơ đồ MKS ✅ (chưa đo); (3) mô hình trễ ✅; (4) đo chân bằng đồng hồ, mua ESP32-S3 N16R8; (5) mạch giả ESP + kiểu kết nối `esp` ở backend (hỏi trước); (6) mã ESP — chưa có dòng mã nào. Gói việc: [phiếu P01](../scripts/P01-esp32-s3-cau-noi.md) mục 4.
+- Thứ tự: (1) tài liệu ✅; (2) đọc sơ đồ MKS ✅, đo chân 28/11 ✅; (3) mô hình trễ ✅; (4) mua ESP32-S3 N16R8 ✅ 29/11; (5) mạch giả ESP + kiểu kết nối `esp` ở backend ✅; (6) mã ESP ✅ 29/11 chạy trên chip thật (fw 0.2). Gói việc: [phiếu P01](../scripts/P01-esp32-s3-cau-noi-27-11.md) mục 4.
 
+
+## 13.5 Tham số thời gian và ba lớp "còn sống không?"
+
+Bảng dưới chép nguyên từ `esp/README.md` mục "Các tham số thời gian" (chốt 29/11; nguồn là mã, đổi ở đó rồi sửa cả hai chỗ):
+
+| Tham số | Giá trị | Ở đâu | Là gì / hết thì sao |
+|---|---|---|---|
+| `POLL_MS` | 100 ms | `esp.ino:41` | ESP hỏi MKS `?` (chỉ khi được dùng) |
+| `POLL_ACTIVE_MS` | 3 s | `esp.ino:42` | ESP coi là "đang được dùng" nếu máy chủ gửi tin trong chừng này giây |
+| `ACK_MS` | 50 ms | `esp.ino:43` | ESP báo số dòng đã chạy lên máy chủ tối đa 20 lần/s |
+| `PREFILL_WAIT_MS` | 300 ms | `esp.ino:40` | chờ gói mới không tới thì coi đã nhận hết bài và bắt đầu vẽ (cùng nạp trước 2000 dòng) |
+| `SERVER_LOST_MS` | 6 s | `esp.ino:44` | đang vẽ mà không nghe máy chủ: ESP gửi `!` tạm dừng, đèn tím |
+| `HB_PING_MS` / `HB_PONG_MS` | 10 s / 8 s | `esp.ino:45-46` | heartbeat WebSocket; 2 lần trượt thì ESP đóng WebSocket (tối đa ~16 s) |
+| `setReconnectInterval` | 2 s | `esp.ino:458` | WebSocket đứt thì thử nối lại mỗi 2 s |
+| Quét Wi-Fi | 3 s / lần, chặn tới 8 s | `esp.ino:491` (`wifiMulti.run(8000)`) | mất Wi-Fi thì quét lại, chọn mạng mạnh nhất (chỉ lõi mạng chờ) |
+| `PING_S` | 0,5 s | `esp_link.py:42` | máy chủ gửi `ping` JSON cho ESP (chỉ sau khi bấm Kết nối) |
+| `LINK_SILENT_S` | 8 s | `esp_link.py:45` | máy chủ không nhận tin nào từ ESP: báo mất kết nối |
+| `RECONNECT_GRACE_S` | 25 s | `esp_link.py:43` | máy rảnh mà ESP rớt: chờ nối lại chừng này rồi mới báo mất (đang vẽ: báo ngay) |
+| `FLUSH_S` | 20 ms | `esp_link.py:41` | máy chủ gom dòng tối đa chừng này rồi gửi một gói (tối đa `CHUNK_LINES` = 200 dòng) |
+| `HELLO_TIMEOUT_S` | 5 s | `device.py:30` | ESP mới mở WebSocket phải gửi chìa khóa trong 5 s, quá thì bị cắt |
+| `POLL.statusMs` | 100 ms | `frontend/js/core/config.js:35` | trình duyệt hỏi trạng thái |
+| `POLL.staleMs` | 2 s | `frontend/js/core/config.js:37` | trạng thái cũ hơn 2 s: web khóa điều khiển (chốt an toàn, không nới) |
+
+**Thứ tự khi mạng chết hẳn lúc đang vẽ** (từ lần tin cuối): 2 s web khóa → 6 s ESP tự `!` → 8 s máy chủ báo mất và hủy tác vụ (nếu chưa thấy WebSocket đóng) → ~8–16 s ESP đóng WebSocket và thử nối lại mỗi 2 s. Máy rảnh thì máy chủ chờ thêm tới 25 s. Thứ tự cố ý: báo người dùng trước, dừng máy, rồi mới bỏ cuộc. Số 6 s và 8 s chọn theo log 4G 29/11 (khoảng lặng thường 0,5–2,7 s, có lúc 4–10 s); chưa có số đo dài ngày.
+
+**Ba lớp "còn sống không?"** (ai hỏi ai, nhịp, hết thì sao):
+1. **Heartbeat WebSocket** — ESP gửi ping mỗi 10 s, chờ pong 8 s; trượt 2 lần thì ESP đóng WebSocket và thử nối lại mỗi 2 s (`esp.ino:45-46`, `:458`). Lớp này bắt "đường ống đứt" (Cloudflare, Wi-Fi) mà không cần máy chủ trả lời.
+2. **`ping` JSON của máy chủ** — máy chủ gửi `ping` mỗi 0,5 s (`esp_link.py:41`); ESP trả `pong`. ESP đếm: quá 6 s không nghe máy chủ **khi đang vẽ** thì tự `!` (`SERVER_LOST_MS`).
+3. **Dòng `rx`** — ESP đọc dòng trả lời của MKS rồi gửi lên máy chủ; máy chủ quá 8 s không nhận dòng nào thì báo mất kết nối (`LINK_SILENT_S`). Lớp này bắt "MKS im" (dây UART đứt, MKS treo).
+
+**Phía ESP** (29/11, fw 0.2): hai lõi — lõi 0 lo mạng (Wi-Fi + WebSocket + TLS), lõi 1 lo MKS (UART + kho lệnh); khóa `lk` bảo vệ kho (`esp.ino:72`); hàng `upq` 64 tin (`UPQ_LEN`, `esp.ino:47`); kho 5000 dòng trong PSRAM (`STORE_LINES`, `esp.ino:37`). Wi-Fi: `WiFiMulti`: tối đa **3 mạng khai trong `bi_mat.h`** (`esp.ino:434-440`) **+ 3 ô lưu qua trang cài Wi-Fi** (`esp.ino:443`, `loadSavedNetworks`) = 6, chọn mạng mạnh nhất, đang nối thì không nhảy. TLS: xác minh chứng chỉ máy chủ bằng CA gốc (`chung_chi.h`, sinh từ kho Windows), nối lại TLS có thể mất tới ~25 s (`RECONNECT_GRACE_S`). Chân cấm của ESP32-S3: 0, 3, 45, 46 (khởi động), 19, 20 (USB), 26–37 (flash và PSRAM), 43, 44 (cổng log), 48 (đèn RGB) — **chưa kiểm chứng trên bo**.
+
+**Nhật ký sự kiện và cổng cài Wi-Fi** (fw 0.3, 29/11, chưa thử trên chip; quyết định P62): ESP nhớ 20 sự kiện cuối trong RAM và gửi lên máy chủ tin `log`; máy chủ ghi mỗi sự kiện vào `data\server-loi.txt` dạng `HH:MM:SS ESP event: ...` với giờ máy chủ. Xem sau khi chạy ở nơi khác: mở `server-loi.txt`, tìm `ESP event`. Gồm `boot ... reset=` (`brownout` = nguồn yếu), `wifi up/down`, `ws connected/disconnected reason= silent= rssi=`, `server lost -> feed hold`, `portal on/off`. Cổng cài Wi-Fi: khai `PORTAL_PASS` (>= 8 ký tự) trong `bi_mat.h`; mất mọi Wi-Fi 60 s thì ESP phát Wi-Fi tên `DEVICE_ID`, đèn xanh dương; điện thoại vào, mở `http://192.168.4.1`, nhập tên + mật khẩu (2,4 GHz); ESP lưu và khởi động lại. Tối đa 3 mạng lưu trong NVS cộng các mạng khai sẵn trong `bi_mat.h`.
+
+**Đọc log** (`pio device monitor -d esp -p COM6`): dòng `alive ... ws=... rssi=... drop=... gap=...`; `[ws] connected` / `[ws] disconnected`; `[esp] server lost -> ...`. Chi tiết từng trường: `esp/README.md` mục "Đọc log".
+
+## 13.6 Số đo 29/11 (chạy thật, fw 0.2) và cách xử lý sự cố
+
+| Việc | Số đo / kết quả | Ghi chú |
+|---|---|---|
+| Vẽ hết một tệp qua ESP | 1348 dòng, 100 %, ~1 ph 50 s; hàng đợi máy đầy 15 khối suốt bài | Wi-Fi nhà; ESP là đường lệnh, mạch vẫn chạy bình thường |
+| 4G điện thoại | rớt ~1 lần/phút (TCP `Connection lost`), khoảng lặng `gap` 4–10 s | lý do nới `SERVER_LOST_MS` 2 → 6 s |
+| Wi-Fi nhà | rssi −25; `gap` thường ~0,5 s, thỉnh thoảng 1,5–4 s; có lần rớt tự nhiên (log máy chủ 16:06:30, nối lại sau 9 s) | nguyên nhân rớt chưa rõ, đang ghi log hai đầu |
+| Trạng thái web khi ESP nối | trễ ~0,5–1 s (ước, **chưa đo từng đoạn**) | do `ping` 0,5 s + `POLL_ACTIVE_MS` 3 s |
+| Tắt backend giữa bài | ESP tự `!` (tạm dừng), đèn tím ✅ | bài thử C10 ở `docs/11` |
+| Ngắt Wi-Fi giữa bài | `HTTP 502` khi vào lại (tới Cloudflare, không tới PC) | bài thử C11; **chưa thử** rút Wi-Fi của ESP |
+| Tiếp tục sau khi tự dừng | nút chạy được, **chưa có máy vẽ** để kiểm vẽ tiếp đúng chỗ | nghi vấn ESP chạy nốt kho cũ khi web đã hủy → đã thêm `abort` khi nối lại lúc rảnh; bài C12 |
+
+**Cổng COM trên laptop:** COM6 = ESP32-S3 (nạp / xem log), COM5 = MKS (USB). **Chưa kiểm** cổng USB-C nào của bo ESP là "USB" (dùng cổng nào cũng được, miễn thấy COM6).
+
+**Treo PC ở nhà (máy chính tắt / ngủ giữa bài):** Windows đặt Sleep = Never, tắt màn hình (không sleep); Power Plan Balanced + CPU tối thiểu 5 %; bỏ tích "cho phép tắt card mạng để tiết kiệm điện"; Startup phải là **lối tắt** tới `start.vbs` (bản chép rời vô dụng vì tìm `start.ps1` cùng thư mục). Wi-Fi trường có trang đăng nhập / WPA2-Enterprise thì ESP **không vào được** (chỉ Wi-Fi nhà / điểm phát điện thoại). Số W lúc rảnh **chưa đo**. Từ 29/11 `launcher\giam_sat.ps1` (chạy ẩn) kiểm `cloudflared` mỗi 30 s và bật lại khi chết, ghi `data\tunnel-giam-sat.txt` (✅ vòng bật lại thử thật 29/11; backend sập vẫn không tự dậy). Wi-Fi của ESP: 3 mạng khai trong `bi_mat.h` + 3 ô lưu qua trang cài Wi-Fi (`http://192.168.4.1` khi mất Wi-Fi 60 s), tối đa 6 mạng được thử.
 
 ---
 
@@ -533,7 +595,7 @@ Nếu sau này mua máy nhỏ: ARM 64-bit, RAM theo số đo `do_thoi_gian.py`, 
 
 # 15. Còn phải thử (mạng, kết nối)
 
-Việc chưa làm chỉ có **hai danh sách**: cần thử → [11](11_THU_NGHIEM.md) mục C–D; cần code / cần chọn → [12](12_VIEC_CAN_LAM.md) mục 4.2–4.3. Riêng các bước kiểm trên mạch (`$I`, `$LocalFS/Size`, telnet, Cloudflare, nạp WebUI): **[phiếu P02](../scripts/P02-do-mach-tai-nha.md)**, năm chặng A → E.
+Việc chưa làm chỉ có **hai danh sách**: cần thử → [P00-thu-nghiem](../scripts/P00-thu-nghiem.md) mục C–D; cần code / cần chọn → [P00](../scripts/P00-viec-can-lam.md) mục 4.2–4.3. Riêng các bước kiểm trên mạch (`$I`, `$LocalFS/Size`, telnet, Cloudflare, nạp WebUI): **[phiếu P02](../scripts/P02-do-mach-tai-nha-28-11.md)**, năm chặng A → E.
 Ở đây chỉ giữ điều **chưa chốt** của riêng phần mạng:
 
 | Việc | Vì sao còn mở |
@@ -552,7 +614,7 @@ Việc chưa làm chỉ có **hai danh sách**: cần thử → [11](11_THU_NGHI
 | 25/11 | Thử trên máy chính: tạm đổi tên `~\.cloudflared`, bật bằng icon với `launcher\cloudflared.exe` + chìa khóa trong `data\cloudflared\` → mở được từ 4G |
 | 25/11 | `cloudflared.exe` sập ngay khi khởi động trên máy mượn (`panic` / `0xc0000005`, chưa rõ nguyên nhân: USB thiếu dòng, máy cũ, diệt virus) → launcher **chép exe sang thư mục tạm** rồi chạy ở đó + báo hộp thoại |
 | 26/11 | `telnet_link.py` commit `3962d63` (mã xong, **10** bài test lúc đó → **23** bài sau khi sửa 27/11); MacroPanel / nút đổi tốc độ bỏ (P51) |
-| 27/11 | Bạn cùng dự án rà mã trên commit `062ff85`: 3 điểm thấp (lọc chuỗi telnet, ghi quá hạn, ô baud) đã sửa cùng ngày; số test lúc đó xem Git, số hiện hành ở [12](12_VIEC_CAN_LAM.md) mục 1 |
+| 27/11 | Bạn cùng dự án rà mã trên commit `062ff85`: 3 điểm thấp (lọc chuỗi telnet, ghi quá hạn, ô baud) đã sửa cùng ngày; số test lúc đó xem Git, số hiện hành ở [P00](../scripts/P00-viec-can-lam.md) mục 1 |
 | 27/11 | Gộp tài liệu "Triển khai" + "Mạng và tên miền" + phiếu Wi-Fi thành tệp 07 này (15 mục); đánh lại số tài liệu 01–12 |
 | 27/11 | MiniPC / Pi: **tạm bỏ**, nội dung cũ (Docker, systemd, `udev`) rời tệp này — `git show 062ff85:docs/08_TRIEN_KHAI.md` mục E, F (mục 14) |
 | 22–24/11 | Cloudflare Tunnel: tên miền Active, mở từ 4G, nút QR (mục 9.3–9.4) |

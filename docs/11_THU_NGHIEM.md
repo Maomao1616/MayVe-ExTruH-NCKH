@@ -1,8 +1,8 @@
 # 11 — Thử nghiệm và hiệu chỉnh trên giấy
 
 > Dành cho người vận hành máy (không cần lập trình). Mục tiêu: chốt con số mặc định **bằng bản in thật** — màn hình không cho biết mực loang, giấy thấm, bút khô.
-> **Cách dùng:** làm danh sách dưới (từ trên xuống) → chép **mẫu ở mục 8**, điền số, gửi kèm ảnh. Không phải sửa mã; AI đọc ảnh và số rồi chỉnh.
-> ✅ đã chốt · ⏳ chưa làm. Kết quả thử máy: [02](02_PHAN_CUNG_MAY.md) mục 6. Việc khác: [12](12_VIEC_CAN_LAM.md). Rà 27/11/2026.
+> **Cách dùng:** chọn bài ở phiếu [P00-thu-nghiem](../scripts/P00-thu-nghiem.md) → chép **mẫu ở mục 8**, điền số, gửi kèm ảnh. Không phải sửa mã; AI đọc ảnh và số rồi chỉnh.
+> ✅ đã chốt · ⏳ chưa làm. Kết quả thử máy: [02](02_PHAN_CUNG_MAY.md) mục 6. Việc cần làm: [P00](../scripts/P00-viec-can-lam.md). Rà 29/11/2026.
 
 ## 0. Nguyên tắc
 - **Mọi quyết định về độ đậm phải nhìn tờ giấy.** Khung xem trước chỉ kiểm hình học (đủ nét, đúng chỗ, không vượt khổ).
@@ -23,53 +23,8 @@ Hằng số thuật toán (`FLOW_*`, `HATCH_*`, `AM_*`, `REFINE_*`) **không** �
 | **Kiểu ảnh đặc thù** (chữ, sơ đồ, đen trắng gắt) | chỉnh gamma / tương phản trên giao diện; chưa vừa mới báo AI | ô tương ứng trên tab Tạo bản vẽ | hằng tô |
 | **Sửa sai tông** (số lượt) | A5 | ô **Sửa sai tông** | `TONE_CURVES` |
 
-## Danh sách cần thử (làm từ trên xuống)
-
-**Chuẩn bị (một lần):** (1) tắt phần mềm, mở lại, trình duyệt **Ctrl+F5**; (2) tab Tạo bản vẽ, khối G-code: vẽ / di chuyển **8000**, Z nâng 3 / hạ 0, hạ bút 2000, chờ **0**; (3) Terminal gõ `$10` phải ra `$10=3` (không thì gõ `$10=3`); (4) Cài đặt → Cấu hình máy: gia tốc X / Y **2700**, `junction_deviation` **0,02** (chốt 22/11/2026) → Áp dụng → **Lưu vào mạch** (bạn bấm; phần mềm đã ước tính theo 2700 / 0,02); (5) bật nguồn, nối, **mở khóa chuyển động**; (6) chọn lại preset sau khi mở. Giấy Ivory mặt bóng, bút **Sakura 0,5** trừ khi ghi khác.
-
-### A. In giấy (chỉ còn các bài này; kết quả cũ đã chốt thì bỏ, tra Git)
-**Gộp để tiết kiệm giấy và đổi bút (đề xuất 27/11/2026; chủ dự án bỏ bớt nếu muốn):** làm lẻ từng bài thì 13 tờ → gộp còn **12 tờ**:
-- **A1 và A5 dùng chung một ảnh** (cùng ảnh mèo): một tờ Đường dòng + Chất lượng tối đa, một tờ Xoắn ốc → so hai kiểu trên cùng chủ thể.
-- **A8 làm chung với A4:** ảnh chân dung có nền rối, khoanh elip, nền còn 50 %, **không** tích Chất lượng tối đa — một tờ trả lời cả hai câu hỏi.
-- **A7 là 3 tờ A6**, chụp **cả 3 tờ trong một ảnh** (mỗi tờ thấy đủ 3 ô mốc đen).
-- **Thứ tự theo bút:** Đợt 1 (UM-100): A3 (ưu tiên số 1), A4 + A8, A1 + A5, A2, A6 · Đợt 2 (UM-100, tờ nhỏ): A7 · Đợt 3 (đổi bút, một lần): A9.
-Tổng quát: bút **UM-100**, giấy Ivory 250 g/m² mặt bóng, A4; ghi ở góc tờ (kiểu, preset, ngày) rồi chụp thẳng góc, đủ sáng, không flash.
-| # | Bài | Chọn gì | Nhìn và ghi |
-|---|---|---|---|
-| A1 | **Mèo** | kiểu **Đường dòng** + tích **Chất lượng tối đa** | mắt, mũi có hiện không (bản 19/11 mất mặt); mực có bết không |
-| A2 | **Phong cảnh** | preset **Phong cảnh**, một tờ có và một tờ không tích **Chất lượng tối đa** | nhà gỗ, cây, mây có hiện không; trời có đậm kịt không |
-| A3 | **Hình vẽ 2D** | preset **Hình vẽ 2D** (tương phản 1,5 + cân bằng sáng + làm nét), ảnh nhân vật; thử **cả hai** kiểu **Đan chéo** và **Đường dòng** (mỗi kiểu một tờ) | **mắt, mũi, môi** rõ chưa (ưu tiên số 1; chỗ khác chưa hoàn hảo cũng được); nền có vệt "cuộn len" không |
-| A4 | **Chân dung ảnh thật** | preset **Chân dung**, **không** tích Chất lượng tối đa (chủ dự án 22/11: bỏ giới hạn trông chia mảng, kém mịn hơn) | mắt, mũi, môi rõ và mịn chưa |
-| A5 | **Xoắn ốc mới** | một ảnh bất kỳ, kiểu **Xoắn ốc** | nhận ra hình không (bản cũ chỉ ra vòng tròn); mực bết ở chỗ đậm không |
-| A6 | **Bản vẽ kỹ thuật** | preset **Bản vẽ kỹ thuật**, ảnh sơ đồ hoặc đen trắng | nét gạch mảnh, vạch chia, chữ có giữ không |
-| A7 | **Tờ tông 3 bản mới** | **Thang tông** (mục 2): Đan chéo + Chất lượng tối đa · Đường dòng + Chất lượng tối đa · Xoắn ốc; A6 mỗi tờ, thấy đủ 3 ô mốc đen | 5 bậc cách đều chưa; ô 0,05–0,35 của đường dòng đã tách tông chưa. Gửi ảnh gốc, AI đo bằng `tools/tone_read.py` |
-| A8 | **Vùng chủ thể** | ảnh có nền rối, khoanh elip, nền còn 50 % | nền thưa đủ để chủ thể nổi; mép vùng không lộ vòng |
-| A9 | **Tách mực 3 bút** (22/11) | ảnh có màu rõ (bông hoa đỏ, tóc tối): Palette = **Tách mực theo bộ bút**, bộ **Đen + đỏ + navy**, kiểu **Đường dòng** hoặc **Sóng điều biên**, A5; bút đỏ UB-155, xanh UM-100 (thay navy), đen Micron — hoặc bộ mới UM-151 đen 0,28 + prussian blue 0,38 (nhập nét đo vào ô "Nét bút 1–3"); vẽ đỏ → xanh → đen, đổi bút giữa các tệp G-code | màu có ra đúng không (hoa đỏ, tóc xanh đậm); ba lớp có khớp nhau không; bút khác bề rộng nét có làm lớp nào đậm lệch |
-
-### B. Máy (còn 1 bài; các bài khác đã xong, ghi ở [02](02_PHAN_CUNG_MAY.md) F16)
-| # | Bài | Làm | Nhìn và ghi |
-|---|---|---|---|
-| B3 | **Tạo nét chậm** (laptop yếu, máy chủ mới) | chạy `tools/do_thoi_gian.py` (mục 9.2) trên máy đó | gửi 2 tệp kết quả; giao diện còn khựng thì F12 → Performance → Record 5 giây, chụp màn hình |
-
-### C. Người dùng, mạng
-**Cách vào giao diện từ điện thoại khi laptop đã có Wi-Fi:** [07](07_MANG_KET_NOI_TRIEN_KHAI.md) mục 7, khối "Vào giao diện từ điện thoại" (5 bước: nối Wi-Fi **trước**, bấm icon, mở đúng địa chỉ, tường lửa Mạng riêng tư).
-
-| # | Bài | Làm | Nhìn và ghi |
-|---|---|---|---|
-| C1 | **PIN + khách** | `data\pin.txt` dòng `admin=…` bằng PIN khó đoán (chỉ PIN đăng nhập, không cần `unlock=`); vào bằng điện thoại | ra giao diện **khách** (chỉ xem, được Gửi ảnh); đổi PIN trên giao diện, đăng nhập lại bằng điện thoại |
-| C2 | **Luồng khách gửi ảnh** | điện thoại (chưa đăng nhập) → tab Tạo bản vẽ → chọn ảnh, cắt, khổ → **Gửi ảnh**; laptop (đăng nhập) → hộp "Ảnh khách gửi" → **Mở** → **Tạo nét** | cắt bằng ngón tay được không; cảnh báo quá 6 ảnh / giờ; ảnh tự xóa sau 5 ngày |
-| C3 | **Tờ thử trên giao diện** | Cài đặt → Tờ thử → tạo tờ nhấc bút, nạp ở Điều khiển, chạy, chọn hàng đẹp → **Dùng** | tab Tạo bản vẽ có đổi Z nhấc / chờ / tốc độ hạ |
-| C4 | **Khóa Wi-Fi của mạch MKS** | trước khi cho người khác vào mạng: đổi `$AP/Password` (mật khẩu mặc định của firmware công khai) hoặc tắt Wi-Fi của mạch ([07](07_MANG_KET_NOI_TRIEN_KHAI.md) mục 11.5) | nối lại bằng mật khẩu cũ phải không vào được |
-| C5 | **Âm báo xong / lỗi** | chạy một bản vẽ ngắn (hoặc máy giả), chuyển sang tab khác | 3 nốt lên khi xong; tiêu đề tab nhấp nháy; tắt được ở Cài đặt → Hoạt động; lỗi thì 2 nốt trầm |
-| C6 | **Nối mạch qua Wi-Fi (chỉ xem)** | chặng B của [P02](../scripts/P02-do-mach-tai-nha.md) bước 3: Cài đặt → Kết nối → Wi-Fi, địa chỉ `fluidnc.local` hoặc IP điểm phát; **chưa** mở khóa chuyển động; chạy `$I`, `$G` | nối được; trạng thái và tọa độ cập nhật; nút chạy vẫn khóa; rút điểm phát thì phần mềm báo mất sóng sau ~3 s |
-| C7 | **Đo đường truyền USB so với Wi-Fi** | chặng A bước 2 + chặng B bước 3 của [P02](../scripts/P02-do-mach-tai-nha.md): `tools/do_duong_truyen.py --port COM5` rồi `--host <IP mạch>` (500 lần `$G` và `?` mỗi đường, chỉ đọc; công cụ ở mục 9.1); thêm tệp 7.6 (bút nâng) mỗi đường | số dòng/giây, thời gian đi–về (trung vị / 95 % / lớn nhất); mốc USB ~125 dòng/giây ([02](02_PHAN_CUNG_MAY.md) F13) |
-| C8 | **Độ trễ Cloudflare lúc khác và qua 4G** | chặng C bước 4 của [P02](../scripts/P02-do-mach-tai-nha.md): `--url <tên miền>` (50 lần `/api/status` trên một kết nối giữ mở, lần đầu tính riêng), lúc khác trong ngày, laptop nối 4G điện thoại | trung vị và số lần vọt trên 1 s; **mốc để so: [07](07_MANG_KET_NOI_TRIEN_KHAI.md) mục 4** (đo 27/11) |
-| C9 | **Nút dừng cứng** (khi đã nối dây, sau ESP32-S3) | nút `feed_hold_pin` / `cycle_start_pin` khi máy chạy máy giả hoặc không có bút; rút mạng giữa bản vẽ | nút phải dừng / chạy tiếp được **dù mất mạng**; bút ở đâu khi dừng |
-
-### D. Bản mang đi, máy chủ mới
-Máy sạch không cài gì (Visual C++ của OpenCV), điện thoại thật (giao diện P51: thanh tab đáy, ô xám sau khi chạm, nút Hủy tác vụ, Terminal), Cloudflare: [07](07_MANG_KET_NOI_TRIEN_KHAI.md) mục 15. Thời gian xử lý ảnh / RAM trên máy chủ mới: mục 9.
-
-**Gửi lại (một lần cuối buổi):** ảnh từng tờ (thẳng góc, đủ sáng, không flash; tờ tông thấy đủ 3 ô mốc đen) + bảng: bài · kiểu / preset · khổ · thời gian thật / ước tính · nhận xét. Bài máy: ảnh chụp màn hình Biểu đồ + tải CSV từ Biểu đồ (hoặc nén `data\job_logs`). Có `error` ở Terminal thì chụp lại.
+## Danh sách cần thử
+**Đã chuyển sang phiếu [scripts/P00-thu-nghiem.md](../scripts/P00-thu-nghiem.md)** (29/11/2026): bài A1–A9 (in giấy), B (máy), C (người dùng, mạng, ESP), D (bản mang đi). Tệp này chỉ giữ **kiến thức và dữ liệu**: nguyên tắc, cách đo, thang tông, bảng công cụ và số mô phỏng. Việc cần làm: [scripts/P00-viec-can-lam.md](../scripts/P00-viec-can-lam.md).
 
 ## 1. Bề rộng nét thật: tờ mẫu hiệu chỉnh bút
 Tờ có chữ F (kiểm hướng X / Y), thước 100 mm (kiểm tỷ lệ) và **8 dải gạch** cách nhau 0,8 / 1 / 1,125 / 1,25 / 1,5 / 2 / 2,5 / 3 **lần cỡ bút** (nhân số, không phải mm) — Cài đặt → **Tờ thử / hiệu chỉnh** → "Tạo tờ hiệu chỉnh bút" (A5 hoặc A6).
@@ -160,13 +115,13 @@ Mục đích: vẽ nhanh hơn mà nét không xấu, máy không mất bước. 
 **Đọc bộ đệm khi chờ 0:** chờ 0,02 thì mỗi lần nhấc có `G4` nên hàng đợi tụt về 0; chờ 0 không có `G4` thì hàng đợi phải **không tụt** tại chỗ nhấc (✅ 13/11: đầy suốt; mặc định 0). Cần đã gõ `$10=3`.
 
 ## 7. Ghi kết quả
-Kết quả chốt ghi ở [02](02_PHAN_CUNG_MAY.md) mục 6 (máy) và sửa số mặc định trong mã (cột "Chỉnh ở đâu"); đánh dấu xong ở [12](12_VIEC_CAN_LAM.md). Bảng ghi từng buổi (03/11 → 13/11) nằm ở 02 mục 6, không lặp ở đây.
+Kết quả chốt ghi ở [02](02_PHAN_CUNG_MAY.md) mục 6 (máy) và sửa số mặc định trong mã (cột "Chỉnh ở đâu"); đánh dấu xong ở [P00-thu-nghiem](../scripts/P00-thu-nghiem.md). Bảng ghi từng buổi (03/11 → 13/11) nằm ở 02 mục 6, không lặp ở đây.
 
 ## 8. Mẫu gửi kết quả
 Chép khối dưới, điền sau dấu `:`, bỏ trống chỗ không đo được. Gửi kèm **ảnh cả tờ** (chụp thẳng, đủ sáng) và **ảnh cận** nếu bài cần. Đặt thước kẻ cạnh chỗ chụp cận để đọc bề rộng nét.
 ```
 Ngày / Bút / Giấy (loại, mặt bóng-nhám):
-Bài (mã ở danh sách trên):
+Bài (mã ở phiếu P00-thu-nghiem):
 Có đổi gì so với mặc định (Z, chờ, tốc độ, gia tốc):
 Kiểu tô / preset / khổ:
 Thời gian thật / ước tính / số lần nhấc bút:

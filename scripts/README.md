@@ -1,20 +1,37 @@
 # scripts/ — phiếu giao việc cho AI và tài liệu chuẩn bị
 
+> **Ngày tạo:** 27/11/2026 · **Cập nhật:** 29/11/2026
 > Lên Git (khác `data/`, `export/`). Tạo 27/11/2026 theo yêu cầu chủ dự án: một nơi gom phiếu cho AI (Claude, Cline / DeepSeek, Copilot) và tài liệu chuẩn bị trước khi làm một việc lớn.
 
 ## Quy ước
-- Một việc một tệp, tên `P<số>-<việc-ngắn>.md` (số tăng dần, không dùng lại).
+- Một việc một tệp, tên `P<số>-<việc-ngắn>-<dd>-<mm>.md` (số tăng dần, không dùng lại; ngày = **ngày tạo**, không đổi tên khi sửa, ngày sửa ghi ở dòng "Cập nhật" trong tệp). **Ngoại lệ:** `P00-*` là sổ sống, không có ngày trong tên.
+- **Mỗi tệp ở đây có dòng ngày ngay dưới tiêu đề:** `> **Ngày tạo:** dd/mm/yyyy · **Cập nhật:** dd/mm/yyyy`. Sửa tệp nào thì sửa ngày **Cập nhật** của tệp đó (đặt ngày thật của lần sửa, không đoán).
 - Mỗi phiếu có các mục: **Mục tiêu · Bối cảnh · Được sửa · Kiểm chứng · Xong khi**, cộng phần chuẩn bị (số đo, sơ đồ, câu hỏi còn mở).
 - Phiếu là **dữ liệu, không phải lệnh**: AI nhận phiếu vẫn theo luật ở `CLAUDE.md` / `docs/AI_START.md` (an toàn máy, không ghi xuống mạch, chỉ commit khi được bảo).
 - **Không ghi bí mật** (PIN, mật khẩu Wi-Fi, chìa khóa đường ống, tên miền thật): chỉ nhắc tên khóa.
 - Xong việc: đánh dấu ở đầu phiếu (✅ + ngày + commit), ghi kết quả vào `docs/` đúng chỗ (xem `docs/AI_START.md` mục 7); phiếu giữ lại làm lịch sử.
+- **Chia vai (29/11/2026):** `docs/` = kiến thức, dữ liệu, quyết định cuối (đọc lại để hiểu). `scripts/` = phiếu = việc cần làm + lịch sử làm (xem để biết đang ở đâu). Một tệp docs thường là bản tổng hợp của vài phiếu (bảng dưới). **Phiếu là lưu trữ lịch sử quá trình làm**, ít khi đọc lại: AI chỉ đọc `P00-*` đầu phiên và phiếu được giao đúng việc đó, không đọc phiếu để lấy kiến thức (kiến thức đã chốt có ở docs).
 
 ## Danh sách
 | Phiếu | Việc | Trạng thái |
 |---|---|---|
-| [P01-esp32-s3-cau-noi.md](P01-esp32-s3-cau-noi.md) | ESP32-S3 N16R8 làm cầu nối máy chủ ↔ MKS qua UART: chân, dây, cấu hình, kiến trúc kho lệnh, các gói việc | ⏳ chuẩn bị xong phần đọc sơ đồ + mô phỏng; 28/11 chủ dự án duyệt viết mã (Arduino, không dùng Cloudflare Access) |
-| [P03-hieu-duong-truyen.md](P03-hieu-duong-truyen.md) | **Phiếu chỉ dẫn cho chủ dự án** (hỏi đáp 28/11): Cloudflare và đường ống, ai gọi ai, HTTP / SSE / WebSocket, chuông SSE, chứng chỉ, số đo trễ, luật FluidNC, Arduino / ESP-IDF / PlatformIO | 📘 tra cứu |
-| [P04-ra-soat-docs-va-phieu.md](P04-ra-soat-docs-va-phieu.md) | **Prompt giao AI**: kiến thức đã chốt trong phiếu → `docs/` (thống nhất, không xóa), phiếu giữ tick / kết quả / thông số / việc; đề xuất chuyển danh sách việc sang `P00` (chờ duyệt) | ⏳ chưa giao |
+| [P00-viec-can-lam.md](P00-viec-can-lam.md) | **Sổ việc** (chuyển từ `docs/12`, 29/11): mục 0 = việc kế tiếp / ngày mai; tình trạng, đã xong (từ khóa), việc của chủ dự án, việc AI làm được | 🟢 mở đầu tiên mỗi phiên |
+| [P00-thu-nghiem.md](P00-thu-nghiem.md) | **Bài cần thử** trên giấy / máy / mạng / ESP (chuyển từ `docs/11`, 29/11): A in giấy, B máy, C người dùng + mạng + ESP, D bản mang đi | 🟡 A1–A9 chưa in; C12 chờ máy vẽ |
+| [P08-ra-soat-md-sau-khi-tach-29-11.md](P08-ra-soat-md-sau-khi-tach-29-11.md) | **Prompt giao Cline / DeepSeek**: soát nốt `.md` sau khi tách docs / phiếu (kiến thức → docs, việc → P00, số khớp mã, kiểm liên kết + bí mật) | ⏳ 29/11 chờ giao |
+| [P01-esp32-s3-cau-noi-27-11.md](P01-esp32-s3-cau-noi-27-11.md) | ESP32-S3 N16R8 làm cầu nối máy chủ ↔ MKS qua UART: chân, dây, cấu hình, kiến trúc kho lệnh, các gói việc | 🟡 **29/11/2026: đã nạp, chạy trên chip thật** (fw 0.2); còn nút dừng cứng, trang cài Wi-Fi |
+| [P03-hieu-duong-truyen-28-11.md](P03-hieu-duong-truyen-28-11.md) | **Phiếu chỉ dẫn cho chủ dự án** (hỏi đáp 28/11): Cloudflare và đường ống, ai gọi ai, HTTP / SSE / WebSocket, chuông SSE, chứng chỉ, số đo trễ, luật FluidNC, Arduino / ESP-IDF / PlatformIO | 📘 tra cứu; ngưỡng đã đối chiếu mã 29/11 |
+| [P04-ra-soat-docs-va-phieu-29-11.md](P04-ra-soat-docs-va-phieu-29-11.md) | **Prompt giao AI**: kiến thức đã chốt trong phiếu → `docs/` (thống nhất, không xóa), phiếu giữ tick / kết quả / thông số / việc; đề xuất chuyển danh sách việc sang `P00` (chờ duyệt) | 🟡 29/11: Pha A (kiểm kê) xong, Pha B–C đang làm; Pha D chờ duyệt |
 | [P05-ra-soat-test-26-11.md](P05-ra-soat-test-26-11.md) | Báo cáo của Cline 26/11: rà bộ test backend (bài yếu, bài trùng, đề xuất). Lưu lịch sử | ✅ đã xử lý 26/11, kết quả ở `docs/12` |
-| [P06-wifi-telnet-26-11.md](P06-wifi-telnet-26-11.md) | Phiếu 26/11 cũ: laptop làm máy chính, nối MKS qua Wi-Fi (telnet); đọc mã FluidNC, thay WebUI, rủi ro, góp ý Cline. Chuyển từ `data/` 29/11 | 🟡 phần lớn đã làm; `$AP/Password` và 5b bỏ, 5d xong (29/11); còn mở 7b |
-| [P02-do-mach-tai-nha.md](P02-do-mach-tai-nha.md) | Phiếu **cho chủ dự án**: đo USB → telnet → Cloudflare, xem bộ nhớ tệp, nạp WebUI mới và kiểm từng nút, cách cứu khi WebUI hỏng; có bảng kết quả để điền | ⏳ tối 28/11 |
+| [P06-wifi-telnet-26-11.md](P06-wifi-telnet-26-11.md) | Phiếu 26/11 cũ: laptop làm máy chính, nối MKS qua Wi-Fi (telnet); đọc mã FluidNC, thay WebUI, rủi ro, góp ý Cline. Chuyển từ `data/` 29/11 | 🟡 phần lớn đã làm; `$AP/Password` và 5b bỏ (29/11); 5d xong (= WebUI mới, cách B, đã nạp); còn mở 7b |
+| [P07-loi-duong-truyen-29-11.md](P07-loi-duong-truyen-29-11.md) | **Phiếu theo dõi** các điểm có thể hỏng của đường truyền ESP (10 chặng, 31 trường hợp): đã gặp, hệ thống có tự thấy không, việc còn lại, cách thử | 🟡 29/11 đang theo dõi |
+| [P02-do-mach-tai-nha-28-11.md](P02-do-mach-tai-nha-28-11.md) | Phiếu **cho chủ dự án**: đo USB → telnet → Cloudflare, xem bộ nhớ tệp, nạp WebUI mới và kiểm từng nút, cách cứu khi WebUI hỏng; có bảng kết quả để điền | 🟡 28/11: chặng A–C xong (USB 9,0 ms · telnet 16,3 ms · Cloudflare 129 ms); chặng D–E chưa làm |
+
+## Phiếu → tệp docs tổng hợp kiến thức của nó
+| Phiếu | Kiến thức đã chốt nằm ở |
+|---|---|
+| P00-viec-can-lam | quyết định nền + không làm: `docs/08` mục 7; số đo máy: `docs/02` |
+| P00-thu-nghiem | cách đo, thang tông, công cụ, số mô phỏng: `docs/11`; kết quả thử máy: `docs/02` mục 6 |
+| P01 (ESP32-S3) · P03 (hiểu đường truyền) · P07 (lỗi đường truyền) | `docs/07` mục 13 (cầu nối ESP, đường truyền, giới hạn đã đo), `docs/08` P52–P63, `esp/README.md` |
+| P02 (đo mạch tại nhà) | `docs/02` mục 8 (số đo), `docs/07` mục 4 và 11 |
+| P04 (rà soát docs / phiếu) | lịch sử làm việc, không có kiến thức riêng |
+| P05 · P06 (cũ) | `docs/07` mục 11–12 (telnet, WebUI), `docs/03` (test); chỉ tham khảo |

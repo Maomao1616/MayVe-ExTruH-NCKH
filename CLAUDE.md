@@ -2,7 +2,7 @@
 
 Máy vẽ bút CoreXY (mạch MKS DLC32 + firmware FluidNC 4.1.1, không sửa firmware). Backend Python 3.12 / FastAPI, frontend JS thuần (không framework, không bước build). Chủ dự án là sinh viên điện tử, **không phải lập trình viên**.
 
-**Việc đầu tiên mỗi phiên:** đọc `docs/AI_START.md` (~2 500 token, là nguồn chi tiết của mọi luật dưới đây), rồi `docs/12_VIEC_CAN_LAM.md` để biết đang làm tới đâu. Tìm tệp cần sửa bằng `docs/AI_CODEMAP.md`, **đừng quét cả kho** (~380 000 token). Các tệp luật này (`CLAUDE.md`, `.clinerules/`) chỉ là bản rút gọn; mâu thuẫn thì `AI_START.md` và mã thắng.
+**Việc đầu tiên mỗi phiên:** đọc `docs/AI_START.md` (~2 500 token, là nguồn chi tiết của mọi luật dưới đây), rồi `scripts/P00-viec-can-lam.md` (mục 0 = việc kế tiếp) để biết đang làm tới đâu. Tìm tệp cần sửa bằng `docs/AI_CODEMAP.md`, **đừng quét cả kho** (~380 000 token). Các tệp luật này (`CLAUDE.md`, `.clinerules/`) chỉ là bản rút gọn; mâu thuẫn thì `AI_START.md` và mã thắng.
 
 ## Cây thư mục: không đổi, không tạo tầng mới
 ```
@@ -11,7 +11,7 @@ frontend/    index.html · css/ · locales/{vi,en}.json · js/{core,lib,stores,v
 backend/     app/{api,links,services,auth.py,main.py} · tests/ · tests/draw_test/
 tools/       export_context.py · ink_sim.py · ink_real.py · do_thoi_gian.py · make_test_gcode.py · tone_read.py · log_read.py · style_preview.py · mo_phong_gui_lenh.py · do_duong_truyen.py · probe_vpype.py · dong_goi.ps1 (mỗi công cụ đo gì: docs/11 mục 9.1)
 launcher/    bật / tắt bằng icon (Windows)        data/  (không lên Git) bản thảo, hồ sơ, PIN
-scripts/     phiếu giao việc cho AI + tài liệu chuẩn bị (lên Git; xem scripts/README.md)
+scripts/     PHIẾU: việc cần làm + lịch sử làm (P00 = sổ việc và bài thử), phiếu giao AI, tài liệu chuẩn bị (lên Git; xem scripts/README.md). docs/ chỉ giữ kiến thức, dữ liệu, quyết định cuối
 webui/       mã nguồn WebUI nạp vào mạch (fork MitchBradley, GPL-3.0); giữ mọi id, xem webui/README.md
 esp/         mã ESP32-S3 cầu nối (esp.ino, Arduino) + build.ps1 + README.md; bi_mat.h không lên Git
 ```
@@ -30,9 +30,9 @@ esp/         mã ESP32-S3 cầu nối (esp.ino, Arduino) + build.ps1 + README.md
 
 ## Cách làm một việc
 1. Đọc đúng tài liệu liên quan (bảng ở `AI_START.md` mục 2). **Trước khi đổi hành vi đã chốt: đọc `docs/08_QUYET_DINH_THIET_KE.md`.**
-2. Sửa mã **và test cùng lúc**. Số lượng và tình trạng test hiện hành xem ở `docs/12_VIEC_CAN_LAM.md`; chạy `cd backend && python -m pytest` và `node --test <các tệp trong frontend/tests/*.mjs>` (Windows: truyền **đường dẫn tệp**, không truyền thư mục). Tám bài tab Beta cần `pymupdf`; test bỏ qua nếu thiếu.
+2. Sửa mã **và test cùng lúc**. Số lượng và tình trạng test hiện hành xem ở `scripts/P00-viec-can-lam.md` mục 1; chạy `cd backend && python -m pytest` và `node --test <các tệp trong frontend/tests/*.mjs>` (Windows: truyền **đường dẫn tệp**, không truyền thư mục). Tám bài tab Beta cần `pymupdf`; test bỏ qua nếu thiếu.
 3. Đổi thuật toán tô: đo bằng `python tools/ink_sim.py` (ảnh tổng hợp) và `tools/ink_real.py` (ảnh thật), nêu số trước / sau; test từng bộ tô nhớ đặt `refine_passes=0` (vòng sửa sai `refine.py`). Đổi `layout.py` / `tone.py` / `raster_in.py`: sinh lại số chuẩn (`python frontend/tests/fixtures/make_image_fixtures.py`) và sửa bản JS.
-4. Cập nhật tài liệu đúng chỗ: xong việc → `12`; đổi hành vi đã chốt → `08`; API tab vẽ → `05` mục 7 + `spec.py`; con số thuật toán → `06`; số đo máy → `02`; thêm / đổi tệp lớn → `python tools/export_context.py --map`. **Không tạo tệp tài liệu mới** nếu nội dung thuộc tệp đã có.
+4. Cập nhật tài liệu đúng chỗ: xong việc → tick ở `scripts/P00-viec-can-lam.md` rồi chép kiến thức / số đo sang `docs/` đúng chỗ; đổi hành vi đã chốt → `08`; API tab vẽ → `05` mục 7 + `spec.py`; con số thuật toán → `06`; số đo máy → `02`; thêm / đổi tệp lớn → `python tools/export_context.py --map`. **Không tạo tệp tài liệu mới** nếu nội dung thuộc tệp đã có.
 5. Chữ hiển thị: mọi chuỗi qua `frontend/locales/vi.json` và `en.json` (cùng khóa; `"` trong tiếng Việt phải thoát). `DrawError.code` ↔ khóa `drawing.error.<code>`. Terminal giữ tiếng Anh.
 6. Báo trung thực: test fail, bước bỏ qua, điều chưa thử trên máy thật / giấy / Ubuntu.
 

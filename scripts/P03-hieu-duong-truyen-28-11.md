@@ -1,7 +1,26 @@
 # P03 — Hiểu đường truyền: Cloudflare, đường ống, chứng chỉ, HTTP / SSE / WebSocket, ESP32-S3
 
+> **Ngày tạo:** 28/11/2026 · **Cập nhật:** 29/11/2026
 > **Phiếu chỉ dẫn cho chủ dự án** (không phải phiếu giao việc). Gom các câu hỏi đáp ngày 28/11/2026 để đọc lại khi quên, hoặc đưa cho AI khác làm bối cảnh. Tên miền trong phiếu viết là `plotter.tenmien.com` (không ghi tên thật).
-> Chi tiết kỹ thuật và số đo gốc: [docs/07](../docs/07_MANG_KET_NOI_TRIEN_KHAI.md) (mạng, Cloudflare), [P01](P01-esp32-s3-cau-noi.md) (ESP32-S3), [P02](P02-do-mach-tai-nha.md) (số đo), [esp/README.md](../esp/README.md) (biên dịch, nạp).
+> Chi tiết kỹ thuật và số đo gốc: [docs/07](../docs/07_MANG_KET_NOI_TRIEN_KHAI.md) (mạng, Cloudflare), [P01](P01-esp32-s3-cau-noi-27-11.md) (ESP32-S3), [P02](P02-do-mach-tai-nha-28-11.md) (số đo), [esp/README.md](../esp/README.md) (biên dịch, nạp).
+> **Tình trạng 29/11/2026:** tệp tra cứu, không có việc phải làm. Ngưỡng trong tệp đã đối chiếu mã 29/11 (hai chỗ sai đã gạch + đính chính ở mục 1). Kiến thức đã chép sang `docs/07` mục 1–3, 11, 13.5.
+
+## 0. Thông số đã chốt (đối chiếu mã 29/11/2026)
+
+| Thông số | Giá trị | Đơn vị | Nguồn | Ngày |
+|---|---|---|---|---|
+| `LINK_SILENT_S` (kiểu `esp`) | 8 | s | `backend/app/links/esp_link.py:44` | 29/11 |
+| `LINK_SILENT_S` (kiểu `wifi`) | 3 | s | `backend/app/links/telnet_link.py:20` | 26/11 |
+| `CONNECT_TIMEOUT_S` (telnet) | 5 | s | `telnet_link.py:19` | 26/11 |
+| `PING_S` (máy chủ → ESP) | 0,5 | s | `esp_link.py:41` | 28/11 |
+| `SERVER_LOST_MS` (ESP tự `!`) | 6 | s | `esp/esp.ino:40` | 29/11 |
+| `HB_PING_MS` / `HB_PONG_MS` | 10 / 8 | s | `esp/esp.ino:41-42` | 29/11 |
+| `RECONNECT_GRACE_S` | 25 | s | `esp_link.py:42` | 29/11 |
+| `POLL_ACTIVE_MS` | 3 | s | `esp/esp.ino:38` | 29/11 |
+| `POLL.staleMs` (web khóa) | 2 | s | `frontend/js/core/config.js:37` | 27/11 |
+| `CHUNK_LINES` | 200 | dòng | `esp_link.py:37` | 28/11 |
+| `FLUSH_S` | 20 | ms | `esp_link.py:40` | 28/11 |
+
 
 ## 1. Bức tranh một hình
 
@@ -29,7 +48,7 @@ Ngày nay (chưa có ESP), máy chủ nối mạch bằng **USB** hoặc **telne
 
 Trình duyệt / điện thoại ở xa thì luôn đi qua Cloudflare, dù máy nối kiểu nào. Kiểu `esp` thêm Cloudflare vào cả đoạn máy chủ → máy, nên ESP giữ kho lệnh để mạng giật không làm khựng nét.
 
-**Khi máy đứng yên (kiểu `esp`, đã bấm Kết nối):** ESP hỏi MKS `?` 10 lần/s và chuyển câu trả lời `<Idle|...>` lên máy chủ (`rx`); máy chủ gửi `ping` 2 lần/s, ESP đáp `pong`; thư viện WebSocket tự ping 5 s/lần. Máy chủ 3 s không nhận tin nào thì báo "no message for 3 s" (`LINK_SILENT_S`, `links/esp_link.py:42`). Ước ~1,3 KB/s (~4,5 MB/giờ 4G), tính từ độ dài tin, chưa đo.
+**Khi máy đứng yên (kiểu `esp`, đã bấm Kết nối):** ESP hỏi MKS `?` 10 lần/s và chuyển câu trả lời `<Idle|...>` lên máy chủ (`rx`); máy chủ gửi `ping` 2 lần/s, ESP đáp `pong`; thư viện WebSocket tự ping ~~5 s/lần~~ → **10 s/lần, chờ pong 8 s** (`HB_PING_MS`/`HB_PONG_MS`, `esp/esp.ino:41-42`; 29/11). Máy chủ ~~3 s~~ → **8 s** không nhận tin nào thì báo "no message for 8 s" (`LINK_SILENT_S` = 8,0, `links/esp_link.py:44`; 29/11). Ước ~1,3 KB/s (~4,5 MB/giờ 4G), tính từ độ dài tin, chưa đo.
 
 **Ba lớp "còn sống không?" (fw 0.2, 29/11):**
 

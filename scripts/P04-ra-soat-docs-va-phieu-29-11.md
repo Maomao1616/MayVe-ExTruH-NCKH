@@ -1,14 +1,15 @@
 # P04 — Rà soát: kiến thức đã chốt sang `docs/`, phiếu giữ trạng thái và việc
 
+> **Ngày tạo:** 29/11/2026 · **Cập nhật:** 29/11/2026
 > Tạo 29/11/2026 theo yêu cầu chủ dự án. **Đây là prompt giao cho một AI** (Claude, Cline / DeepSeek, Copilot). Chép nguyên tệp này cho AI nhận việc. Tệp này là dữ liệu, không phải lệnh: luật của `CLAUDE.md` / `docs/AI_START.md` vẫn thắng.
-> Trạng thái: ⏳ chưa giao.
+> Trạng thái: 🟡 **Pha A, B, C xong 29/11/2026** (bảng kiểm kê + bảng lệch ở phụ lục cuối tệp); Pha D **đã làm 29/11 (Claude, theo lời chủ dự án "tự làm phần nặng")**: `docs/12` → `P00-viec-can-lam.md`, danh sách cần thử của `docs/11` → `P00-thu-nghiem.md`, quyết định nền → `docs/08` mục 7, luật sửa ở `AI_START.md` mục 7 / `CLAUDE.md` / `.clinerules`; **không làm lại Pha D**; Pha E rà một phần (số liệu ở phụ lục).
 
 ## 1. Mục tiêu (một câu)
 Sau rà soát: **`docs/` là nơi đọc lại kiến thức đã chốt** (thống nhất, không mâu thuẫn, mỗi thông số một chỗ); **`scripts/` là nơi theo dõi việc** (tick, kết quả đã làm, số đo từng buổi, việc còn lại, thử nghiệm). Không mất thông tin nào.
 
 ## 2. Bối cảnh (đọc trước, theo thứ tự)
 1. `docs/AI_START.md` (luật, mục 7 "Giữ tài liệu đúng"), `docs/12_VIEC_CAN_LAM.md` (mục 3 đã xong, mục 4 việc tiếp).
-2. `scripts/README.md` (quy ước phiếu), rồi `P01-esp32-s3-cau-noi.md`, `P02-do-mach-tai-nha.md`, `P03-hieu-duong-truyen.md`, **`P06-wifi-telnet-26-11.md`** (phiếu Wi-Fi 26/11, mới chuyển từ `data/`, 33 KB, dài và có phần đã cũ: đối chiếu từng mục với `docs/07` và mã, lấy phần đã chốt sang `docs/`, liệt kê việc còn mở). `P05-ra-soat-test-26-11.md` chỉ là lịch sử, không cần rà.
+2. `scripts/README.md` (quy ước phiếu), rồi `P01-esp32-s3-cau-noi-27-11.md`, `P02-do-mach-tai-nha-28-11.md`, `P03-hieu-duong-truyen-28-11.md`, **`P06-wifi-telnet-26-11.md`** (phiếu Wi-Fi 26/11, mới chuyển từ `data/`, 33 KB, dài và có phần đã cũ: đối chiếu từng mục với `docs/07` và mã, lấy phần đã chốt sang `docs/`, liệt kê việc còn mở). `P05-ra-soat-test-26-11.md` chỉ là lịch sử, không cần rà.
 3. Đích của kiến thức: `docs/02` (số đo máy), `docs/03` (cấu trúc phần mềm), `docs/07` (mạng, Cloudflare, ESP; mục 12–13), `docs/08` (quyết định đã chốt), `docs/11` (thử nghiệm, bài C-số), `esp/README.md` (nạp / thử ESP).
 4. Mã là nguồn sự thật cho con số: `backend/app/links/esp_link.py` (hằng HOA đầu tệp), `esp/esp.ino` (các `#define`), `backend/app/api/device.py`.
 
@@ -17,7 +18,7 @@ Sau rà soát: **`docs/` là nơi đọc lại kiến thức đã chốt** (th�
 | Số liệu / kiến thức 29/11 | Đích gợi ý |
 |---|---|
 | Vị trí chân EXP2 trên bo (IO19 góc trên phải, IO23 giữa hàng dưới cạnh RESET, GND góc trên trái; **IO18 của MKS không dùng**, trùng số với GPIO18 của ESP chỉ là tình cờ); dây ESP 17→IO19, 18←IO23; IO19 đo 3,1 V khi ESP chạy (28/11: 0,13 V khi để hở) | `docs/02` (số đo máy) |
-| UART1 mặc định của S3 là RX 15 / TX 16 (lõi 2.0.17); 17 / 18 chọn tùy ý, đổi được; chân cấm (0, 3, 45, 46, 19, 20, 35–37, 43, 44, 48) | `docs/07` mục 13 |
+| UART1 mặc định của S3 là RX 15 / TX 16 (lõi 2.0.17); 17 / 18 chọn tùy ý, đổi được; chân cấm (0, 3, 45, 46, 19, 20, ~~35–37~~ **26–37** (flash + PSRAM), 43, 44, 48) — *đính chính 29/11/2026: dải 26–37, chưa kiểm chứng trên bo* | `docs/07` mục 13 |
 | Ba kiểu kết nối `serial` / `wifi` / `esp` (đường lệnh, qua Cloudflare hay không, điều kiện) | `docs/07` |
 | ESP: hai lõi (mạng lõi 0, MKS lõi 1), khóa `lk`, hàng `upq` 64 tin; nối lại TLS có thể chặn tới ~14 s | `docs/03` + `docs/07` mục 13 |
 | Ngưỡng và lý do: `SERVER_LOST_MS` 2→6 s; heartbeat WebSocket ping 10 s / chờ 8 s / 2 lần; `LINK_SILENT_S` 3→8 s; `RECONNECT_GRACE_S` 25 s (máy rảnh, chờ ESP nối lại); `POLL_ACTIVE_MS` 3 s; web khóa sau `POLL.staleMs` 2 s giữ nguyên (chốt an toàn) | `docs/07` mục 13 (bảng), `docs/08` (quyết định) |
@@ -104,3 +105,80 @@ Chủ dự án muốn: `docs/` chỉ còn kiến thức; việc cần làm và t
 - Pha D: hoặc đã được duyệt và làm xong, hoặc ghi rõ "chờ duyệt" với bản đề xuất.
 - Báo cáo theo mẫu: **Đã làm · Kiểm chứng · Thấy thêm · Chưa thử · Việc tiếp** (+ "Cách nghĩ" ≤ 3 dòng nếu không hiển nhiên).
 - **Chưa commit.** Chủ dự án xem rồi bảo "commit" (message tiếng Việt, kết thúc bằng dòng `Co-Authored-By` của AI đang làm).
+
+---
+
+## Phụ lục A — Pha A: bảng kiểm kê (29/11/2026)
+
+Mỗi phiếu soi 5 mục: (a) ô tick / trạng thái · (b) thông số đã chốt · (c) kiến thức · (d) việc còn lại · (e) thử nghiệm đang mở.
+
+| Tệp | (a) Tick / trạng thái | (b) Thông số đã chốt | (c) Kiến thức | (d) Việc còn lại | (e) Đang mở |
+|---|---|---|---|---|---|
+| `scripts/P01-esp32-s3-cau-noi-27-11.md` (210 dòng) | Có ô tick gói 1–8; đầu tệp ghi "chưa mua mạch" (sai thực tế — đã sửa ở Pha B) | Chân EXP2, UART, `gpio.34`, nguồn Mini560, kho 5000 dòng | Sơ đồ chân, số đo 28/11, cấu hình `uart`, giao thức ESP | Gói 7 (nút cứng), gói 8 (trang cài Wi-Fi) | Tiếp tục sau tự dừng; nguyên nhân rớt Wi-Fi nhà |
+| `scripts/P02-do-mach-tai-nha-28-11.md` (141 dòng) | Không có ô tick; đầu tệp không có trạng thái (đã thêm dòng trạng thái ở Pha B) | 7 chặng; `$Telnet/PsWiFi = None` (28/11); số đo `do_duong_truyen` | Cách đo 4 chặng; cách cứu WebUI hỏng; `?forcefallback=yes` | Bước 4: chặng 4–7 (nạp WebUI mới, kiểm 9 nút, ghi số flash) | Bảng kết quả cuối tệp mới điền 2/9 dòng |
+| `scripts/P03-hieu-duong-truyen-28-11.md` (186 dòng) | Không có ô tick; tệp tra cứu | Ba kiểu kết nối; heartbeat 10 s / 8 s; `SERVER_LOST_MS` 6 s; `POLL_ACTIVE_MS` 3 s; `LINK_SILENT_S` 8 s; `POLL.staleMs` 2 s; `POLL_MS` 100 ms | Sơ đồ ai gọi ai; 3 giao thức; chứng chỉ TLS; luật FluidNC; Arduino / ESP-IDF / PlatformIO | Không (tệp tra cứu) | Ba lớp "còn sống"; nguyên nhân rớt Wi-Fi nhà |
+| `esp/README.md` (148 dòng) | Đầu tệp ghi "chưa nạp, chưa thử chip thật" (sai thực tế — đã sửa ở Pha B) | `SERVER_LOST_MS` 6 s; heartbeat 10 s / 8 s; `LINK_SILENT_S` 8 s; `RECONNECT_GRACE_S` 25 s; 3 Wi-Fi; hai lõi; `drop=` / `gap=` | Cách nạp PlatformIO; cách đọc log `alive`; xử lý treo PC; xác minh chứng chỉ | Tiếp tục sau tự dừng; nguyên nhân rớt Wi-Fi nhà; nút cứng; trang cài Wi-Fi | Ba việc trên |
+| `scripts/P06-wifi-telnet-26-11.md` (245 dòng) | Mục 0 có bảng kết quả 29/11 | `$Telnet/PsWiFi = None`; 5b (mật khẩu telnet) bỏ; 5d (trang cứu hộ) = WebUI mới, đã nạp, xong | Telnet thô, luật FluidNC, chứng chỉ, WebUI | 7b (chưa quyết) | 7b |
+
+
+## Phụ lục B — Pha A: bảng lệch (đã xử lý; "mã" thắng)
+
+| # | Thông số | Nơi A | Nơi B | Mã nói gì (`tệp:dòng`) | Đã làm |
+|---|---|---|---|---|---|
+| 1 | `SERVER_LOST_MS` | `esp/README.md:10` "2 giây" | `esp/README.md:112` "2 → 6"; `P01:167` "6 s" | `esp/esp.ino:40` = 6000 | ✅ sửa `esp/README.md` |
+| 2 | Heartbeat TLS | `P03:32` "5 s/lần" | `P03:39` "10 s / 8 s" | `esp.ino:41-42` = 10000 / 8000 | ✅ sửa `P03` |
+| 3 | `LINK_SILENT_S` | `P03:32` "3 s" + trỏ `esp_link.py:42` | `P03:40` "8 s" | `esp_link.py:44` = 8.0 | ✅ sửa `P03` (3 → 8, `:42` → `:44`) |
+| 4 | `POLL_ACTIVE_MS` | `P03:42` "3 s" | `P04:38` "3 s" | `esp.ino:38` = 3000 | ✅ khớp |
+| 5 | Số bài test ESP | `esp/README.md:3` "10 bài" | `P01:166` "11 bài" | `backend/tests/test_esp_link.py` = **15** (đếm 29/11) | ✅ sửa cả hai → 15 |
+| 6 | Số bài test backend | `docs/12:19` "744" | `P04:39` "757" | `pytest --collect-only` = **759** (29/11) | ✅ sửa `docs/12` → 759 |
+| 7 | `test_old_logs_are_pruned` | `CLAUDE.md`, `docs/12:19`, `.clinerules/03` "chạy riêng thì qua" | 29/11: 1 lần hỏng | — | ⚠ **chưa lặp lại** (11 lần sau đều qua, cả bộ 759 qua). `docs/12` chỉ ghi "chập chờn 1 lần khi cả bộ chạy song song 29/11, chưa lặp lại". Không sửa `CLAUDE.md` / `.clinerules` (việc Pha D) |
+| 8 | `test_device_drop_fails_job` | Không tài liệu nào nhắc | 29/11: 1 lần hỏng khi cả bộ | — | ⚠ như #7: **chưa lặp lại**; không ghi vào docs / luật |
+| 9 | Tình trạng ESP | `esp/README.md:3` "chưa nạp" | cùng tệp: đã nạp, chạy 29/11 | `esp.ino:28` `FW_VERSION = "0.2-2026-11-29"` | ✅ sửa dòng 3 |
+| 10 | Đầu P01 | `P01:3` "chưa mua mạch" | `P01:167` gói 6 chạy thật | `esp/esp.ino` 396 dòng | ✅ sửa dòng 3 |
+| 11 | `REAL_MODES` | `docs/07:51` + `:415` = `("serial","wifi")` | `P04:38` ngầm hiểu có `esp` | `machine.py:75` = `("serial","wifi","esp")` | ✅ sửa cả 2 chỗ `docs/07` |
+| 12 | Cỡ gói | `P01:121` "gói ~1000 dòng" | `P01:169` "gói 200" | `esp_link.py:37` = 200 | ✅ đính chính `P01:149` |
+| 13 | Chân cấm ESP32-S3 | `P01:71` "19, 26–37" | `P04:38` "19, 35–37, 48" | Không có trong mã | ✅ thống nhất: 0, 3, 45, 46 (khởi động) · 19, 20 (USB) · 26–37 (flash + PSRAM) · 43, 44 (cổng log) · 48 (đèn RGB); **chưa kiểm chứng trên bo** |
+| 14 | P52 (quyết định ESP) | `docs/08:82` "⏳ kế hoạch" | `docs/12:17` "🟡 chạy thật 29/11" | `esp.ino:28` fw 0.2 | ✅ sửa trạng thái P52 |
+| 15 | Chú thích `esp_link.py:41` | "ESP tự `!` sau 2 s" | `esp_link.py:44` = 8 s | `esp.ino:40` = 6000 | ✅ **đã sửa trước** (chủ dự án 29/11) — bỏ khỏi danh sách việc |
+| 16 | `docs/02` chân / số đo EXP2 | Không có | `P01` mục 2.1a đầy đủ | Số đo thật 28/11 | ✅ thêm `docs/02` mục 8.1 |
+| 17 | `docs/03` mô tả ESP | 1 dòng | `P04:38` cần: hai lõi, `WiFiMulti`, tự gắn lại, log `alive` | `esp_link.py:42` `RECONNECT_GRACE_S` | ✅ thêm `docs/03` mục 4.2 |
+| 18 | `docs/08` quyết định 28–29/11 | Thiếu | `P04:39` liệt kê đủ | `esp.ino:41-42`, `chung_chi.h` | ✅ thêm P53–P61 |
+| 19 | `docs/11` bài thử ESP | C1–C9 có | `P04:37` "bài thử an toàn" | — | ✅ thêm C10–C12 |
+| 20 | `docs/12:80` "Mua ESP32-S3" | Còn trống | `P01:4` gói 4 ⏳ | ESP đã mua + chạy | ✅ đánh ✅ |
+
+
+## Phụ lục C — Pha C: "dòng → tệp:mục" cho bảng số liệu 29/11 (mục 2, điểm 5)
+
+| # | Dòng số liệu 29/11 (mục 2 điểm 5) | Đã có ở đâu | Ghi chú |
+|---|---|---|---|
+| 1 | Vị trí chân EXP2 trên bo, dây ESP 17→IO19 / 18←IO23, IO19 đo 3,1 V | `docs/02` mục 8.1 (dòng 117–131) | số đo 28/11 |
+| 2 | UART1 mặc định RX 15 / TX 16; 17 / 18 chọn tùy ý; chân cấm | `docs/02` mục 8.1 (dòng 129); `docs/07` mục 13.5 (dòng 566) | `docs/02` từng ghi TX 17 → đã đính chính TX 16 |
+| 3 | Ba kiểu kết nối `serial` / `wifi` / `esp` | `docs/07` mục 2 (dòng 67–76) | thêm 29/11 |
+| 4 | ESP hai lõi, khóa `lk`, `upq` 64 tin, TLS ~14 s | `docs/07` mục 13.5 (dòng 566); `docs/03` mục 4.2 (dòng 145) | |
+| 5 | Ngưỡng và lý do (`SERVER_LOST_MS` 2→6, heartbeat 10/8, `LINK_SILENT_S` 3→8, `RECONNECT_GRACE_S` 25, `POLL_ACTIVE_MS` 3, `POLL.staleMs` 2) | `docs/07` mục 13.5 bảng (dòng 541–559); `docs/08` P57–P61 (dòng 87–91) | bảng chép nguyên từ `esp/README.md` |
+| 6 | Ba lớp "còn sống" + ESP chỉ hỏi `?` khi được dùng | `docs/07` mục 13.5 (dòng 561–564) | |
+| 7 | Số đo 29/11: 4G ~1 lần/phút, `gap` 4–10 s; Wi-Fi nhà rssi −25, `gap` 0,5–4 s; tệp 1348 dòng ~1 ph 50; trạng thái trễ ~0,5 s | `docs/07` mục 13.6 (dòng 570–583) | |
+| 8 | Bài thử an toàn: tắt backend ✅; ngắt Wi-Fi 502; **chưa thử** rút Wi-Fi ESP; Tiếp tục sau tự dừng | `docs/11` mục C, bài C10–C12 (dòng 68–70) | |
+| 9 | Cách đọc log ESP (`alive`, `[ws] disconnected`, `server lost`) và log máy chủ | `docs/07` mục 13.5 (dòng 568) + 13.6 | |
+| 10 | Treo PC ở nhà: Sleep Never, Balanced + CPU min 5 %, Startup là lối tắt; Wi-Fi trường không vào được; số W chưa đo | `docs/07` mục 13.6 (dòng 584) | |
+| 11 | `WiFiMulti` tối đa 3 mạng, chọn mạng mạnh nhất | `docs/07` mục 13.5 (dòng 566); `docs/08` P58 | |
+| 12 | Phía máy chủ tự gắn lại (`_reattach` / `_detached`), rớt lúc đang vẽ thì báo mất ngay | `docs/03` mục 4.2 (dòng 145) | |
+| 13 | Cổng COM6 = ESP, COM5 = MKS; **chưa kiểm** cổng USB-C nào là "USB" | `docs/07` mục 13.6 (dòng 582); `esp/README.md` | |
+
+**Kết quả:** 13/13 dòng đã có mặt ở `docs/`. Không dòng nào bị bỏ.
+
+## Phụ lục D — Việc cần làm gom được (chưa làm; chờ chủ dự án)
+
+| # | Việc | Nguồn | Cỡ |
+|---|---|---|---|
+| 1 | Nút dừng cứng (nối thẳng chân MKS) | `P01` gói 7; `docs/07` mục 13.4 | M |
+| 2 | ~~Trang cài Wi-Fi cho ESP~~ → **đã viết 29/11 (fw 0.3, `PORTAL_PASS`), chưa thử trên chip**; còn việc thử (đổi mạng thật bằng điện thoại) | `P01` gói 8; `esp/README.md` | M |
+| 3 | Bài C12: Tiếp tục sau khi tự dừng (cần máy vẽ) | `docs/11` C12; `esp/README.md` | S |
+| 4 | Nguyên nhân rớt Wi-Fi nhà (đang ghi log hai đầu) | `P01`, `P03`, `esp/README.md` | M |
+| 5 | Đo tốc độ ESP riêng (chưa đo) | `docs/07` mục 2 bảng | S |
+| 6 | Chặng 4–7 của `P02`: nạp WebUI mới xuống mạch, kiểm 9 nút, ghi số flash | `P02` bước 4 | M |
+| 7 | P06 mục 7b: ý định để sau (chưa quyết) | `P06` mục 7b | — |
+| 8 | ~~P06 mục 5d chưa có bằng chứng~~ → **đã chốt 29/11**: 5d = WebUI mới (cách B), đã nạp; không còn việc | `P06` mục 0, 5d | ✅ |
+| 9 | Pha D: chuyển danh sách việc sang `scripts/P00-viec-can-lam.md` | `P04` mục 4 Pha D | L |
+| 10 | Pha E: kiểm liên kết `.md` gãy, quét bí mật, chạy test lần cuối | `P04` mục 4 Pha E | S |
+

@@ -1,10 +1,24 @@
 # Phiếu 26/11/2026: laptop là máy chính, nối mạch MKS qua Wi-Fi (telnet)
 
+> **Ngày tạo:** 26/11/2026 (vào scripts 29/11) · **Cập nhật:** 29/11/2026
 > 🟡 **Chuyển từ `data/phieu-26-11-wifi.md` sang `scripts/` ngày 29/11** để lên Git. Nội dung bên dưới giữ nguyên (câu "nằm trong `data\`", "chưa sửa docs" là của ngày 26/11, nay đã cũ).
-> **Tình trạng 29/11 (đối chiếu, chưa rà từng dòng):** telnet đã chạy và đo (USB 9,0 ms, telnet 16,3 ms, 28/11: [P02](P02-do-mach-tai-nha.md), [P03](P03-hieu-duong-truyen.md) mục 5); `telnet_link.py` và kết nối `wifi` có; kiến thức mạng đã chép một phần sang `docs/07`. **Còn mở:** chỉ mục 7b (ý để sau); mục 4 việc 2 và 5b đã bỏ, 5d đã xong (xem quyết định ngay dưới). Phiếu P04 giao AI đối chiếu và chuyển phần đã chốt sang `docs/`.
-> **Quyết định của chủ dự án 29/11 cho các mục còn mở:** mục 4 việc 2 (đổi `$AP/Password`) **bỏ, không cần** (mạng điểm phát chỉ chủ dự án dùng, chính chủ cũng không nhớ mật khẩu); mục 5b (mật khẩu telnet bằng sửa firmware) **bỏ, không cần** (mạng của nhóm đã bảo mật thường); mục 5d (trang cứu hộ riêng) **đã xong** (theo lời chủ dự án; chưa đối chiếu bằng chứng, AI rà P04 ghi vị trí tệp + commit nếu tìm được); mục 7b (ý để sau) **chủ dự án chưa quyết**, giữ nguyên là việc để sau.
+> **Tình trạng 29/11 (đối chiếu, chưa rà từng dòng):** telnet đã chạy và đo (USB 9,0 ms, telnet 16,3 ms, 28/11: [P02](P02-do-mach-tai-nha-28-11.md), [P03](P03-hieu-duong-truyen-28-11.md) mục 5); `telnet_link.py` và kết nối `wifi` có; kiến thức mạng đã chép sang `docs/07` mục 11–12. **Còn mở:** mục 7b (ý để sau); mục 4 việc 2 và 5b đã bỏ; 5d xong (= WebUI mới, cách B, đã nạp; mục 0).
+> **Quyết định của chủ dự án 29/11 cho các mục còn mở:** mục 4 việc 2 (đổi `$AP/Password`) **bỏ, không cần** (mạng điểm phát chỉ chủ dự án dùng, chính chủ cũng không nhớ mật khẩu); mục 5b (mật khẩu telnet bằng sửa firmware) **bỏ, không cần** (mạng của nhóm đã bảo mật thường); mục 5d (trang cứu hộ riêng) **đã xong**: chủ dự án xác nhận 29/11 "trang cứu hộ" chính là WebUI mới (cách B, chỉ sửa giao diện WebUI gốc), đã nạp xuống mạch (xem mục 0); mục 7b (ý để sau) **chủ dự án chưa quyết**, giữ nguyên là việc để sau.
 > **Phiếu duy nhất** cho mọi việc về ý tưởng ngày 26/11 (Claude + DeepSeek cùng ghi vào đây).
-> **Chưa sửa docs 01–13 theo ý này** (chủ dự án dặn, 26/11): khi chốt xong mới chép sang docs (mục 7).
+> ~~**Chưa sửa docs 01–13 theo ý này** (chủ dự án dặn, 26/11): khi chốt xong mới chép sang docs (mục 7).~~ → **29/11: phần đã chốt đã chép sang `docs/07` mục 11–12** (việc 7 của mục 4 vẫn còn phần 09/08/11 — xem `docs/12`).
+
+## 0. Kết quả đã làm (đối chiếu 29/11/2026)
+
+| Ngày | Việc | Kết quả | Bằng chứng |
+|---|---|---|---|
+| 26/11 | Telnet + kiểu kết nối `wifi` trong backend | Xong, có test mạch giả | commit `3962d63` |
+| 27/11 | Rà mã Wi-Fi: lọc chuỗi telnet, báo mất kết nối một lần | Xong; test lên 23 bài | `docs/07` mục 11.4 |
+| 28/11 | Đo đường truyền thật: USB 9,0 ms · telnet 16,3 ms · Cloudflare 129 ms | Xong | [P02](P02-do-mach-tai-nha-28-11.md) mục 0 |
+| 28/11 | `tools/do_duong_truyen.py` | Xong | `docs/07` mục 11.6 |
+| 29/11 | Ẩn khối SD Files trong WebUI; ô PIN gọn; bộ nhớ mạch (flash) | Xong | commit `fbb8202`, `27c1b95` |
+| 29/11 | Quyết định 4 mục còn mở (dòng ngay trên) | 2 bỏ, 1 xong, 1 chưa quyết | mục 0 tệp này |
+
+**Mục 5d (trang cứu hộ) — bằng chứng:** chủ dự án nói đã xong 29/11. AI tìm 29/11: `git log --grep "cứu hộ"` không có commit; không có thư mục / tệp trang cứu hộ trong repo (đã tìm `*.md`, `*.gz`, thư mục con); `webui/index.html.gz` là **bản WebUI gốc đã sửa giao diện** (cách B, `docs/07` mục 12.4), không phải trang cứu hộ riêng. → **Chốt 29/11 (chủ dự án trả lời):** "trang cứu hộ" chính là **WebUI mới (cách B, chỉ sửa giao diện WebUI gốc), đã nạp xuống mạch**. Không có trang riêng nào khác. Bằng chứng trong repo: `webui/` (mã nguồn + `index.html.gz`), commit `d5be5b8`, `fe6719b`, `fbfdd81`. **5d = xong.**
 
 ## 1. Đã chốt (chủ dự án)
 - Tạm bỏ MiniPC; laptop là máy chính (i5 đời 11–12, 16 GB, không card rời; tên CPU ghi sau).
@@ -31,6 +45,8 @@
 | Bộ nhớ tệp của mạch (bản 4 MB) | 192 KB (`min_littlefs.csv`): chứa `config.yaml` + WebUI `index.html.gz` (~110 KB) | `min_littlefs.csv` |
 
 Telnet hay WebSocket: cả hai đều chạy trên TCP nên **độ ổn định như nhau**. Chọn telnet vì đơn giản (không cần thư viện, không đóng gói khung); WebSocket của FluidNC dành cho trang WebUI trong trình duyệt.
+
+→ đã chốt vào `docs/07` mục 11.2 (29/11/2026).
 
 ## 3. Đã làm (Claude, 26/11) — đã commit `3962d63` (26/11, cùng ngày), chưa thử mạch thật
 | Tệp | Thay đổi |
@@ -67,6 +83,8 @@ Thử mạch rời ở nhà (không động cơ): đo `$G` không cần hết Al
 | An toàn | Thêm một cửa điều khiển thứ hai không qua PIN / khóa của backend (giống WebUI hiện nay) |
 | Kết luận | Giữ WebUI gốc làm đường cứu hộ (có mật khẩu Wi-Fi), mọi điều khiển đi qua backend trên laptop |
 
+→ đã chốt vào `docs/07` mục 12.3 (29/11/2026).
+
 ### 5b. Thêm mật khẩu cho telnet bằng sửa firmware? (hỏi 26/11, chưa quyết)
 - FluidNC có sẵn `ENABLE_AUTHENTICATION` (`src/Config.h` dòng 29, tắt sẵn, phải biên dịch lại): chỉ khóa **đọc / ghi cài đặt `$`** theo mức admin / user / guest (`ProcessSettings.cpp` `auth_failed`), **không khóa G-code**; mọi dòng từ telnet chạy ở mức guest (`Protocol.cpp` 204, 361, 550). Chính chú thích trong `Config.h` ghi: mật khẩu truyền dạng chữ thường, chỉ là "lời nhắc", không phải bảo mật thật.
 - Muốn telnet đòi mật khẩu thật phải **tự viết thêm** trong `TelnetClient` (dòng đầu phải đúng mật khẩu mới nhận lệnh). Backend làm phần mình dễ: ô mật khẩu ở Cài đặt → Kết nối, nối xong gửi dòng mật khẩu trước. Mật khẩu là bí mật: để ở `data\`, không vào Git / localStorage.
@@ -78,7 +96,7 @@ Thử mạch rời ở nhà (không động cơ): đo `$G` không cần hết Al
 - Tài nguyên mạch: tốn chỗ chứa (192 KB), CPU ít. Vấn đề thật: không có laptop thì **ai gửi G-code**? Nếu trang trên điện thoại gửi từng dòng → điện thoại tắt màn / khóa máy là bản vẽ dừng. Muốn chắc phải chép tệp lên mạch cho mạch tự chạy → mất gửi từng dòng, dừng an toàn, chạy tiếp, nhật ký, PIN (đều ở backend Python).
 - Kết luận: không làm; giữ laptop + backend là "bộ não", mạch là "tay chân".
 
-### 5d. Trang cứu hộ riêng thay WebUI gốc (ý của chủ dự án 26/11, chưa quyết, chưa làm)
+### 5d. Trang cứu hộ riêng thay WebUI gốc (ý của chủ dự án 26/11, ~~chưa quyết, chưa làm~~ → **xong 29/11 theo cách B: WebUI gốc sửa giao diện, đã nạp**; không viết trang riêng — xem mục 0)
 Mục đích: lúc khẩn không có laptop, điện thoại vào thẳng mạch, giao diện gọn, dễ bấm trên điện thoại (WebUI gốc thừa tính năng, khó nhìn).
 - **Không cần sửa firmware.** Mạch chỉ phát tệp `index.html.gz` trong bộ nhớ tệp (`WebUIServer.cpp` dòng 667); tệp ở đường dẫn khác thì bị **tải về** thay vì hiện (dòng 708–709), nên trang của mình phải **thay đúng tên `index.html.gz`**. Giữ bản gốc để trả lại (có thể là `D:\index.html.gz`, 110 KB — chủ dự án xác nhận).
 - Tài nguyên: trang chạy trong trình duyệt điện thoại, mạch chỉ gửi tệp; mục tiêu ≤ 30 KB sau nén (bộ nhớ tệp 192 KB, phải chừa `config.yaml`).
@@ -101,10 +119,14 @@ Laptop / tablet ổn, điện thoại "trông khổ". Việc riêng: chụp từ
 | Dừng khẩn không qua Wi-Fi được | Nút cứng (docs/09 O9), việc sau |
 | **Mạch nhận lệnh từ mọi cổng cùng lúc** (telnet của backend, WebUI / trang cứu hộ trên điện thoại, USB): đang vẽ qua backend mà ai bấm jog / Home trên WebUI thì mạch vẫn làm, backend không chặn được | Đang vẽ thì không bấm gì trên WebUI; mật khẩu Wi-Fi là khóa chung cho mọi cổng |
 
+→ đã chốt vào `docs/07` mục 11.5 (29/11/2026).
+
 ## 6b. Cách hiểu đã thống nhất (26/11)
 - Backend trên laptop **nối thẳng** vào mạch qua telnet (`fluidnc.local`, cổng 23), không qua WebUI, không đăng nhập. Chỉ laptop cần cùng mạng với mạch; người xem web của mình ở đâu cũng được (qua laptop / Cloudflare).
 - Điện thoại gõ `fluidnc.local` = vào cổng 80, mạch gửi trang WebUI; trang đó chỉ là **bàn phím bấm hộ**, gửi cùng loại lệnh vào cùng bộ xử lý của FluidNC (qua WebSocket / HTTP `/command`). Điện thoại phải cùng mạng với mạch.
 - "Gửi lệnh" (telnet, WebUI) khác "nạp firmware" (USB hoặc trang cập nhật).
+
+→ đã chốt vào `docs/07` mục 11.1 (29/11/2026).
 
 ## 6c. Nguồn gốc WebUI / telnet / WebSocket (tra 26/11; phần lịch sử là suy luận, chưa có nguồn nói thẳng)
 - Grbl gốc (Arduino) chỉ có cổng serial. Grbl_ESP32 (2018) đưa lên ESP32; phần mạng (máy chủ web, telnet) lấy từ ESP3D của Luc Lebosse — đầu tệp `WebUIServer.cpp`, `TelnetServer.cpp` ghi "Copyright (c) 2014 Luc Lebosse". WebUI (ESP3D-WEBUI) là dự án riêng của cùng tác giả, Luc chỉnh lại cho Grbl_ESP32 (wiki Grbl_ESP32).
@@ -165,7 +187,7 @@ Docs cần sửa sau: docs/04 dòng bảng "−10 −1 100% +1 +10 | ghi đè t�
 ## 7b. Ý định để sau (chưa giao ai)
 | Việc | Trạng thái |
 |---|---|
-| Trang cứu hộ thay `index.html.gz` (5d) | chờ chủ dự án: chỗ để trong repo (đề xuất `firmware_ui/`), thứ tự |
+| ~~Trang cứu hộ thay `index.html.gz` (5d)~~ | **xong 29/11**: là WebUI mới (cách B, `webui/`), không có trang riêng, không cần `firmware_ui/` |
 | Giao diện chính trên điện thoại (5e) | đề xuất làm trước trang cứu hộ; Claude chụp 390 px rồi liệt kê |
 | Mật khẩu telnet bằng sửa firmware (5b) | không làm; dùng mật khẩu Wi-Fi |
 | Cam cố định trên khung | sau Wi-Fi |

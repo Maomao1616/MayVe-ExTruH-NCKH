@@ -83,7 +83,7 @@ Tệp cấu hình trên mạch: `ConfigNCKH-16.yaml`. Sửa được ngay trên 
 | F12 | Gửi từng dòng chờ `ok`: 1500 dòng ở F3000 không nhảy Run / Idle | cách gửi hiện tại là đủ |
 | F13 | (13/11/2026) Gửi từng dòng chờ `ok` qua USB 115200 đạt **~125 dòng/giây** (124–130, mọi độ dài đoạn); hàng đợi chuyển động **15 khối**; `G4` bắt máy chạy hết hàng đợi rồi mới chờ | ước tính thời gian tính giới hạn này (`EST_LINES_PER_S`, `EST_DWELL_FLUSH_S`); nét cong ghi bằng G2/G3 |
 | F14 | (13/11/2026) **G2/G3 chạy đúng và đủ tốc** (vòng R10 ở 8000: 5,7 s, hàng đợi đầy) | `drawing/arcs.py` |
-| F15 | (13/11/2026) Tốc độ báo trong `FS:` (biểu đồ Tốc độ thật) **cao hơn thật tới 1,41 lần** tùy hướng chạy (máy CoreXY: vòng G2 thật ~7 900 mm/phút, biểu đồ 10 000–11 300; đường ngang G0 10 000 báo 14 142) | đọc tốc độ thật bằng quãng đường ÷ thời gian, không đọc số trên biểu đồ ([12](12_VIEC_CAN_LAM.md) mục 4.3: sửa biểu đồ) |
+| F15 | (13/11/2026) Tốc độ báo trong `FS:` (biểu đồ Tốc độ thật) **cao hơn thật tới 1,41 lần** tùy hướng chạy (máy CoreXY: vòng G2 thật ~7 900 mm/phút, biểu đồ 10 000–11 300; đường ngang G0 10 000 báo 14 142) | đọc tốc độ thật bằng quãng đường ÷ thời gian, không đọc số trên biểu đồ ([P00](../scripts/P00-viec-can-lam.md) mục 4.3: sửa biểu đồ) |
 | F16 | (13/11/2026) Servo sau Home: bấm Home bút nhảy lên Z5, Home xong có lúc **tụt về chỗ cũ** hoặc giật rồi đứng ở Z5 | không ảnh hưởng nhiều (chủ dự án). 17/11: nghi do xung điều khiển trong firmware, không do mã; nút bút đổi sang `G90 G0 Z…` để so với `$J=` ([11](11_THU_NGHIEM.md) B2); tụt thì xem Terminal có `pen re-lift not sent`. **18/11: chốt, thôi.** Bấm nút bút liên tục (đổi Lên / Giữa / Xuống nhanh) thì có lúc servo **nhảy xung và giật về vị trí 1250** (chủ dự án ghi "1250 ms"; dải xung cấu hình là 1350–1950 µs, tôi chưa kiểm số này); dùng bình thường không ảnh hưởng. Coi là giới hạn xung của firmware, không sửa mã |
 
 ## 6. Kết quả thử máy
@@ -104,7 +104,7 @@ Tệp cấu hình trên mạch: `ConfigNCKH-16.yaml`. Sửa được ngay trên 
 
 ## 7. Còn phải thử ⏳
 
-Gộp về một danh sách ở [11_THU_NGHIEM.md](11_THU_NGHIEM.md) nhóm B (còn: laptop yếu; tiếng "khực" góc trái hết với 2700 / 0,02 từ 22/11; bản vẽ có G2/G3 và servo F16 đã xong 18/11; mất bước, junction 0,03, DIP3 SpreadCycle, Home, Z, Tiếp tục đã xong 17/11). `G4 P` tính bằng giây: không còn quan trọng vì chờ mặc định 0, không có `G4`.
+Gộp về một danh sách ở [P00-thu-nghiem.md](../scripts/P00-thu-nghiem.md) nhóm B (còn: laptop yếu; tiếng "khực" góc trái hết với 2700 / 0,02 từ 22/11; bản vẽ có G2/G3 và servo F16 đã xong 18/11; mất bước, junction 0,03, DIP3 SpreadCycle, Home, Z, Tiếp tục đã xong 17/11). `G4 P` tính bằng giây: không còn quan trọng vì chờ mặc định 0, không có `G4`.
 
 ## 8. Ghi chú điện tử cho người nối dây
 
@@ -113,3 +113,20 @@ Gộp về một danh sách ở [11_THU_NGHIEM.md](11_THU_NGHIEM.md) nhóm B (c�
 - Nguồn 24 V cho mô-men tốt hơn ở tốc độ cao (MKS nhận 12–24 V, XL4005 nhận tới ~32 V) ⚠ kiểm các thiết bị 12 V khác.
 - Chân `gpio.34–39` chỉ đọc vào, không có điện trở kéo lên bên trong → cần kéo lên ngoài.
 - Dừng khẩn cấp thật = **nút cắt nguồn 12 V**, không qua phần mềm (FluidNC không hỗ trợ nút E-Stop trực tiếp).
+
+### 8.1 Chân UART phụ (EXP2) và cách nối ESP32-S3
+
+Đo trên bo MKS ngày 28/11/2026 bằng đồng hồ vạn năng (chi tiết + cách đo: [phiếu P01](../scripts/P01-esp32-s3-cau-noi-27-11.md) mục 2.1a):
+
+| Chân EXP2 | Vị trí trên bo | Dùng làm gì |
+|---|---|---|
+| **IO19** | góc trên phải | **RX của MKS** (ESP gửi vào) — đo 3,1 V khi ESP chạy; để hở 0,13 V (28/11) |
+| **IO23** | giữa hàng dưới, cạnh nút RESET | **TX của MKS** (MKS gửi ra) — không trở kéo |
+| **GND** | góc trên trái | GND chung |
+| RESET | chân 8 của EXP2 | không đụng |
+
+- Dây nối: ESP **GPIO17 (TX) → IO19**, ESP **GPIO18 (RX) ← IO23**, GND chung. Chân 17 / 18 chọn tùy ý, đổi được trong mã ESP (`MKS_TX_PIN`, `MKS_RX_PIN`).
+- UART1 mặc định của lõi ESP32-S3 2.0.17 là RX 15 / TX 16 (`HardwareSerial.h:146-159`); 17 / 18 là mặc định của S2 — chỉ là mặc định, không bắt buộc. (Đính chính 29/11: trước đó ghi nhầm 17 / 18 là mặc định của S3; nguồn `scripts/P01-esp32-s3-cau-noi-27-11.md:97`.)
+- **IO18 của MKS không dùng**; trùng số với GPIO18 của ESP chỉ là tình cờ (hai chip khác nhau).
+- Cấu hình FluidNC: `uart1` + `uart_channel1` trong `config.yaml` (không sửa firmware); đã nạp 29/11. Đo 28/11 chưa xác nhận TX; **29/11 chạy thật qua ESP nên TX hoạt động**.
+- Nguồn ESP: Mini560 5 V từ nguồn máy, chung GND; xem cảnh báo phía trên (servo giật dòng có thể làm ESP khởi động lại).

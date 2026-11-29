@@ -149,7 +149,7 @@ Tài liệu đánh số từ nhỏ đến lớn. Người đọc lần đầu đ
 | 08 | [08_QUYET_DINH_THIET_KE.md](08_QUYET_DINH_THIET_KE.md) | chọn gì, vì sao | Lý do lựa chọn |
 | 09 | [09_HUONG_PHAT_TRIEN.md](09_HUONG_PHAT_TRIEN.md) | ý tưởng để dành: nguồn nét mới, nhiều người dùng, IoT, ESP32 | Hướng phát triển |
 | 10 | [10_TAB_BETA_PDF.md](10_TAB_BETA_PDF.md) | tab Beta in trang PDF: thuật toán chữ, thư viện, hằng số, cách gỡ, kế hoạch Soạn font | Văn bản Word → bản vẽ |
-| 11 | [11_THU_NGHIEM.md](11_THU_NGHIEM.md) | **danh sách việc cần thử**, cách đo bề rộng nét / tông, bài thử máy, mẫu gửi kết quả | Thực nghiệm |
-| 12 | [12_VIEC_CAN_LAM.md](12_VIEC_CAN_LAM.md) | đã xong (từ khóa + hằng chốt), cần bạn chọn, cần thử, làm tiếp | (sổ làm việc) |
+| 11 | [11_THU_NGHIEM.md](11_THU_NGHIEM.md) | cách đo bề rộng nét / tông, thang tông, bảng công cụ đo, số mô phỏng, mẫu gửi kết quả (danh sách bài cần thử nằm ở phiếu P00) | Thực nghiệm |
+| — | [P00-viec-can-lam.md](../scripts/P00-viec-can-lam.md) và [P00-thu-nghiem.md](../scripts/P00-thu-nghiem.md) | **phiếu, không phải tài liệu**: việc cần làm, tình trạng, bài thử (lịch sử làm và việc tiếp nằm ở `scripts/`) | (sổ làm việc) |
 
 Cài đặt và chạy phần mềm: [README.md](../README.md) ở thư mục gốc.

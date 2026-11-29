@@ -130,7 +130,7 @@ với mỗi dòng:
 hết dòng: chờ 2 báo cáo Idle MỚI liên tiếp → xong
 ```
 
-**Vì sao gửi từng dòng mà máy vẫn chạy liền:** FluidNC trả `ok` ngay khi dòng **vào hàng đợi chuyển động** (planner, 16 khối), chưa phải khi chạy xong. Hàng đợi đầy thì `ok` bị giữ lại. Vậy hàng đợi luôn đầy mà không cần đếm ký tự bộ đệm. Thử 1500 dòng ở F3000: không nhảy Run / Idle. Chỉ khi đoạn nét **rất ngắn** ở tốc độ rất cao mới có thể "đói lệnh". Muốn biết chắc thì cần ghi số liệu `Bf:` theo thời gian (việc cần làm, [12_VIEC_CAN_LAM.md](12_VIEC_CAN_LAM.md)).
+**Vì sao gửi từng dòng mà máy vẫn chạy liền:** FluidNC trả `ok` ngay khi dòng **vào hàng đợi chuyển động** (planner, 16 khối), chưa phải khi chạy xong. Hàng đợi đầy thì `ok` bị giữ lại. Vậy hàng đợi luôn đầy mà không cần đếm ký tự bộ đệm. Thử 1500 dòng ở F3000: không nhảy Run / Idle. Chỉ khi đoạn nét **rất ngắn** ở tốc độ rất cao mới có thể "đói lệnh". Muốn biết chắc thì cần ghi số liệu `Bf:` theo thời gian (việc cần làm, [P00-viec-can-lam.md](../scripts/P00-viec-can-lam.md)).
 
 **Vì sao cần 2 báo cáo Idle mới:** một báo cáo Idle đơn lẻ có thể được tạo ngay trước khi khối cuối bắt đầu chạy.
 

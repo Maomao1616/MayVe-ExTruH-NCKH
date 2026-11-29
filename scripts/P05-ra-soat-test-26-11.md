@@ -1,5 +1,6 @@
 # Rà soát bộ test backend — chỉ đọc, chỉ đề xuất
 
+> **Ngày tạo:** 26/11/2026 (vào scripts 29/11) · **Cập nhật:** 29/11/2026
 > ✅ Đã xử lý 26/11/2026; chuyển từ `data/ra-soat-test.md` sang `scripts/` ngày 29/11 để lưu lịch sử. Kết quả đã chốt ở `docs/12` mục 1 (siết 16 bài chỉ kiểm mã 200 / 400, xóa 1 bài trùng, giữ `test_arcs::test_default_delays_are_zero_so_no_g4`). Nội dung bên dưới giữ nguyên.
 
 Ngày 26/11/2026 · Cline · Không sửa mã, không sửa test. Tệp này chỉ để chủ dự án quyết.

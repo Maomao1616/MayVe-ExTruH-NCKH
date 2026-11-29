@@ -142,10 +142,10 @@ links/     nói chuyện với máy: serial thật (pyserial), Wi-Fi telnet ho�
 | `services/beta_pdf/` | tab Beta in trang PDF, tách riêng để gỡ ([10_TAB_BETA_PDF.md](10_TAB_BETA_PDF.md)) |
 | `links/protocol.py` | đọc từng dòng máy gửi (trạng thái, `ok`, `error`, `ALARM`, `MSG`); lệnh nào là chỉ đọc; tên mã lỗi |
 | `links/serial_link.py` · `telnet_link.py` · `sim_link.py` · `base.py` | cổng COM thật · Wi-Fi (TCP cổng 23) · máy giả · khuôn chung |
-| `links/esp_link.py` · `api/device.py` | kiểu kết nối `esp`: ESP32-S3 tự gọi vào `/api/device/ws` (WebSocket, chìa khóa `data/esp_key.txt`); dòng tác vụ vào kho ESP, `ok` trả sớm, tiến độ / điểm dừng theo số dòng ESP báo đã chạy. Mã chạy trên ESP: `esp/esp.ino` ([P01](../scripts/P01-esp32-s3-cau-noi.md) mục 3) |
+| `links/esp_link.py` · `api/device.py` | kiểu kết nối `esp`: ESP32-S3 tự gọi vào `/api/device/ws` (WebSocket, chìa khóa `data/esp_key.txt`); dòng tác vụ vào kho ESP, `ok` trả sớm, tiến độ / điểm dừng theo số dòng ESP báo đã chạy. ESP rớt lúc máy **rảnh** thì tự gắn lại (`_reattach` / `_detached`, chờ `RECONNECT_GRACE_S`); rớt lúc **đang vẽ** thì báo mất ngay. ESP nối lại khi máy rảnh thì máy chủ tự gửi `abort` để xóa kho cũ (`_drop_stale_store`). Mã chạy trên ESP: `esp/esp.ino` ([P01](../scripts/P01-esp32-s3-cau-noi-27-11.md) mục 3) |
 
 ### 4.3 Luồng dữ liệu chính
-- **Điều khiển:** nút → `api.js` → `/api/command | realtime | jobs` → `MachineService` (kiểm chung một cửa) → `JobRunner` (gửi từng dòng) → `SerialLink` / `TelnetLink` / `SimLink` → mạch (các đường nối và sơ đồ: [07](07_MANG_KET_NOI_TRIEN_KHAI.md) mục 1–3). Trạng thái đi ngược lại qua `state.js` ([04_TAB_DIEU_KHIEN.md](04_TAB_DIEU_KHIEN.md) mục 3–4).
+- **Điều khiển:** nút → `api.js` → `/api/command | realtime | jobs` → `MachineService` (kiểm chung một cửa) → `JobRunner` (gửi từng dòng) → `SerialLink` / `TelnetLink` / `EspLink` / `SimLink` → mạch (các đường nối và sơ đồ: [07](07_MANG_KET_NOI_TRIEN_KHAI.md) mục 1–3). Trạng thái đi ngược lại qua `state.js` ([04_TAB_DIEU_KHIEN.md](04_TAB_DIEU_KHIEN.md) mục 3–4).
 - **Tạo bản vẽ:** chọn tệp → trình duyệt thu nhỏ ảnh → `/api/draw/import` → tác vụ nền ở tiến trình con → nét lưu trong RAM → trình duyệt kéo thả khung → `/api/draw/gcode` → `/api/draw/drafts` (lưu đĩa) → tab Điều khiển nạp bản thảo ([05_TAB_TAO_BAN_VE.md](05_TAB_TAO_BAN_VE.md) mục 4).
 
 ---
@@ -286,7 +286,7 @@ Lớp `polish.css` nạp sau cùng; xóa dòng `<link>` của nó là quay về 
 
 | Kiểm | Cách | Báo gì |
 |---|---|---|
-| Test máy chủ | trong `backend`, đã bật venv: `python -m pytest` | số bài đạt / hỏng; hỏng = có chỗ khác bị ảnh hưởng. Số lượng hiện hành xem ở [12_VIEC_CAN_LAM.md](12_VIEC_CAN_LAM.md), không lặp số ở đây |
+| Test máy chủ | trong `backend`, đã bật venv: `python -m pytest` | số bài đạt / hỏng; hỏng = có chỗ khác bị ảnh hưởng. Số lượng hiện hành xem ở [P00-viec-can-lam.md](../scripts/P00-viec-can-lam.md), không lặp số ở đây |
 | Test giao diện | ở thư mục gốc: `node --test` kèm các tệp `frontend/tests/*.mjs` (Windows: truyền đường dẫn tệp) | như trên |
 | Xem giao diện | sửa Python thì tắt và chạy lại server; trình duyệt **Ctrl+F5**; **F12 → Console** xem dòng đỏ | lỗi chữ, nút không chạy |
 | Thử bằng máy giả | Cài đặt → Kết nối → `sim` | mọi nút chạy được khi chưa có máy |

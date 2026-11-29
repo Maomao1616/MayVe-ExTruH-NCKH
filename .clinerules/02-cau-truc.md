@@ -7,7 +7,7 @@ backend/     app/{api,links,services,auth.py,main.py} · tests/ · tests/draw_te
 tools/       export_context.py · ink_sim.py · ink_real.py · do_thoi_gian.py · make_test_gcode.py · tone_read.py · log_read.py · style_preview.py · mo_phong_gui_lenh.py · do_duong_truyen.py · probe_vpype.py · dong_goi.ps1 (mỗi công cụ đo gì: docs/11 mục 9.1)
 launcher/    bật / tắt bằng icon (Windows)
 data/        không lên Git: bản thảo, macro, hồ sơ, sao lưu, PIN
-scripts/     phiếu giao việc cho AI + tài liệu chuẩn bị (lên Git; xem scripts/README.md)
+scripts/     PHIẾU: việc cần làm + lịch sử làm (P00 = sổ việc và bài thử), phiếu giao AI, tài liệu chuẩn bị (lên Git; xem scripts/README.md). docs/ chỉ giữ kiến thức, dữ liệu, quyết định cuối
 webui/       mã nguồn WebUI nạp vào mạch (fork MitchBradley, GPL-3.0); giữ mọi id, xem webui/README.md
 esp/         mã ESP32-S3 cầu nối (esp.ino, Arduino) + build.ps1 + README.md; bi_mat.h không lên Git
 ```

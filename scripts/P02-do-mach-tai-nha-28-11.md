@@ -1,6 +1,20 @@
 # P02 — Đo và kiểm mạch MKS tại nhà (USB → telnet → tên miền → bộ nhớ → WebUI mới)
 
+> **Ngày tạo:** 28/11/2026 · **Cập nhật:** 29/11/2026
 > Phiếu cho **chủ dự án** làm trên mạch thật, tối 28/11/2026. AI không bấm gì trên mạch. Mỗi bước ghi số vào **bảng kết quả** ở cuối, gửi lại cho AI.
+> **Tình trạng 29/11/2026:** chặng A (USB), B (telnet), C (Cloudflare) **đã có số đo**; chặng D (bộ nhớ flash) và E (nạp WebUI mới) **chưa làm** — bảng kết quả điền 6/13 dòng.
+
+## 0. Thông số đã chốt (đo trên mạch thật)
+
+| Thông số | Giá trị | Đơn vị | Nguồn | Ngày |
+|---|---|---|---|---|
+| USB `$G` (giữa) | 9,0 | ms | `tools/do_duong_truyen.py --port COM5`, 20 lần | 28/11 |
+| USB `?` (giữa) | 8,2 | ms | cùng lệnh | 28/11 |
+| Telnet `$G` (giữa) | 16,3 | ms | `--host <IP mạch>`, 20 lần | 28/11 |
+| Telnet `?` (giữa) | 15,4 | ms | cùng lệnh | 28/11 |
+| Cloudflare `--url` (giữa) | 129,7 | ms | `--url`, 19 lần, đo từ PC | 28/11 |
+| `$WiFi/PsMode` | `None` | — | ảnh chủ dự án gửi | 28/11 |
+| Cổng COM | COM5 (MKS), COM6 (ESP) | — | `esp/README.md` | 29/11 |
 
 ## Mục tiêu
 1. Biết Wi-Fi telnet có **ngang USB** không (cùng mạng nhà).
@@ -8,7 +22,7 @@
 3. Biết **bộ nhớ tệp** của mạch còn bao nhiêu, rồi nạp **WebUI mới** và kiểm từng nút.
 
 ## Năm chặng, bảy bước (tên dùng chung cả dự án)
-Phiếu này là **chỗ chủ** của cách thử mạng trên mạch. Tài liệu khác chỉ trỏ về đây, không chép lại các bước: [07](../docs/07_MANG_KET_NOI_TRIEN_KHAI.md) mục 11.6 và 12.4, [11](../docs/11_THU_NGHIEM.md) bài C4–C8, [12](../docs/12_VIEC_CAN_LAM.md) mục 4.2–4.3.
+Phiếu này là **chỗ chủ** của cách thử mạng trên mạch. Tài liệu khác chỉ trỏ về đây, không chép lại các bước: [07](../docs/07_MANG_KET_NOI_TRIEN_KHAI.md) mục 11.6 và 12.4, [11](../docs/11_THU_NGHIEM.md) bài C4–C8, [12](P00-viec-can-lam.md) mục 4.2–4.3.
 
 | Chặng | Bước | Việc | Đụng máy? |
 |---|---|---|---|
@@ -24,7 +38,7 @@ Phiếu này là **chỗ chủ** của cách thử mạng trên mạch. Tài li�
                                     └──────(A) USB (mốc để so)─────────┘
 ```
 - Hiện nay máy chủ đặt **cạnh** máy vẽ: lệnh vẽ đi chặng A hoặc B, **không đi qua Cloudflare**. Cloudflare chỉ chở việc người dùng bấm trên web và trạng thái gửi lên điện thoại, mỗi lượt ~0,13 s (đo 27/11, [07](../docs/07_MANG_KET_NOI_TRIEN_KHAI.md) mục 4), nên không làm chậm bản vẽ.
-- Sau này máy chủ ở xa, mạch nối qua ESP32-S3 ([P01](P01-esp32-s3-cau-noi.md)): lúc đó lệnh vẽ **có** đi qua Cloudflare, nên mới cần kho lệnh trên ESP.
+- Sau này máy chủ ở xa, mạch nối qua ESP32-S3 ([P01](P01-esp32-s3-cau-noi-27-11.md)): lúc đó lệnh vẽ **có** đi qua Cloudflare, nên mới cần kho lệnh trên ESP.
 
 ## An toàn
 - Bước 1–5 chỉ dùng **lệnh đọc** (`$I`, `$G`, `?`, `$LocalFS/...` không có `=`): mạch không chuyển động.
@@ -125,4 +139,4 @@ Ghi **Total / Used** ở bước 1. Nạp đè được khi: `Total − Used + c
 | Bước 7: mục nào sai (số mục + ảnh) | |
 
 ## Xong khi
-Bảng kết quả đủ số; WebUI mới chạy (hoặc đã trả bản cũ); AI ghi số vào [07](../docs/07_MANG_KET_NOI_TRIEN_KHAI.md) mục 4 và 11, [11](../docs/11_THU_NGHIEM.md) bài C6–C8, [12](../docs/12_VIEC_CAN_LAM.md).
+Bảng kết quả đủ số; WebUI mới chạy (hoặc đã trả bản cũ); AI ghi số vào [07](../docs/07_MANG_KET_NOI_TRIEN_KHAI.md) mục 4 và 11, [11](../docs/11_THU_NGHIEM.md) bài C6–C8, [12](P00-viec-can-lam.md).

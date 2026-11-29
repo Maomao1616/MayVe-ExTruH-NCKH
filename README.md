@@ -54,8 +54,8 @@ Mọi thứ nằm trong `docs/`: số đo, lý do chọn cách này mà không c
 | 08 | [Quyết định thiết kế](docs/08_QUYET_DINH_THIET_KE.md) | chọn gì, vì sao |
 | 09 | [Hướng phát triển](docs/09_HUONG_PHAT_TRIEN.md) | ý tưởng để dành |
 | 10 | [Tab Beta PDF](docs/10_TAB_BETA_PDF.md) | in trang PDF: thuật toán chữ, hằng số, cách gỡ |
-| 11 | [Thử nghiệm](docs/11_THU_NGHIEM.md) | danh sách bài thử trên giấy, cách đo bề rộng nét / tông, mẫu gửi kết quả |
-| 12 | [Việc cần làm](docs/12_VIEC_CAN_LAM.md) | tình trạng, việc tiếp theo |
+| 11 | [Thử nghiệm](docs/11_THU_NGHIEM.md) | cách đo bề rộng nét / tông, bảng công cụ đo, mẫu gửi kết quả |
+| — | [Việc cần làm](scripts/P00-viec-can-lam.md) · [Bài thử](scripts/P00-thu-nghiem.md) | phiếu: tình trạng, việc tiếp theo, bài cần thử |
 | AI | [AI_START](docs/AI_START.md), [AI_CODEMAP](docs/AI_CODEMAP.md) | chỉ dành cho AI |
 
 ## Cài đặt và chạy (máy phát triển)

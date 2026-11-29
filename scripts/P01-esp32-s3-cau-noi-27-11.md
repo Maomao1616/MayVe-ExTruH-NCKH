@@ -1,7 +1,36 @@
 # P01 — ESP32-S3 làm cầu nối máy chủ ↔ mạch MKS (chuẩn bị)
 
-> Tạo 27/11/2026. Trạng thái: ⏳ **đã chuẩn bị** (đọc sơ đồ mạch, đọc mã FluidNC, mô phỏng trễ). **Chưa mua mạch, chưa có dòng mã ESP nào, chưa ghi gì xuống MKS.**
+> **Ngày tạo:** 27/11/2026 · **Cập nhật:** 29/11/2026
+> Tạo 27/11/2026. Trạng thái: ~~⏳ **đã chuẩn bị** (đọc sơ đồ mạch, đọc mã FluidNC, mô phỏng trễ). **Chưa mua mạch, chưa có dòng mã ESP nào, chưa ghi gì xuống MKS.**~~ → 🟡 **29/11/2026: đã mua ESP32-S3 N16R8, đã viết mã ESP, đã nạp và chạy trên chip thật** (fw 0.2); còn nút dừng cứng, trang cài Wi-Fi, thử C12 (Tiếp tục sau tự dừng).
 > Quyết định gốc: `docs/08_QUYET_DINH_THIET_KE.md` P52. Tài liệu chính: `docs/07_MANG_KET_NOI_TRIEN_KHAI.md` mục 4 (số đo trễ), mục 13 (thiết kế).
+
+## 0. Thông số đã chốt (29/11/2026)
+
+| Thông số | Giá trị | Đơn vị | Nguồn | Ngày |
+|---|---|---|---|---|
+| Kho dòng trên ESP | 5000 | dòng | `esp/esp.ino:33` `STORE_LINES` | 27/11 |
+| Nạp trước | 2000 | dòng | `esp/esp.ino:35` `PREFILL_LINES` | 27/11 |
+| Cỡ gói | 200 | dòng | `backend/app/links/esp_link.py:37` `CHUNK_LINES` | 28/11 |
+| Hỏi `?` | 100 | ms | `esp/esp.ino:37` `POLL_MS` | 27/11 |
+| Tự dừng khi mất máy chủ | 6 | s | `esp/esp.ino:40` `SERVER_LOST_MS` | 29/11 |
+| Heartbeat WebSocket (ping / chờ pong) | 10 / 8 | s | `esp/esp.ino:41-42` `HB_PING_MS` / `HB_PONG_MS` | 29/11 |
+| ESP coi là mất tin | 8 | s | `esp_link.py:44` `LINK_SILENT_S` | 29/11 |
+| Chờ ESP nối lại (máy rảnh) | 25 | s | `esp_link.py:42` `RECONNECT_GRACE_S` | 29/11 |
+| UART ESP ↔ MKS | 115200 | baud | `esp/esp.ino:31` `MKS_BAUD` | 27/11 |
+| Chân UART | GPIO17 TX, GPIO18 RX | — | `esp/esp.ino:29-30` | 27/11 |
+| Chân EXP2 | IO19 = RX của MKS, IO23 = TX của MKS, GND chung | — | đo 28/11 (mục 2.1a) | 28/11 |
+| Nút tạm dừng cứng | `gpio.34:low` | — | `config.yaml` mục `control:` | 27/11 |
+| Nguồn ESP | Mini560 5 V, chung GND | V | chủ dự án | 27/11 |
+
+## 0.1 Kết quả đã làm
+
+| Ngày | Việc | Kết quả |
+|---|---|---|
+| 27/11 | Đọc sơ đồ MKS, đọc mã FluidNC, mô phỏng trễ | ✅ |
+| 28/11 | Đo chân EXP2 bằng đồng hồ | ✅ IO23 không trở kéo, RESET 5,5 kΩ, GND thông, 3V3 = 3,3 V |
+| 28/11 | Viết mã ESP (Arduino + PlatformIO), biên dịch | ✅ 43 s, RAM 14,4 %, flash 13,4 % |
+| 29/11 | Nạp và chạy trên chip thật | ✅ vẽ hết tệp 1348 dòng; tắt máy chủ → tự `!` |
+| 29/11 | Sửa ngưỡng: 2 → 6 s, thêm `RECONNECT_GRACE_S` 25 s, tách hai lõi | ✅ |
 
 ## 1. Mục tiêu
 Máy chủ (PC nhà, sau này server cloud) chạy phần mềm như hiện nay. Quanh máy vẽ chỉ có **một ESP32-S3 N16R8**: tự gọi ra tên miền (WebSocket bảo mật) qua Cloudflare, nhận G-code theo gói, giữ trong kho, tự gửi từng dòng xuống MKS qua dây UART. USB, Wi-Fi telnet và điểm phát dự phòng của MKS **giữ nguyên** (thêm một phương pháp, không thay). Nút dừng cứng nối **thẳng MKS**, không qua ESP.
@@ -66,7 +95,7 @@ ESP32-S3 GND ─── EXP2 chân 9 (GND)  ── GND của Mini560
 Mini560 5V   ──► chân 5V của ESP32-S3       (không nối gì sang 5V / 3V3 của MKS)
 Nút Tạm dừng: J11 chân tín hiệu (IO34) ── nút ── GND của J11
 ```
-Chân UART phía ESP32-S3: đề xuất **GPIO17 (TX), GPIO18 (RX)**. **Sửa 29/11:** đây *không* phải chân mặc định của S3. Lõi Arduino 2.0.17 đặt UART1 mặc định của S3 là RX 15 / TX 16 (`HardwareSerial.h:146-159`); 17 / 18 là mặc định của S2. `esp.ino` truyền chân rõ ràng ở `MKS.begin(..., MKS_RX_PIN, MKS_TX_PIN)` nên chân nào cũng dùng được. Bo mua về (ảnh 29/11, module ghi `ESP32-S3-N16R8`) có chân 17, 18 ở hàng trái, cạnh 16 và 8; đèn RGB ở GPIO48 (`variants/esp32s3/pins_arduino.h:13`). ESP32-S3 định tuyến UART qua ma trận GPIO nên đổi được; **tránh** GPIO0, 3, 45, 46 (khởi động), 19, 20 (USB), 26–37 (flash / PSRAM octal của bản N16R8). Kiểm sơ đồ bo ESP32-S3 thật trước khi đấu.
+Chân UART phía ESP32-S3: đề xuất **GPIO17 (TX), GPIO18 (RX)**. **Sửa 29/11:** đây *không* phải chân mặc định của S3. Lõi Arduino 2.0.17 đặt UART1 mặc định của S3 là RX 15 / TX 16 (`HardwareSerial.h:146-159`); 17 / 18 là mặc định của S2. `esp.ino` truyền chân rõ ràng ở `MKS.begin(..., MKS_RX_PIN, MKS_TX_PIN)` nên chân nào cũng dùng được. Bo mua về (ảnh 29/11, module ghi `ESP32-S3-N16R8`) có chân 17, 18 ở hàng trái, cạnh 16 và 8; đèn RGB ở GPIO48 (`variants/esp32s3/pins_arduino.h:13`). ESP32-S3 định tuyến UART qua ma trận GPIO nên đổi được; **tránh** GPIO0, 3, 45, 46 (khởi động), 19, 20 (USB), 26–37 (flash / PSRAM octal của bản N16R8), 43, 44 (cổng log), 48 (đèn RGB) — **chưa kiểm chứng trên bo** (mới đọc mã lõi và tài liệu, chưa đo từng chân). Kiểm sơ đồ bo ESP32-S3 thật trước khi đấu.
 
 ### 2.3 Cấu hình MKS cần thêm (đề xuất; **chủ dự án tự ghi xuống mạch**, sao lưu trước)
 Khóa đã kiểm trong mã FluidNC ở `D:\FluidNC-4.1.1` (`Uart.cpp`, `UartChannel.h`, `Control.cpp`, `MachineConfig.cpp` dòng 60–61), chưa thử trên mạch:
@@ -118,11 +147,11 @@ Cổng phụ vào cùng danh sách kênh với USB (`UartChannel.cpp` dòng 36):
 | C. Kho ESP 5000 dòng, gói 1000, nạp trước 2000 | ~11,9 s, 0 khựng | 11,8–14,9 s, **0 khựng** (5 hạt) |
 
 **Chốt (mô hình, đo lại khi có mạch):**
-- ESP giữ **kho ≥ 5000 dòng** (~100 KB, để trong PSRAM 8 MB); máy chủ gửi **gói ~1000 dòng**; ESP **nạp trước ~2000 dòng** (hoặc cả bài nếu ngắn hơn) rồi mới bắt đầu.
+- ESP giữ **kho ≥ 5000 dòng** (~100 KB, để trong PSRAM 8 MB); máy chủ gửi ~~gói ~1000 dòng~~ → **đề xuất ~1000 dòng, thực tế 200 dòng** (`esp_link.py:37` `CHUNK_LINES`; 29/11); ESP **nạp trước ~2000 dòng** (hoặc cả bài nếu ngắn hơn) rồi mới bắt đầu.
 - ESP gửi xuống MKS theo **đếm ký tự tại chỗ** (tổng byte chưa có `ok` ≤ bộ đệm nhận của MKS; mặc định kênh 256 byte, cổng UART phụ **chưa kiểm**: thử từ 128 byte cho an toàn).
 - **Máy chủ quyết định, ESP thực hiện:** máy chủ giữ PIN, khóa chuyển động, nhật ký, quyết định chạy / dừng / chạy tiếp; ESP báo về số dòng đã được `ok` để máy chủ biết vị trí (dùng cho "Tiếp tục từ điểm dừng").
 - **Ký tự tức thời** (`?` `!` `~` Ctrl-X) máy chủ gửi thì ESP chuyển **ngay**, không xếp sau kho. Ctrl-X: ESP **xóa kho**.
-- **Mất kết nối với máy chủ quá N giây khi đang vẽ: ESP tự gửi `!`** (tạm dừng) xuống MKS. N đề xuất 2 s (chưa chốt; ngắn hơn thì dừng oan khi mạng giật).
+- **Mất kết nối với máy chủ quá N giây khi đang vẽ: ESP tự gửi `!`** (tạm dừng) xuống MKS. ~~N đề xuất 2 s (chưa chốt; ngắn hơn thì dừng oan khi mạng giật)~~ → **N = 6 s, chốt 29/11** (`SERVER_LOST_MS`, `esp.ino:40`); lý do: 4G 29/11 có lúc lặng 4–10 s, 2 s làm ESP dừng oan.
 - Giữ kết nối liên tục (mở mới mất ~1,75 s, đo 27/11).
 
 ### 3.1 Giao thức máy chủ ↔ ESP (bản nháp, để bàn)
@@ -162,9 +191,9 @@ Cách c, đọc mã FluidNC 4.1.1 (`UartChannel.h:68-79`, `Channel.cpp:242-300`)
 | 1 | Đọc sơ đồ, chọn chân (mục 2) | Claude | bảng chân | ✅ 27/11 (chưa đo) |
 | 2 | Mô phỏng trễ, chốt kho / gói / nạp trước (mục 3) | Claude | `tools/mo_phong_gui_lenh.py` + `tests/test_mo_phong_gui_lenh.py` | ✅ 27/11 (mô hình) |
 | 3 | Đo bằng đồng hồ: IO19, IO23 không dính tụ / điện trở lạ; J11 đủ kéo lên | chủ dự án | ảnh + số | 🟡 28/11: IO23 / IO19 / GND / RESET xong (mục 2.1a); còn TX sau khi khai `uart1` và J11 |
-| 4 | Mua ESP32-S3 N16R8; chụp sơ đồ chân bo mua về | chủ dự án | ảnh | ⏳ |
-| 5 | ESP giả trong test + `links/esp_link.py` + `api/device.py` (`/api/device/ws`, chìa khóa `data/esp_key.txt`) + chọn chế độ ở Cài đặt | Claude | `backend/tests/test_esp_link.py` 11 bài: tác vụ chạy hết, cửa sổ nhỏ, lỗi đúng dòng, mất ESP, hủy xóa kho, `pong` khi chưa nối MKS, chìa khóa sai / đúng; `esp` thuộc `REAL_MODES` | ✅ 28/11 (ESP giả) |
-| 6 | Mã ESP32-S3 Arduino `esp/esp.ino`: Wi-Fi (trong `bi_mat.h`), WebSocket TLS, kho 5000 dòng PSRAM, nạp trước 2000 dòng / 300 ms, đếm ký tự 128 byte, tự hỏi `?` 0,1 s, tự `!` sau 2 s mất máy chủ, đèn RGB | Claude viết, chủ dự án nạp (`esp/build.ps1`) | thử theo `esp/README.md` (MKS **không lắp bút / nhấc bút**) | 🟡 28/11 viết xong, **biên dịch được** bằng PlatformIO (chủ dự án chạy; RAM 14,4 %, flash 13,4 %); chưa nạp; chưa có trang cài Wi-Fi; 28/11 **ESP xác minh chứng chỉ máy chủ** (`chung_chi.h`: ISRG X1/X2 + SSL.com, kiểm bằng openssl; chưa có gốc Google Trust Services); **29/11 nạp, chạy trên chip thật**, fw 0.2: tách hai lõi, `!` sau **6 s**, heartbeat 10 / 8 s, tối đa 3 mạng Wi-Fi (`WiFiMulti`), log `alive` (chi tiết `esp/README.md`) |
+| 4 | Mua ESP32-S3 N16R8; chụp sơ đồ chân bo mua về | chủ dự án | ảnh | ✅ 29/11 (đã mua, chạy thật; sơ đồ chân bo: `esp/README.md` mục "Bo ESP của chủ dự án") |
+| 5 | ESP giả trong test + `links/esp_link.py` + `api/device.py` (`/api/device/ws`, chìa khóa `data/esp_key.txt`) + chọn chế độ ở Cài đặt | Claude | `backend/tests/test_esp_link.py` ~~11 bài~~ → **15 bài** (29/11): tác vụ chạy hết, cửa sổ nhỏ, lỗi đúng dòng, mất ESP, hủy xóa kho, `pong` khi chưa nối MKS, chìa khóa sai / đúng; `esp` thuộc `REAL_MODES` | ✅ 28/11 (ESP giả) · ✅ 29/11 chạy thật |
+| 6 | Mã ESP32-S3 Arduino `esp/esp.ino`: Wi-Fi (trong `bi_mat.h`), WebSocket TLS, kho 5000 dòng PSRAM, nạp trước 2000 dòng / 300 ms, đếm ký tự 128 byte, tự hỏi `?` 0,1 s, tự `!` sau 6 s mất máy chủ, đèn RGB | Claude viết, chủ dự án nạp (`esp/build.ps1`) | thử theo `esp/README.md` (MKS **không lắp bút / nhấc bút**) | 🟡 28/11 viết xong, **biên dịch được** bằng PlatformIO (chủ dự án chạy; RAM 14,4 %, flash 13,4 %); ~~chưa nạp~~ → **đã nạp 29/11**; chưa có trang cài Wi-Fi; 28/11 **ESP xác minh chứng chỉ máy chủ** (`chung_chi.h`: ISRG X1/X2 + SSL.com, kiểm bằng openssl; chưa có gốc Google Trust Services); **29/11 nạp, chạy trên chip thật**, fw 0.2: tách hai lõi, `!` sau **6 s**, heartbeat 10 / 8 s, tối đa 3 mạng Wi-Fi (`WiFiMulti`), log `alive` (chi tiết `esp/README.md`); **fw 0.3 (29/11, biên dịch được cả hai chế độ, chưa nạp, chưa thử chip):** nhật ký sự kiện gửi lên máy chủ (`data\server-loi.txt`) + cổng cài Wi-Fi bằng điện thoại (`PORTAL_PASS`, NVS 3 mạng) + ngừng `ws.loop()` khi mất Wi-Fi |
 | 7 | Thêm `uart1` / `uart_channel1` / `control` vào cấu hình MKS | chủ dự án ghi xuống mạch | `$CD` in ra có mục mới; `$I` ổn | 🟡 29/11 AI soạn `data/nap_mach_esp/ConfigFinal.yaml` (= bản trên mạch 28/11 17:07 + 2 dòng `uart_channel1: uart_num: 1`, CRLF, SD vẫn `NO_PIN`); ✅ 29/11 chủ dự án nạp; IO19 = 3,1 V khi ESP chạy; `$I` qua ESP ra `[VER:4.1 FluidNC v4.1.1 ...]` (`control` / nút cứng chưa thêm) |
 | 8 | Đo thật: số dòng/giây, khựng (Biểu đồ + `log_read.py`), rút mạng giữa bản vẽ | chủ dự án | bài C7–C9 ở `docs/11` | 🟡 29/11 Wi-Fi nhà: tệp 1348 dòng hết 100 % (~1 ph 50 s), hàng đợi máy giữ 15 khối suốt bài (không khựng), trạng thái web trễ ~0,5–1 s; 4G điện thoại: TCP đứt ~1 lần/phút (`esp/README.md`); tắt backend giữa bài → ESP tự tạm dừng (đèn tím) ✅; **chưa thử rút Wi-Fi của ESP giữa bài** |
 
