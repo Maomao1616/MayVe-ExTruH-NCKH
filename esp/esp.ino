@@ -251,7 +251,8 @@ static void readMks() {
       if (mksLen) { cntMks++; onMksLine(mksLine); }
       mksLen = 0;
     } else if (mksLen < sizeof(mksLine) - 1) {
-      mksLine[mksLen++] = c;
+      // 30/11: byte rac (>= 0x80, dieu khien) tu MKS -> '?'. Truoc do chui vao khung JSON, may chu bao "Invalid UTF-8" va ngat WebSocket (code 1007).
+      mksLine[mksLen++] = ((uint8_t)c >= 0x80 || ((uint8_t)c < 0x20 && c != '\t')) ? '?' : c;
     }
   }
 }
