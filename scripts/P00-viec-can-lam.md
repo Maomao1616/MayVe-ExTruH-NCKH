@@ -1,6 +1,6 @@
 # P00 — Việc cần làm và tình trạng (sổ làm việc)
 
-> **Ngày tạo:** 29/11/2026 (chuyển từ docs/12) · **Cập nhật:** 29/11/2026
+> **Ngày tạo:** 29/11/2026 (chuyển từ docs/12) · **Cập nhật:** 30/11/2026
 > Phiếu gốc, số 0 = mở đầu tiên mỗi phiên. **Chuyển từ `docs/12` ngày 29/11/2026** theo yêu cầu chủ dự án: docs giữ kiến thức, dữ liệu, quyết định cuối; phiếu giữ **việc cần làm và lịch sử làm**. Bài thử trên giấy / máy: [P00-thu-nghiem.md](P00-thu-nghiem.md). Quyết định nền (đã chốt, không làm): [docs/08](../docs/08_QUYET_DINH_THIET_KE.md) mục 7. Lý do từng quyết định: [08](../docs/08_QUYET_DINH_THIET_KE.md). Ý tưởng để dành: [09](../docs/09_HUONG_PHAT_TRIEN.md).
 > Cỡ việc: **S** vài giờ · **M** nửa đến một ngày · **L** nhiều ngày. Cập nhật 29/11/2026.
 > **Quy ước:** việc xong thì tick ✅ + ngày ở đây, rồi chép **kiến thức / số đo / quyết định** sang `docs/` đúng chỗ (xem [README](README.md)). Mục 3 chỉ giữ từ khóa + hằng đã chốt (lịch sử chi tiết nằm ở Git).
@@ -11,6 +11,7 @@
 | **Ngày mai (30/11)** | Chạy máy vẽ ở trường qua ESP: chỉ để chạy, không sửa mã. Wi-Fi trường có trang đăng nhập thì ESP không vào được: dùng điểm phát điện thoại. Cổng cài Wi-Fi: `http://192.168.4.1` khi ESP mất Wi-Fi 60 s | chủ dự án | `esp/README.md` (mục "Chạy ở nơi khác") |
 | **Tối 30/11** | Gửi `data\server-loi.txt` (và `server-loi.truoc.txt` nếu PC khởi động lại): tìm dòng `ESP event`, kèm giờ thấy bất thường | chủ dự án → AI | [P07](P07-loi-duong-truyen-29-11.md) mục 5 |
 | Còn mở (đường truyền ESP) | nút dừng cứng (J11 IO34); bài C12 tiếp tục sau tự dừng (cần máy vẽ); nguyên nhân rớt Wi-Fi nhà; báo lỗi chặng 1 lên web; gửi `log` có xác nhận; chết nhanh 5 lần liền của giám sát cloudflared; thêm gốc Google Trust Services nếu Cloudflare đổi CA | xem cột bên | [P07](P07-loi-duong-truyen-29-11.md) mục 4, [P01](P01-esp32-s3-cau-noi-27-11.md) |
+| **Sau chạy trường 30/11** | (1) biên dịch + nạp `esp.ino` (đã thêm lọc byte rác ở dòng 255; chưa biên dịch trên máy nào); (2) tìm nguyên nhân `HTTP 502` khi Tải cấu hình qua ESP: bấm 3 lần liên tiếp, rồi thử ở `localhost:8000` trên PC nhà; (3) ghi giờ chính xác lần 502 | chủ dự án + AI | [docs/07](../docs/07_MANG_KET_NOI_TRIEN_KHAI.md) mục 13.6 |
 | Còn mở (in giấy) | A1–A9 | chủ dự án | [P00-thu-nghiem](P00-thu-nghiem.md) mục A |
 | Chờ lệnh chủ dự án | `commit` (cây làm việc có nhiều thay đổi chưa chốt) | chủ dự án → AI | — |
 
