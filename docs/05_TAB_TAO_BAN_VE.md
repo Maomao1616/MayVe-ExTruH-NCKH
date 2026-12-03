@@ -30,11 +30,11 @@ Hai tab chỉ nối với nhau qua **bản thảo trên đĩa** (G-code + ảnh 
 
 | Nút / ô | Làm gì |
 |---|---|
-| **Chọn tệp** | **ảnh**: chỉ hiện ảnh (cắt và chỉnh sáng / tối chạy ngay trong trình duyệt, máy chủ chưa làm gì); canvas trống cho tới khi bấm **Tạo nét**. **SVG**: nhẹ nên tạo nét ngay. Chọn tệp khác thì xóa nét của tệp trước |
+| **Chọn tệp / dán ảnh (`Ctrl+V`)** | **ảnh**: chọn tệp, kéo thả, hoặc dán ảnh trực tiếp từ clipboard (`Ctrl+V`); chỉ hiện ảnh (cắt và chỉnh sáng / tối chạy ngay trong trình duyệt, máy chủ chưa làm gì); canvas trống cho tới khi bấm **Tạo nét**. **SVG**: nhẹ nên tạo nét ngay. Chọn tệp khác thì xóa nét của tệp trước |
 | **Gửi ảnh** (khách) | thay cho Tạo nét khi chưa đăng nhập: gửi ảnh + thông số cho chủ máy (xem [07](07_MANG_KET_NOI_TRIEN_KHAI.md) mục 6.4). Quản lý mở ảnh khách ở hộp thư "Ảnh khách gửi" |
 | **Tạo nét** | (chỉ ảnh) chạy xử lý ở máy chủ, nền, có thanh tiến trình. Sau lần đầu nút đổi tên thành **Tạo lại nét**. Khách (không đăng nhập) không bấm được |
 | **Hủy** (cạnh thanh tiến trình) | dừng việc tạo nét đang chạy |
-| **Bộ thông số dựng sẵn** | Chân dung / Phong cảnh / Hình vẽ 2D / Bản vẽ kỹ thuật / Chất lượng tối đa: điền sẵn tiền xử lý + kiểu nét rồi tạo lại nét. Sửa tay ô nào thì về "Tùy chỉnh" |
+| **Bộ thông số dựng sẵn** & **Gợi ý theo ảnh** | Chân dung / Phong cảnh / Hình vẽ 2D / Bản vẽ kỹ thuật / Chất lượng tối đa: điền sẵn tiền xử lý + kiểu nét rồi tạo lại nét. Nút **Gợi ý theo ảnh** (`lib/suggest.js`) phân tích nhanh ảnh đang nạp ngay trong trình duyệt (không cần mạng / mô hình AI) để đề xuất preset, chỉnh sáng và tùy chọn tách màu phù hợp rồi bấm **Áp dụng** khi đồng ý. Sửa tay ô nào thì về "Tùy chỉnh" |
 | **Tạo lại nét** | chạy lại sau khi đổi thông số tạo nét (tiền xử lý, kiểu nét, bút, màu) |
 | Ô **Sửa sai tông (lượt)** | 0 = tắt, **1 mặc định**, tối đa 3 (tham số `style.refine_passes`): tô xong dựng lại ảnh mực, thiếu thì thêm nét, thừa thì bớt, tô lại; đúng tông hơn, nhiều mực và thời gian hơn 4–8 %. Không áp cho Theo dáng ảnh và Nét viền ([06](06_THUAT_TOAN_XU_LY_ANH.md) 8.13) |
 | Ảnh gốc → **✂ Cắt ảnh** | kéo vùng, co giãn góc / cạnh, khóa tỷ lệ (tự do / theo khung giấy / 1:1 / 4:3 / 3:4 / 16:9). Áp dụng: chưa tạo nét thì chỉ nhớ vùng cắt (gửi lúc bấm Tạo nét); đã tạo nét thì tạo lại như tệp mới. Đổi bộ thông số dựng sẵn cũng vậy |
@@ -74,7 +74,7 @@ Bảng số liệu đầu tab: kích thước, số nét, số lần nhấc bút
 |---|---|---|---|
 | Chân dung | Sóng điều biên, góc 135°, không viền | mức đen 20, tương phản 1,5, CLAHE, làm nét 1,5, phủ đều vùng sáng | ảnh người chụp thật |
 | Phong cảnh | Sóng điều biên, góc 30°, không viền | mức đen 15, tương phản 1,4, làm nét 1,5, không CLAHE | trời mây, nhà, cảnh đêm |
-| Hình vẽ 2D | Đan chéo 5 mức + lớp đường bao | khử nhiễu, đen 40 / trắng 250, tương phản 1,5, CLAHE, làm nét 1,5 | hoạt hình, truyện tranh, sticker |
+| Hình vẽ 2D | Đường dòng + lớp đường bao (đổi từ Đan chéo 03/12/2026) | khử nhiễu, đen 40 / trắng 250, tương phản 1,5, CLAHE, làm nét 1,5 | hoạt hình, truyện tranh, sticker |
 | Bản vẽ kỹ thuật | Đường bao, FDoG, chi tiết Nhiều | đen 60 / trắng 200 (cắt nền xám) | sơ đồ mạch, bản vẽ scan |
 | Chất lượng tối đa | Đan chéo + ô Chất lượng tối đa + sửa sai 2 lượt | 8 mức, giữ nét nhỏ, tạo nét tới 30 phút | ảnh cần chi tiết nhất (A4 2D: 11,5 → 20,2 phút) |
 
@@ -91,7 +91,7 @@ Preset chỉ là dữ liệu (`frontend/js/views/drawing/presets.js`): mỗi pre
 | **Đường bao** | ít | nét mực ≤ 4 mm → một đường giữa; nối khe 3 mm; giữ nét ≥ 2,5 mm (lớp viền phủ kiểu tô: 6 mm) |
 | ô **Chất lượng tối đa** | ~2 × | cho Đan chéo · Đường dòng · Sóng: 8 mức, sửa sai ≥ 2, giữ nét nhỏ, tạo nét tới 30 phút |
 
-**Nhiều màu:** *2–4 màu* (k-means chia vùng màu) hoặc **Tách mực theo bộ bút** (đen + đỏ + xanh navy, hoặc CMYK; mỗi bút một lớp với độ đậm riêng như in offset; ô **Độ nổi màu** 0–1 bớt đen lấn ở chỗ tối; ô **Nét bút 1–4** khi các bút khác bề rộng; [06](06_THUAT_TOAN_XU_LY_ANH.md) mục 10.1). Mỗi lớp một tệp G-code, tên có mã màu (vd `draw-2-3231a7.gcode`); vẽ nhạt trước, đen sau cùng, đổi bút giữa các tệp. Kiểu Đường bao luôn đơn sắc.
+**Nhiều màu:** *2–4 màu* (k-means chia vùng màu) hoặc **Tách mực theo bộ bút** (đen + đỏ + xanh navy `kdn`, vàng + đỏ + xanh dương + đen `rybk`, `cmyk`, hoặc tự chọn 2–4 trong 12 màu `custom` tự xếp nhạt → đậm; mỗi bút một lớp với độ đậm riêng như in offset; ô **Độ nổi màu** 0–1 bớt đen lấn ở chỗ tối; ô **Nét bút 1–4** khi các bút khác bề rộng; [06](06_THUAT_TOAN_XU_LY_ANH.md) mục 10.1). Xem trước nhiều màu dùng hòa trộn `multiply` trên canvas (khi có tờ giấy sáng) và `mix-blend-mode:multiply` trong `preview.svg` để hiện gần đúng màu pha. Mỗi lớp một tệp G-code, tên có mã màu (vd `draw-2-3231a7.gcode`); vẽ nhạt trước, đen sau cùng, đổi bút giữa các tệp. Kiểu Đường bao luôn đơn sắc.
 
 ---
 
@@ -155,7 +155,7 @@ Mọi tham số vẽ khai báo **một lần** ở `backend/app/services/drawing
 | `svg` | sai số chia đường cong 0,1 mm, khung theo nội dung hay theo trang |
 | `raster` | bút (`pen_width_mm` = bề rộng nét đo trên giấy; giao diện chọn theo tên bút: UB-155 0,38, UM-100 0,40, Sakura 0,50, bút bi 0,50, hoặc Tùy chọn; đo 12/11/2026), độ phân giải tự tính, vùng cắt, gamma, mức đen / trắng, **làm nét** (unsharp mask, 0 = tắt, tối đa 3; preset Phong cảnh 1,5), tự cân sáng, CLAHE, khử nhiễu |
 | `style` | kiểu (`spec.STYLES`; giao diện hiện `spec.UI_STYLES` = 5 kiểu), thêm viền, chi tiết viền, **bỏ giới hạn** (`style.unlimited`, 22/11/2026), số mức (**3–8** khi bỏ giới hạn), góc (45°), khoảng cách nét, biên độ sóng, đảo |
-| `palette` | đơn sắc / nhiều màu (chia vùng màu, 2–4) / **tách mực theo bộ bút** (`mode = inks`, `ink_set` = `kdn` đen + đỏ + xanh navy, hoặc `cmyk`), bỏ nền |
+| `palette` | đơn sắc / nhiều màu (chia vùng màu, 2–4) / **tách mực theo bộ bút** (`mode = inks`, `ink_set` = `kdn` · `rybk` · `cmyk` · `custom` với `ink_c1..4`), bỏ nền |
 
 **Thêm một ô mới** phải chạm 5 chỗ: dòng `Param(...)` trong `spec.py` → tệp Python dùng nó → ô trong `index.html` → một dòng trong bảng `FIELDS` của `views/drawing/params.js` → khóa chữ trong `vi.json` và `en.json` ([03_CAU_TRUC_PHAN_MEM.md](03_CAU_TRUC_PHAN_MEM.md) mục 6).
 
@@ -169,7 +169,7 @@ Mọi lỗi có dạng `{"error": {"code", "message"}}`. Trình duyệt dịch t
 |---|---|---|
 | `POST /api/customer` (khách) · `GET /api/customer` · `GET /api/customer/{id}/image` · `POST …/seen` · `DELETE …` (quản lý) | ảnh khách gửi, xem [07_MANG_KET_NOI_TRIEN_KHAI.md](07_MANG_KET_NOI_TRIEN_KHAI.md) mục 6.4 | `{item}` / `{items, days}` |
 | `POST /api/draw/testsheet` | tờ thử máy thành bản thảo (`kind` = lift / lost / accel / speed / drag, kèm `options`); tờ nhấc bút trả thêm `rows` (hàng N ↔ Z nhấc, chờ, tốc độ hạ) | `{draft, rows?, warnings}` |
-| `GET /api/draw/schema` | tham số các nhóm, khổ giấy, bút, kiểu tô, giới hạn | `{papers, pens, params, styles, limits}` |
+| `GET /api/draw/schema` | tham số các nhóm, khổ giấy, bút, kiểu tô, giới hạn (`max_lines = 500 000` ở `job.py:19`, `machine.py:45`; `max_points = 2 000 000` ở `service.py:13`) | `{papers, pens, params, styles, limits}` |
 | `POST /api/draw/import` | multipart `file` + `options` JSON; tự nhận SVG / ảnh (`/svg` là bí danh cũ) | `202 {task, state}` |
 | `GET /api/draw/tasks/{id}` | trạng thái tác vụ | `{state, step, progress 0..1, message, source?, warnings?, error?}` |
 | `POST /api/draw/tasks/{id}/cancel` · `DELETE …` | hủy · bỏ khỏi bộ nhớ | `{ok}` |
@@ -200,7 +200,7 @@ data/drafts/<yyyymmdd-hhmmss>-<tên>/
 ```
 - Ảnh gốc **không bao giờ ghi ra đĩa**; chỉ nằm trong RAM lúc xử lý.
 - Tên thư mục kiểm bằng biểu thức chính quy, chặn `..`, chỉ ghi trong thư mục đã định. Ghi nguyên tử (ghi tệp tạm rồi đổi tên).
-- Vượt hạn mức (số bản hoặc MB, Cài đặt → Bản thảo): xóa bản **cũ nhất không ghim**.
+- Vượt hạn mức (số bản hoặc MB, mặc định 50 bản / 1 GB = 1024 MB; chỉnh ở Cài đặt → Bản thảo): xóa bản **cũ nhất không ghim**.
 - Mỗi bản vài trăm KB.
 
 ---
@@ -210,10 +210,11 @@ data/drafts/<yyyymmdd-hhmmss>-<tên>/
 | Tệp | Vai trò |
 |---|---|
 | `frontend/js/views/drawing.js` | điều phối tab: nạp tệp, hỏi tiến trình, tạo lại nét, G-code, lưu, chuyển tab |
-| `frontend/js/views/drawing/params.js` | các ô ⇄ JSON gửi máy chủ (bảng `FIELDS`), ẩn / hiện ô theo kiểu nét |
-| `frontend/js/views/drawing/canvas.js` | canvas tờ giấy: lưới, thước mm, lề, nét với độ rộng bút thật, 8 tay nắm, hít lề |
-| `frontend/js/views/drawing/crop.js` · `tonepreview.js` · `presets.js` | cắt ảnh · xem trước độ sáng · bộ thông số dựng sẵn |
-| `frontend/js/lib/paper.js` · `imageprep.js` | bố trí (bản JS của `layout.py`) · thu nhỏ ảnh + công thức độ sáng (khớp `raster_in.py` / `tone.py`); cả hai có test đối chiếu với Python |
+| `frontend/js/views/drawing/params.js` | các ô ⇄ JSON gửi máy chủ (bảng `FIELDS`), ẩn / hiện ô theo kiểu nét, cập nhật nhãn `Nét bút 1–4` theo màu của bộ bút đang chọn (`params.js:294-301`) |
+| `frontend/js/views/drawing/canvas.js` | canvas tờ giấy: lưới, thước mm, lề, nét với độ rộng bút thật, 8 tay nắm, hít lề; hòa trộn `multiply` khi có giấy và ≥ 2 lớp (`canvas.js:210,286`) |
+| `frontend/js/views/drawing/crop.js` · `tonepreview.js` · `presets.js` | cắt ảnh · xem trước độ sáng · bộ thông số dựng sẵn (`flat2d` dùng `flow` + viền từ 03/12/2026) |
+| `frontend/js/lib/paper.js` · `imageprep.js` · `suggest.js` | bố trí (bản JS của `layout.py`) · thu nhỏ ảnh + công thức độ sáng (khớp `raster_in.py` / `tone.py`) · phân tích ảnh gợi ý thông số offline; có test đối chiếu |
+| `frontend/js/views/preview.js` | khung xem trước tab Điều khiển (bỏ qua vẽ khi tab ẩn 0×0 để không lỗi `drawImage` lúc F5 ở tab khác, `preview.js:160,362-375`) |
 | `frontend/js/views/drafts.js` · `stores/draftstore.js` | danh sách bản thảo (dùng chung với Hàng đợi ở tab Điều khiển) |
 | `backend/app/api/draw.py` | các route `/api/draw/*` (mỏng) |
 | `backend/app/services/drawing/` | dây chuyền: `spec` (tham số), `tasks` + `isolated` (chạy nền), `raster_in` → `tone` → `styles` / `hatch` / `edges` / `trace` / `palette` → `optimize` → `layout` → `gcode`; `svg_in` (SVG), `store` (bộ nhớ tạm), `preview` (nét rút gọn), `drafts` (bản thảo), `service` (ghép bố trí + G-code + kiểm bằng `clean_gcode`), `gcode_import`, `calibration` |

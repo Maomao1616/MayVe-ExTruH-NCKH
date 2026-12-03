@@ -62,7 +62,7 @@ Không có thuật toán nào nghĩ ra một lần là đúng. Dây chuyền c�
 | Bút ra nét rộng cố định ~0,5 mm | Độ đậm = **mật độ nét**. Mọi khoảng cách phải tính bằng **mm thật**, theo bề rộng nét thật |
 | Mỗi lần nhấc + hạ bút tốn thêm ~0,025 s ngoài chuyển động (đo 13/11/2026, chờ 0) | Ưu tiên **nét dài liền** (zigzag nối đầu đuôi), nối qua khe trắng ngắn, bỏ mẩu quá ngắn |
 | Ở góc nhọn máy phải giảm tốc gần về 0 (`junction_deviation` 0,02 mm), bút đứng lâu thì mực loang thành giọt | Chỗ quay đầu dùng **nửa vòng tròn**, không dùng hai góc vuông |
-| G-code gửi từng dòng, tối đa 200 000 dòng | Giới hạn số điểm (sóng tự giãn bước), đơn giản hóa nét |
+| G-code gửi từng dòng, tối đa 500 000 dòng | Giới hạn số điểm (sóng tự giãn bước), đơn giản hóa nét |
 | Máy chủ yếu: thiết kế ban đầu cho MiniPC i5-6100T (12 GB, không GPU; tạm bỏ 26/11, laptop là máy chính), vừa điều khiển máy vừa xử lý ảnh | Thu nhỏ ảnh **trước** khi lọc; độ phân giải chỉ đủ cho bút; chạy ở tiến trình riêng ưu tiên thấp |
 | Chi tiết nhỏ hơn khoảng cách nét thì bút không vẽ nổi | Bỏ đốm và khe nhỏ hơn khoảng cách nét ngay trên ảnh |
 
@@ -127,11 +127,11 @@ Vì sao thu nhỏ **trước** khi lọc: chi phí mọi phép lọc tỷ lệ v
 
 ### 4.1 Cỡ ảnh làm việc
 ```
-cạnh dài (điểm ảnh) = cạnh dài khung vẽ (mm) ÷ bề rộng bút (mm) × 1,3     (kẹp 400 … 4000)
+cạnh dài (điểm ảnh) = cạnh dài khung vẽ (mm) ÷ bề rộng bút (mm) × 2,0     (kẹp 400 … 4000)
 ```
-Ví dụ khung A4 trong lề (287 mm), bút 0,4: 287 ÷ 0,4 × 1,3 ≈ **933 điểm ảnh** → mỗi điểm ảnh ≈ **0,31 mm**.
+Ví dụ khung A4 trong lề (287 mm), bút 0,4: 287 ÷ 0,4 × 2,0 ≈ **1435 điểm ảnh** → mỗi điểm ảnh ≈ **0,20 mm** (trước 03/12/2026 là × 1,3 ≈ 933 điểm ảnh, 0,31 mm/điểm ảnh).
 
-- Hệ số 1,3 (`OVERSAMPLE`) = "mỗi bề rộng bút có 1,3 điểm ảnh": đủ để ranh giới các vùng không răng cưa.
+- Hệ số 2,0 (`OVERSAMPLE`) = "mỗi bề rộng bút có 2,0 điểm ảnh": giữ nét mảnh của bút 0,4 đỡ mất chi tiết (agent đo trên `export/anh-thu/phong-canh.jpg`, A4, bút 0,4, `refine_passes=0`, 650×488 → 1000×750: `crosshatch` sai tông 0,2032 → 0,1895, `flow` 0,0759 → 0,0720, `outline` 563 → 737 nét, thời gian tạo +0,15…1,0 s).
 - Ảnh gốc nhỏ hơn cỡ cần: chỉ phóng nhẹ (bicubic) tới tối đa 720 điểm (`UPSCALE_TO_PX`). Phóng nhiều hơn không thêm chi tiết.
 - Độ phân giải chỉ ảnh hưởng **thời gian xử lý**. Thời gian **vẽ** do tổng chiều dài nét và số lần nhấc bút quyết định.
 
@@ -258,9 +258,9 @@ Các dải **không chồng nhau**. Hàm `styles._passes` trả lần lượt (m
 
 | Kiểu (tên mã) | Trạng thái | Dùng ở | Mục |
 |---|---|---|---|
-| Gạch chéo (`crosshatch`) | hiện, mặc định | preset Ảnh 2D (kèm lớp viền) | 8.8 |
+| Gạch chéo (`crosshatch`) | hiện, mặc định | chọn tay, preset Siêu chi tiết | 8.8 |
 | Sóng biến thiên (`wave_am`) | hiện | preset Chân dung, Phong cảnh (từ 18/11/2026: không CLAHE, tương phản 1,4, mức đen 15) | 8.9 |
-| Theo dáng ảnh (`flow`) | hiện | chọn tay | 8.10 |
+| Theo dáng ảnh (`flow`) | hiện | preset Ảnh 2D (kèm lớp viền, từ 03/12/2026) | 8.10 |
 | Xoắn ốc (`spiral`) | hiện | chọn tay | 8.4 |
 | Nét viền (`outline`) | hiện | preset Schematic; làm lớp viền | 9 |
 | zigzag | ẩn, còn dùng làm nền của gạch chéo và lớp đậm của sóng | — | 8.1, 8.2 |
@@ -399,7 +399,7 @@ Tờ tông ([11](11_THU_NGHIEM.md) mục 2) in bằng Sakura 0,5 trên mặt bó
 
 Đọc: vùng trung bình trông nhạt hơn độ phủ; xoắn ốc đậm nhanh, chạm trần từ 70 %; sóng chỉ 0,71 ở 90 % (mục 8.9). Bảng đo trọn từ đầu tới cuối nên đã gồm cả mực đọng ở chỗ quay đầu, không cần sửa ô Bút vẽ.
 
-**Áp dụng** (`styles.tone_cover`, cho gạch chéo và xoắn ốc): độ đậm ảnh d → độ đậm mắt thấy mong muốn `d × V(0,9) ÷ 0,9` → tra ngược bảng ra độ phủ → trộn 75 % với d (`TONE_CURVE_STRENGTH`). Đổi trường độ đậm trước khi chia mức nên chuyển mức mềm vẫn giữ. Ví dụ gạch chéo, 5 mức 23 / 45 / 68 / 90 % → ~32 / 61 / 74 / 90 %. `ink_sim`: sai mắt 0,037 → 0,033; ô đậm đều 0,14 → 0,07 (áp đủ 0,05 nhưng dải chuyển liền đậm quá, nên chọn 0,75).
+**Áp dụng** (`styles.tone_cover`, chỉ áp cho gạch chéo — `styles.py:282, 344`; bảng `spiral` ở `styles.py:75, 78` là di tích chỉ còn dùng ở mô phỏng cũ `ink_sim.py`, hàm `spiral_groups()` mới ở `styles.py:243-253` không gọi `tone_cover()`): độ đậm ảnh d → độ đậm mắt thấy mong muốn `d × V(0,9) ÷ 0,9` → tra ngược bảng ra độ phủ → trộn 75 % với d (`TONE_CURVE_STRENGTH`). Đổi trường độ đậm trước khi chia mức nên chuyển mức mềm vẫn giữ. Ví dụ gạch chéo, 5 mức 23 / 45 / 68 / 90 % → ~32 / 61 / 74 / 90 %. `ink_sim`: sai mắt 0,037 → 0,033; ô đậm đều 0,14 → 0,07 (áp đủ 0,05 nhưng dải chuyển liền đậm quá, nên chọn 0,75).
 
 
 ### 8.13 Vòng sửa sai (`refine.py`)
@@ -415,7 +415,7 @@ Tờ tông ([11](11_THU_NGHIEM.md) mục 2) in bằng Sakura 0,5 trên mặt bó
 3. Trừ 0,8 × sai số khỏi **ảnh mục tiêu** rồi tô lại bằng chính kiểu tô đó; sai số cộng dồn qua các lượt nên nhỏ dần.
 4. Chỗ độ phủ gốc < 0,15 là giấy trắng chủ ý (kiểu tô để trắng): **không** thêm nét ở đó. Giữ lượt có sai số nhỏ nhất; không tốt hơn 3 % thì dừng.
 
-Chỉ cần kiểu tô là hàm "ảnh mục tiêu → nét" nên dùng chung được: Gạch chéo, Sóng biến thiên, Xoắn ốc (cả kiểu ẩn). **Không áp** cho Theo dáng ảnh (nét dừng theo khoảng cách nên đổi mục tiêu gần như không đổi mực; 3 lượt cũng vậy mà mỗi lượt 3–7 s) và Nét viền. Ô "Sửa sai tông (lượt)": 0 = tắt, mặc định **1**, tối đa 3.
+Chỉ cần kiểu tô là hàm "ảnh mục tiêu → nét" nên dùng chung được: Gạch chéo, Sóng biến thiên (và các kiểu ẩn `zigzag`, `wave`, `crosshatch3`, `REFINE_KINDS` ở `styles.py:557`). **Không áp** cho Theo dáng ảnh (nét dừng theo khoảng cách nên đổi mục tiêu gần như không đổi mực; 3 lượt cũng vậy mà mỗi lượt 3–7 s), Xoắn ốc (bỏ từ 22/11) và Nét viền. Ô "Sửa sai tông (lượt)": 0 = tắt, mặc định **1**, tối đa 3.
 
 **Phát hiện khi đo (ảnh thật, A4, bút 0,5):** các kiểu tô vẽ ra **ít** mực hơn định vẽ, thiếu 5–8 % độ phủ, mọi mức đậm, một chiều (ban đầu tưởng thừa: do bộ dựng mực sai, xem dưới). 1 lượt sửa gần hết:
 
@@ -507,12 +507,14 @@ Khác k-means (chia **vùng** màu): mỗi bút một lớp với **độ đậm
 | Bộ bút (`palette.INK_SETS`) | Bút, theo thứ tự vẽ (nhạt trước, đen sau cùng) | Góc lệch so với ô Góc |
 |---|---|---|
 | `kdn` (3 bút) | đỏ `#c8283c` · xanh navy `#1e2f6e` · đen `#141414` | 60° · 120° · 0° |
+| `rybk` (4 bút) | vàng `#f0d214` · đỏ `#c8283c` · xanh dương `#1e50c8` · đen `#141414` | 0° · 75° · 15° · 45° |
 | `cmyk` (4 bút) | vàng `#f0d214` · hồng `#d2287a` · lam `#008cc8` · đen `#141414` | 0° · 75° · 15° · 45° |
+| `custom` (2–4 bút) | chọn trong 12 màu (`INK_COLORS`), `resolve_inks` tự xếp nhạt → đậm (đen cuối) | 2 bút: 0°/90° · 3 bút: 60°/120°/0° · 4 bút: 0°/75°/15°/45° |
 
-1. Mật độ quang học mỗi điểm ảnh `OD = −log10(RGB / 255)` ≈ Σ `a_i × OD bút i`, `a_i ≥ 0`. Giải **đúng** bằng cách thử mọi tập bút con (≤ 15 tập), chọn tập có sai số nhỏ nhất và mọi `a_i ≥ 0`, cộng phạt nhẹ cho bút màu (`0,06` ở `kdn`, `0,04` ở `cmyk`; bút đen không phạt) để chỗ xám dùng bút đen, không dùng đỏ + navy trộn lại.
-2. Phần mực bút i góp = `a_i × độ tối của bút i`, chuẩn hóa tổng = 1. **Độ đậm bút i = độ đậm ảnh (đã qua mức đen / gamma / tương phản / CLAHE) × phần mực bút i**, nên mọi ô tiền xử lý vẫn tác dụng như ảnh đơn sắc.
-3. Mỗi bút chạy bộ tô đã chọn (Đan chéo, Đường dòng, Sóng…) với góc riêng; lớp viền (nếu bật) vẽ bằng bút đen cuối cùng.
-4. Kiểm trên điểm màu thuần (test `test_separate_inks_gives_each_pen_its_own_color_of_the_image`): đỏ → bút đỏ ~0,9; xám → bút đen 1,0; tím → đỏ 0,5 + navy 0,5; xanh navy → bút navy ~0,85; giấy trắng → không bút nào.
+1. Mật độ quang học mỗi điểm ảnh `OD = −log10(RGB / 255)` ≈ Σ `a_i × OD bút i`, `a_i ≥ 0`. Giải **đúng** bằng cách thử mọi tập bút con (≤ 15 tập), chọn tập có sai số nhỏ nhất và mọi `a_i ≥ 0`, cộng phạt nhẹ cho bút màu (`0,06` ở 2–3 bút, `0,04` ở 4 bút; bút đen/xám không phạt; `palette.py:167, 176`) để chỗ xám dùng bút đen, không dùng bút màu trộn lại. Trên màn hình (khi có nền giấy sáng) và `preview.svg`, các lớp màu chồng bằng hòa trộn `multiply` để gần đúng màu pha thật trên giấy.
+2. Phần mực bút i góp = `a_i × độ tối của bút i`, chuẩn hóa tổng = 1 (`palette.py:187-196`). **Độ đậm bút i = độ đậm ảnh (đã qua mức đen / gamma / tương phản / CLAHE) × phần mực bút i**, nên mọi ô tiền xử lý vẫn tác dụng như ảnh đơn sắc.
+3. Mỗi bút chạy `fill_groups` với kiểu tô đã chọn (Đan chéo, Đường dòng, Sóng…) ở góc riêng và bề rộng nét riêng của lớp đó (`raster.py:94-98`); lớp viền phủ (nếu bật) vẽ vào lớp bút cuối cùng với đúng bề rộng nét của bút lớp đó (`raster.py:107-108`, đã sửa 03/12/2026 thay vì dùng `min(ink_widths)`).
+4. Kiểm trên điểm màu thuần (test `test_separate_inks_gives_each_pen_its_own_color_of_the_image`): đỏ → bút đỏ ~0,9; xám → bút đen 1,0; tím → đỏ 0,5 + navy 0,5; xanh navy → bút navy ~0,85; giấy trắng → không bút nào. *Giới hạn thực tế (quan sát màn hình, chưa in giấy):* ảnh người thật ít bão hòa nên bị phạt màu đẩy phần lớn về bút đen (chỉ môi / má lên hồng); tách màu hợp tranh 2D / anime / phong cảnh rực hơn là chân dung thật (chân dung nên dùng 1 màu đen hoặc đen + hồng).
 5. **Độ nổi màu `ink_boost` (0–1, mặc định 0,5; 22/11/2026).** Bút đen có OD lớn nhất nên lấn ở chỗ tối (ảnh Reze, boost 0: đen chiếm 66 % lượng mực, navy 27 %, đỏ 7 %). Ba hệ số cùng tăng theo boost (`palette.BOOST_*`): màu rực hơn trước khi tách (a, b trong Lab × `1 + 1,2 × boost`); phạt bút màu giảm tới 80 %; trọng số bút đen giảm tới 60 % (chỗ chỉ có đen thì không đổi vì đã chuẩn hóa). Đo trên ảnh Reze: boost 0,5 → đỏ 12 % · navy 53 % · đen 34 %; boost 1 → 20 % · 60 % · 21 %. Xám trung tính vẫn ra bút đen (test `test_ink_boost_gives_colour_pens_more_and_black_less_but_keeps_grey_black`). **Chưa in giấy;** màu xanh lá (mắt) vẫn không có bút nên chỉ ngả sang navy.
 6. **Giả định:** màu bút đúng như bảng trên. Bút khác màu thì ảnh ra lệch màu nhưng vẫn vẽ được. **Bề rộng nét riêng từng bút** (`palette.ink_w1..4`, mm, theo thứ tự vẽ; trống = ô Bút vẽ): bút mảnh (vd đen 0,28) tô nhiều nét hơn bút dày (đỏ, navy 0,38) để đủ đậm; độ phân giải xử lý theo bút mảnh nhất. Bộ bút gợi ý: Uni-ball Signo UM-151 đen 0,28 + xanh đen / prussian blue 0,38 + đỏ UB-155 sẵn có.
 7. Số đo xem trước (A5, bút 0,4, Đường dòng, ảnh nhân vật cầm bông hoa đỏ): `kdn` 3 lớp (đỏ 1,3 m · navy 5,0 m · đen 8,5 m), 3,6 s; `cmyk` 4 lớp (vàng 0,7 · hồng 1,6 · lam 2,7 · đen 10,0 m), 4,6 s. Bông hoa ra đỏ / hồng, tóc ra navy / đen. **Chưa in giấy.**
@@ -710,7 +712,7 @@ Hằng số là chữ HOA ở đầu tệp, có chú thích tiếng Việt. Đ�
 | Nét viền: XDoG / FDoG | `XDOG_SIGMA_MM`, `XDOG_K`, `XDOG_TAU`, `XDOG_THRESHOLD`, `XDOG_RIM_MM` | 0,7 · 1,6 · 0,98 · 3 / 2 / 1 · 2,0 |
 | | `FDOG_ALONG_MM`, `FDOG_TENSOR_MM`, `FDOG_GRAD_MM` | 4,0 · 1,5 · 0,5 (`FDOG_ALONG_MM = 0` = XDoG) |
 | Dò nét liền | `SMOOTH_MM`, `SIMPLIFY_PX`, `CLOSE_PX`, `CLOSED_SIGMA_FRAC` (`trace.py`); `OUTLINE_MIN_LEN_MM`, `OUTLINE_ONLY_MIN_LEN_MM` (`styles.py`) | 0,8 mm · 0,6 · 2,0 · 0,05 · **6,0** mm (viền phủ kiểu tô) · **2,5** mm (Nét viền riêng) |
-| Đọc ảnh | `OVERSAMPLE`, `UPSCALE_TO_PX`, `DRAFT_FACTOR`, `MAX_PIXELS` (`raster_in.py`) | 1,3 · 720 · 0,5 · 60 triệu |
+| Đọc ảnh | `OVERSAMPLE`, `UPSCALE_TO_PX`, `DRAFT_FACTOR`, `MAX_PIXELS` (`raster_in.py`) | 2,0 · 720 · 0,5 · 60 triệu |
 | Vùng chủ thể | `SUBJECT_FEATHER` (`tone.py`); `subject_outside` (`spec.py`); Tự động / Vẽ tay: mục 8.11 | 0,08 · 0,5 |
 | Tách mực | `BOOST_CHROMA`, `BOOST_COST_CUT`, `BOOST_BLACK_CUT` (`palette.py`); `ink_boost` (`spec.py`) | 1,2 · 0,8 · 0,6 · 0,5 |
 | Sửa sai | `REFINE_GAIN`, `REFINE_SIGMA_MM`, `REFINE_STOP_RATIO`, `REFINE_RAISE_FROM` (`refine.py`); `refine_passes` (`spec.py`) | 0,8 · 2,0 mm · 0,97 · 0,15 · 1 lượt |
@@ -730,8 +732,8 @@ Hằng số là chữ HOA ở đầu tệp, có chú thích tiếng Việt. Đ�
 |---|---|---|
 | Kiểu vẽ | ~8 nhóm: Sketch, Scribble / Spiral, Streamlines, Hatch, Adaptive, LBG, Voronoi / Mosaic, Contours | 5 kiểu (mục 8, 9) + ô Bỏ giới hạn |
 | Độ đậm thành nét | khoảng cách theo mức phủ, tẩy sáng ảo, chập sai số | chia mức + mặt nạ + đường quét; đường cong tông đo trên giấy (8.12); vòng sửa sai bằng ảnh mực mô phỏng (8.13) |
-| Nhiều bút | 3–5 bút sắc độ hoặc CMYK | tách mực theo bộ bút đen–đỏ–navy hoặc CMYK (10.1) |
-| Độ phân giải | không nêu hạ cỡ trước lọc | thu nhỏ theo khung ÷ bút × 1,3 trước mọi phép lọc (4.1) |
+| Nhiều bút | 3–5 bút sắc độ hoặc CMYK | tách mực theo bộ bút `kdn`, `rybk`, `cmyk`, hoặc tự chọn 2–4 màu (10.1) |
+| Độ phân giải | không nêu hạ cỡ trước lọc | thu nhỏ theo khung ÷ bút × 2,0 trước mọi phép lọc (4.1) |
 | Thời gian, nhấc bút | không giới hạn trong bản xuất (chủ dự án thử) | ước thời gian có cộng nhấc bút; nối nét gần; tạo nét tối đa 10 phút (30 phút khi Bỏ giới hạn) |
 
 **Nhận xét của chủ dự án:** màn hình DrawingBotV3 đẹp, nhưng SVG / G-code không hơn mấy, vì không hạ cỡ ảnh, dùng nhiều lớp nhiều đầu bút, không giới hạn thời gian và nhấc bút. Từ đó dự án thêm ô **Bỏ giới hạn** (8.8) và **tách mực** (10.1), giữ kiểu nhanh làm mặc định. Chưa có và chưa cần: tẩy sáng ảo, nguệch ngoạc, chấm Adaptive / LBG / Voronoi. **Chưa so in thật** hai phần mềm bằng cùng ảnh, cùng bút.

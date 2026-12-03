@@ -98,9 +98,10 @@ Quy tắc: view **không** dùng view khác (trừ `control.js` dùng `preview.j
 | | `imageprep.js` | thu nhỏ ảnh trước khi gửi + công thức độ sáng (khớp `raster_in.py` / `tone.py`) |
 | | `drafts.js` | định dạng số liệu bản thảo |
 | | `subject.js` · `notify.js` | hàm thuần của vùng chủ thể (ép vùng, tham số gửi backend) · âm báo + tiêu đề tab khi vẽ xong / lỗi |
+| | `suggest.js` | phân tích nhanh ảnh trong trình duyệt (histogram, độ phẳng, tông da, nhóm màu) để gợi ý preset & tách màu |
 | stores | `jobstore.js` · `draftstore.js` · `macros.js` | tệp G-code đang nạp · danh sách bản thảo · macro |
-| views | `control.js`, `preview.js`, `jobchart.js`, `terminal.js`, `header.js`, `dock.js` | tab Điều khiển và các khối chung |
-| | `drawing.js` + `drawing/` (`params`, `canvas`, `crop`, `subject`, `presets`, `tonepreview`) | tab Tạo bản vẽ |
+| views | `control.js`, `preview.js`, `jobchart.js`, `terminal.js`, `header.js`, `dock.js` | tab Điều khiển và các khối chung (`preview.js` bỏ qua vẽ khi khung ẩn 0×0) |
+| | `drawing.js` + `drawing/` (`params`, `canvas`, `crop`, `subject`, `presets`, `tonepreview`) | tab Tạo bản vẽ (`params.js` đổi nhãn `Nét bút 1–4` theo màu của bộ bút đang chọn) |
 | | `drafts.js` | danh sách bản thảo (tab vẽ) + Hàng đợi (tab Điều khiển) |
 | | `settings.js`, `storage.js`, `boardfiles.js` | tab Cài đặt (`boardfiles.js`: khối Bộ nhớ mạch) |
 | | `auth.js` | khung đăng nhập ở đầu trang |

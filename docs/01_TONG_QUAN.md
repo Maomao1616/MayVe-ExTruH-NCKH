@@ -41,7 +41,7 @@ Quy tắc quan trọng nhất: **giao diện không bao giờ tự nói chuyện
 | Tab | Việc | Tài liệu |
 |---|---|---|
 | **Điều khiển** | kết nối, xem trạng thái, jog, Home, đặt gốc, nâng hạ bút, nạp G-code + xem khung vẽ + chạy, hủy an toàn, tiếp tục từ điểm dừng, terminal, macro, hàng đợi | [04_TAB_DIEU_KHIEN.md](04_TAB_DIEU_KHIEN.md) |
-| **Tạo bản vẽ** | ảnh / SVG → nét (**5 kiểu nét**: Đan chéo, Đường dòng, Sóng điều biên, Xoắn ốc, Đường bao + ô **Chất lượng tối đa**; vùng chủ thể tự động / vẽ tay; nhiều màu hoặc **tách mực** đen–đỏ–navy / CMYK; 5 preset) → đặt lên giấy → G-code → lưu bản thảo. **Không bao giờ gọi máy** | [05_TAB_TAO_BAN_VE.md](05_TAB_TAO_BAN_VE.md), [06_THUAT_TOAN_XU_LY_ANH.md](06_THUAT_TOAN_XU_LY_ANH.md) |
+| **Tạo bản vẽ** | ảnh / SVG → nét (**5 kiểu nét**: Đan chéo, Đường dòng, Sóng điều biên, Xoắn ốc, Đường bao + ô **Chất lượng tối đa**; vùng chủ thể tự động / vẽ tay; nhiều màu hoặc **tách mực** đen–đỏ–navy / RYBK / CMYK / tự chọn 2–4 màu; 5 preset) → đặt lên giấy → G-code → lưu bản thảo. **Không bao giờ gọi máy** | [05_TAB_TAO_BAN_VE.md](05_TAB_TAO_BAN_VE.md), [06_THUAT_TOAN_XU_LY_ANH.md](06_THUAT_TOAN_XU_LY_ANH.md) |
 | **Beta PDF** (chỉ quản lý) | trang PDF từ Word → chữ viết tay nối nét có dấu tiếng Việt + khung bảng + hình → mở ở tab Tạo bản vẽ | [10_TAB_BETA_PDF.md](10_TAB_BETA_PDF.md) |
 | **Cài đặt** | cổng kết nối, ngôn ngữ, giao diện sáng / tối, cấu hình máy (đọc / ghi cấu hình trên mạch qua USB), hồ sơ bút, hạn mức bản thảo, xem dữ liệu | [03_CAU_TRUC_PHAN_MEM.md](03_CAU_TRUC_PHAN_MEM.md) mục 7 |
 
@@ -55,7 +55,7 @@ Tạo bản vẽ  ──lưu──►  bản thảo (G-code + ảnh minh họa) 
 **1. Từ ảnh tới nét bút** (chi tiết từng khối: [06](06_THUAT_TOAN_XU_LY_ANH.md))
 ```
 ảnh / SVG
-   │  cắt, thu nhỏ theo khung ÷ bút × 1,3              raster_in
+   │  cắt, thu nhỏ theo khung ÷ bút × 2,0              raster_in
    ▼
 tiền xử lý: tự cân sáng · mức đen / trắng · gamma · tương phản · (CLAHE) · (làm nét) · vùng chủ thể      tone
    ▼

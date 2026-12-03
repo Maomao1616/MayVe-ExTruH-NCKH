@@ -504,7 +504,7 @@ Phương án khác (ý 26/11, ~~chưa quyết~~ → **không làm trang riêng**
 
 **Mô hình trễ** (`tools/mo_phong_gui_lenh.py`, 27/11; **mô hình, chưa đo**): 3000 dòng nét 0,5 mm (lý tưởng 11,2 s) — gửi từng dòng chờ `ok` qua mạng 570 s; đếm ký tự qua mạng 48 s (khựng ~2 300 lần); **kho ESP 5000 dòng / gói 1000 / nạp trước 2000: ~11,9 s, 0 khựng** kể cả 4G giật (0,3 s, vọt 3 s, 8 %). Gói nhỏ 200 dòng vẫn khựng khi mạng giật.
 
-**Mã (28/11, chưa thử chip):** máy chủ `backend/app/links/esp_link.py` + `api/device.py` (ESP gọi `wss://plotter.tenmien.com/api/device/ws`, xác thực bằng chìa khóa `data/esp_key.txt`; WebSocket không qua middleware Host / phiên quản lý nên route tự kiểm chìa khóa); ESP `esp/esp.ino`, cách biên dịch / nạp / thử: `esp/README.md`. Giải thích bằng lời thường (ai gọi ai, HTTP / SSE / WebSocket, chứng chỉ, Arduino / PlatformIO): [scripts/P03](../scripts/P03-hieu-duong-truyen-28-11.md). Cloudflare Tunnel chuyển WebSocket mặc định, chưa thử qua đường ống thật.
+**Mã (28/11, đã chạy thật 29/11):** máy chủ `backend/app/links/esp_link.py` + `api/device.py` (ESP gọi `wss://plotter.tenmien.com/api/device/ws`, xác thực bằng chìa khóa `data/esp_key.txt`; WebSocket không qua middleware Host / phiên quản lý nên route tự kiểm chìa khóa). **Cơ chế chìa khóa (`device.py:28-67`, `esp.ino:304`):** ESP chủ động gửi tin `hello` đầu tiên chứa `key`; máy chủ so bằng `secrets.compare_digest` với dòng đầu của `data/esp_key.txt` (≥ 16 ký tự). Nếu thiếu tệp chìa khóa thì từ chối mọi ESP; nếu sai, thiếu `hello` hoặc quá `HELLO_TIMEOUT_S = 5 s` thì đóng WebSocket mã `4401`; phiên kết nối chỉ giữ trường công khai (`id`, `ver`, `store`), không lưu chìa khóa. **Máy chủ không gửi chìa khóa xuống ESP** — hai bên phải nạp trùng nhau trước; còn việc ESP tin máy chủ là qua chứng chỉ TLS (`chung_chi.h`), là lớp riêng. ESP `esp/esp.ino`, cách biên dịch / nạp / thử: `esp/README.md`. Giải thích bằng lời thường: [scripts/P03](../scripts/P03-hieu-duong-truyen-28-11.md).
 
 ## 13.2 Phía mạch MKS (không sửa firmware)
 FluidNC 4.1.1 nhận thêm một cổng UART qua `config.yaml` (`uart:` và `uart_channel:`, `MachineConfig.cpp` dòng 60–61); cổng phụ vào cùng danh sách kênh với USB (`UartChannel.cpp` dòng 36) nên nhận G-code và trả trạng thái giống USB. Mới đọc mã, **chưa thử trên mạch**. Không dùng chung cổng UART của USB (CH340). Baud mặc định 115200, 8N1 (`Uart.cpp`); bộ đệm nhận của cổng phụ **chưa kiểm** (kênh mặc định 256 byte).
@@ -567,6 +567,8 @@ Bảng dưới chép nguyên từ `esp/README.md` mục "Các tham số thời g
 
 **Nhật ký sự kiện và cổng cài Wi-Fi** (fw 0.3, 29/11, chưa thử trên chip; quyết định P62): ESP nhớ 20 sự kiện cuối trong RAM và gửi lên máy chủ tin `log`; máy chủ ghi mỗi sự kiện vào `data\server-loi.txt` dạng `HH:MM:SS ESP event: ...` với giờ máy chủ. Xem sau khi chạy ở nơi khác: mở `server-loi.txt`, tìm `ESP event`. Gồm `boot ... reset=` (`brownout` = nguồn yếu), `wifi up/down`, `ws connected/disconnected reason= silent= rssi=`, `server lost -> feed hold`, `portal on/off`. Cổng cài Wi-Fi: khai `PORTAL_PASS` (>= 8 ký tự) trong `bi_mat.h`; mất mọi Wi-Fi 60 s thì ESP phát Wi-Fi tên `DEVICE_ID`, đèn xanh dương; điện thoại vào, mở `http://192.168.4.1`, nhập tên + mật khẩu (2,4 GHz); ESP lưu và khởi động lại. Tối đa 3 mạng lưu trong NVS cộng các mạng khai sẵn trong `bi_mat.h`.
 
+**Đèn RGB trên bo ESP (`esp.ino:524-533`):** **đỏ** = vừa bật; **cam** = rảnh, chưa / mất máy chủ (vẫn thử nối WebSocket lại mỗi `2 s`, `esp.ino:459`; mất Wi-Fi thì quét `3 s/lần`, quá `60 s` sang cổng cài đặt, `esp.ino:49, 487`); **xanh lá** = đã nối WebSocket tới máy chủ; **tím** = `heldForLoss`, chỉ bật khi đang `busy` mà quá `6 s` không nhận khung từ máy chủ (`esp.ino:607`); **xanh dương** = đang phát Wi-Fi cài đặt (`http://192.168.4.1`). ESP không tự ngắt vì bắt tay chậm. Ý tưởng "ngủ sâu khi mất máy chủ > 30 s" đã bàn nhưng **chưa làm** (ngủ sâu = khởi động lại, mất nhật ký RAM và kho lệnh).
+
 **Đọc log** (`pio device monitor -d esp -p COM6`): dòng `alive ... ws=... rssi=... drop=... gap=...`; `[ws] connected` / `[ws] disconnected`; `[esp] server lost -> ...`. Chi tiết từng trường: `esp/README.md` mục "Đọc log".
 
 ## 13.6 Số đo 29/11 (chạy thật, fw 0.2) và cách xử lý sự cố
@@ -596,6 +598,15 @@ Bảng dưới chép nguyên từ `esp/README.md` mục "Các tham số thời g
 **Cổng COM trên laptop:** COM6 = ESP32-S3 (nạp / xem log), COM5 = MKS (USB). **Chưa kiểm** cổng USB-C nào của bo ESP là "USB" (dùng cổng nào cũng được, miễn thấy COM6).
 
 **Treo PC ở nhà (máy chính tắt / ngủ giữa bài):** Windows đặt Sleep = Never, tắt màn hình (không sleep); Power Plan Balanced + CPU tối thiểu 5 %; bỏ tích "cho phép tắt card mạng để tiết kiệm điện"; Startup phải là **lối tắt** tới `start.vbs` (bản chép rời vô dụng vì tìm `start.ps1` cùng thư mục). Wi-Fi trường có trang đăng nhập / WPA2-Enterprise thì ESP **không vào được** (chỉ Wi-Fi nhà / điểm phát điện thoại). Số W lúc rảnh **chưa đo**. Từ 29/11 `launcher\giam_sat.ps1` (chạy ẩn) kiểm `cloudflared` mỗi 30 s và bật lại khi chết, ghi `data\tunnel-giam-sat.txt` (✅ vòng bật lại thử thật 29/11; backend sập vẫn không tự dậy). Wi-Fi của ESP: 3 mạng khai trong `bi_mat.h` + 3 ô lưu qua trang cài Wi-Fi (`http://192.168.4.1` khi mất Wi-Fi 60 s), tối đa 6 mạng được thử.
+
+**Đổi máy treo làm máy chủ (vd mang máy bạn thay PC nhà):**
+
+| Cách | Chuyển / sửa gì | Phải nạp lại ESP? | Lưu ý |
+|---|---|---|---|
+| **A. Dùng lại đường ống cũ** | chép `data/cloudflared/<UUID>.json`, `data/mang.txt` và `data/esp_key.txt` (trùng `bi_mat.h`) sang máy mới | **không** | **phải tắt `cloudflared` ở PC nhà**, nếu không hai máy cùng nhận một đường ống sẽ bị Cloudflare chia tải yêu cầu |
+| **B. Tạo đường ống mới** (vd `plotter2.tenmien.com`) | đổi tên miền và/hoặc key trong `esp/bi_mat.h` + `data/esp_key.txt`, biên dịch và nạp lại ESP | **có** | **chưa kiểm** chứng chỉ gốc trong `chung_chi.h` còn khớp tên miền mới không |
+
+**Lỗi giao diện thường gặp:** thanh đầu trang hiện *"Đang kiểm tra backend…"* (`frontend/index.html:46`, khóa `header.backend.checking`) là trạng thái tạm lúc trang mới mở trong khi chờ hỏi máy chủ; `/api/health` (`backend/app/api/machine.py:73`) trả `{"ok": true, ...}` khi backend sống. Nếu đứng mãi ở dòng này là backend chưa chạy hoặc bị chặn Host/mạng.
 
 ---
 

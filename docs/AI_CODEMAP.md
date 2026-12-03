@@ -2,7 +2,7 @@
 
 Không sửa tay: chạy `python tools/export_context.py --map` để tạo lại. Cột token là ước tính (ký tự ÷ 3,2) để
 chọn đọc tệp nào; dòng mô tả lấy từ chú thích đầu tệp. Muốn đọc nhanh: xem bản đồ này, rồi chỉ lấy gói cần
-(`python tools/export_context.py --list`). Toàn bộ dự án ~1,150,396 token nếu đọc hết.
+(`python tools/export_context.py --list`). Toàn bộ dự án ~1,198,157 token nếu đọc hết.
 
 ## API backend (đọc từ `backend/app/api/*.py`)
 
@@ -123,7 +123,7 @@ chọn đọc tệp nào; dòng mô tả lấy từ chú thích đầu tệp. Mu
 | `device.py` | ~1,341 | Đường WebSocket cho thiết bị cầu nối ESP32-S3 (gói 5a, scripts/P01-esp32-s3-cau-noi-27-11.md mục 3.1). |
 | `draw.py` | ~4,290 | API tab Tạo bản vẽ. Mỏng: mọi logic nằm trong services/drawing. Không gọi máy trực tiếp (A4). |
 | `events.py` | ~1,616 | Luồng sự kiện máy chủ → trình duyệt (SSE, `text/event-stream`): trạng thái máy + nhật ký terminal, thay cho hỏ |
-| `machine.py` | ~1,648 | API điều khiển máy: kết nối, trạng thái, lệnh, tác vụ, mở khóa. Mỏng: logic ở MachineService. |
+| `machine.py` | ~1,660 | API điều khiển máy: kết nối, trạng thái, lệnh, tác vụ, mở khóa. Mỏng: logic ở MachineService. |
 | `share.py` | ~182 | Địa chỉ + mã QR để mở giao diện từ máy khác (docs/07). Khách thấy địa chỉ Internet; địa chỉ mạng nhà chỉ cho q |
 | `storage.py` | ~481 | API lưu trữ: macro (CRUD) và xem/tải nội dung thư mục dữ liệu (chỉ đọc). Mỏng: logic ở services. |
 
@@ -177,7 +177,7 @@ chọn đọc tệp nào; dòng mô tả lấy từ chú thích đầu tệp. Mu
 | `__init__.py` | ~319 | Tab Tạo bản vẽ: ảnh/SVG -> đường nét -> G-code. Không gọi máy. |
 | `arcs.py` | ~1,576 | Gộp chuỗi điểm của một nét thành ít lệnh hơn: cung tròn G2/G3 và đoạn thẳng G1 dài (bỏ điểm gần thẳng hàng). |
 | `calibration.py` | ~4,081 | Tờ mẫu hiệu chỉnh bút: tạo thành một BẢN THẢO như mọi bản khác (xem trước, nạp sang Điều khiển, chạy). |
-| `drafts.py` | ~3,189 | Bản thảo trên đĩa: G-code từng lớp + ảnh minh họa + meta.json, mỗi bản một thư mục con. |
+| `drafts.py` | ~3,264 | Bản thảo trên đĩa: G-code từng lớp + ảnh minh họa + meta.json, mỗi bản một thư mục con. |
 | `edges.py` | ~4,814 | Nét viền phác họa: ảnh -> mặt nạ đường mảnh 1 điểm ảnh (trace.py dò thành nét liền). |
 | `errors.py` | ~108 | Lỗi của tab Tạo bản vẽ. `code` ổn định để frontend dịch (quy ước E3), `message` chỉ để tra cứu. |
 | `flow.py` | ~3,298 | Kiểu tô "Theo dáng ảnh" (flow field), sửa 14/11/2026 (docs/06_THUAT_TOAN_XU_LY_ANH.md mục 8.10). |
@@ -187,15 +187,15 @@ chọn đọc tệp nào; dòng mô tả lấy từ chú thích đầu tệp. Mu
 | `isolated.py` | ~2,329 | Chạy việc nặng (ảnh -> nét) trong TIẾN TRÌNH RIÊNG, ưu tiên thấp. |
 | `layout.py` | ~1,620 | Bố trí: đặt đường nét vào KHUNG VẼ nằm trong TỜ GIẤY, tờ giấy nằm trong vùng làm việc của máy. |
 | `optimize.py` | ~1,148 | Tối ưu nét bằng vpype: nối nét gần nhau, đơn giản hóa, bỏ nét ngắn, sắp xếp giảm quãng bút nâng. |
-| `palette.py` | ~2,571 | Chia 2–4 màu: k-means (OpenCV) trên Lab, ảnh thu nhỏ ~300 px; mỗi màu một vùng, mỗi vùng một lớp bút. |
+| `palette.py` | ~3,197 | Chia 2–4 màu: k-means (OpenCV) trên Lab, ảnh thu nhỏ ~300 px; mỗi màu một vùng, mỗi vùng một lớp bút. |
 | `preview.py` | ~409 | Nét xem nháp: rút gọn để vẽ lên canvas (tọa độ NGUỒN, trước bố trí; frontend tự di chuyển/co giãn). |
-| `raster.py` | ~3,855 | Dây chuyền ảnh raster -> đường nét: đọc -> chỉnh sắc độ -> tô nét -> tối ưu vpype. |
+| `raster.py` | ~3,914 | Dây chuyền ảnh raster -> đường nét: đọc -> chỉnh sắc độ -> tô nét -> tối ưu vpype. |
 | `raster_in.py` | ~1,891 | Nạp ảnh raster -> ảnh xám ở độ phân giải làm việc + kích thước thật (mm). |
 | `refine.py` | ~2,220 | Vòng sửa sai (17/11/2026, docs/06 mục 8.13): vẽ thử → dựng lại mực → so với độ phủ định vẽ → chỉnh ảnh mục tiê |
 | `registry.py` | ~379 | Sổ đăng ký: gom các biến thể cùng loại (kiểu vector hóa...). Thêm kiểu mới không sửa chỗ khác. |
 | `service.py` | ~1,353 | Ghép các bước: kiểm tra tham số -> bố trí -> G-code (mỗi lớp một tệp) -> kiểm bằng chính bộ làm sạch |
 | `shapes.py` | ~174 | Kiểu dữ liệu dùng chung. Tọa độ đường nét: (x, y) tính bằng mm, gốc ở góc trên trái, Y xuống. |
-| `spec.py` | ~4,604 | Khai báo tham số MỘT chỗ: tên, kiểu, mặc định, giới hạn. Dùng để kiểm tra đầu vào VÀ để trả cho |
+| `spec.py` | ~4,745 | Khai báo tham số MỘT chỗ: tên, kiểu, mặc định, giới hạn. Dùng để kiểm tra đầu vào VÀ để trả cho |
 | `store.py` | ~463 | Bộ nhớ tạm các bản vẽ đã nạp (để đổi tham số bố trí/G-code không phải nạp lại ảnh/SVG). |
 | `styles.py` | ~12,090 | Kiểu tô: mỗi kiểu nhận Field (độ đậm) -> danh sách nét (mm). |
 | `svg_in.py` | ~1,559 | Nạp SVG (nhiều lớp) bằng vpype -> các lớp đường nét tính bằng mm. |
@@ -268,8 +268,8 @@ chọn đọc tệp nào; dòng mô tả lấy từ chú thích đầu tệp. Mu
 | `test_hatch.py` | ~2,742 |  |
 | `test_isolated.py` | ~1,131 | Xử lý ảnh trong tiến trình riêng: kết quả như chạy thẳng, hủy / quá giờ / sập đều gọn. |
 | `test_outline_cleanup.py` | ~760 | Viền nét đơn: cắt râu của nét dày, khép vòng kín. |
-| `test_palette.py` | ~1,818 |  |
-| `test_raster_in.py` | ~1,615 |  |
+| `test_palette.py` | ~2,469 |  |
+| `test_raster_in.py` | ~1,617 |  |
 | `test_refine.py` | ~1,565 | Vòng sửa sai (refine.py, 17/11/2026): dựng mực đúng độ rộng, chỉnh mục tiêu làm sai số nhỏ đi, không thêm nét  |
 | `test_soft_styles.py` | ~3,503 | Chuyển mức mềm (soft_levels), gạch chéo chồng lớp (crosshatch), sóng biến thiên (wave_am). Đo bằng mô phỏng mự |
 | `test_subject.py` | ~2,052 | Vùng chủ thể (tone.apply_subject, 17/11/2026): ngoài vùng nhạt đi, trong vùng giữ nguyên, tính đúng khi ảnh bị |
@@ -282,31 +282,31 @@ chọn đọc tệp nào; dòng mô tả lấy từ chú thích đầu tệp. Mu
 
 | Tệp | Token | Vai trò |
 |---|---|---|
-| `01_TONG_QUAN.md` | ~3,357 |  |
-| `02_PHAN_CUNG_MAY.md` | ~4,518 |  |
-| `03_CAU_TRUC_PHAN_MEM.md` | ~6,522 |  |
+| `01_TONG_QUAN.md` | ~3,364 |  |
+| `02_PHAN_CUNG_MAY.md` | ~4,579 |  |
+| `03_CAU_TRUC_PHAN_MEM.md` | ~6,595 |  |
 | `04_TAB_DIEU_KHIEN.md` | ~5,896 |  |
-| `05_TAB_TAO_BAN_VE.md` | ~5,685 |  |
-| `06_THUAT_TOAN_XU_LY_ANH.md` | ~19,727 |  |
-| `07_MANG_KET_NOI_TRIEN_KHAI.md` | ~18,050 |  |
-| `08_QUYET_DINH_THIET_KE.md` | ~10,709 |  |
+| `05_TAB_TAO_BAN_VE.md` | ~6,042 |  |
+| `06_THUAT_TOAN_XU_LY_ANH.md` | ~20,197 |  |
+| `07_MANG_KET_NOI_TRIEN_KHAI.md` | ~19,558 |  |
+| `08_QUYET_DINH_THIET_KE.md` | ~10,882 |  |
 | `09_HUONG_PHAT_TRIEN.md` | ~4,068 |  |
 | `10_TAB_BETA_PDF.md` | ~10,262 |  |
 | `11_THU_NGHIEM.md` | ~5,516 |  |
-| `AI_CODEMAP.md` | ~10,815 |  |
-| `AI_START.md` | ~4,524 |  |
+| `AI_CODEMAP.md` | ~10,871 |  |
+| `AI_START.md` | ~4,574 |  |
 
 ### `esp/`
 
 | Tệp | Token | Vai trò |
 |---|---|---|
-| `README.md` | ~7,309 |  |
+| `README.md` | ~7,373 |  |
 
 ### `frontend/`
 
 | Tệp | Token | Vai trò |
 |---|---|---|
-| `index.html` | ~43,906 |  |
+| `index.html` | ~46,154 |  |
 
 ### `frontend/assets/css/`
 
@@ -320,7 +320,7 @@ chọn đọc tệp nào; dòng mô tả lấy từ chú thích đầu tệp. Mu
 |---|---|---|
 | `beta.css` | ~996 | TAB BETA: in trang PDF (docs/10_TAB_BETA_PDF.md) |
 | `customer.css` | ~690 | Ảnh khách gửi (views/customer.js). Chỉ dùng biến màu có sẵn ở tokens.css. |
-| `drawing.css` | ~2,938 | 9. TAB TAO BAN VE |
+| `drawing.css` | ~3,068 | 9. TAB TAO BAN VE |
 | `icons.css` | ~4,336 | ICON NUT (24/11/2026) |
 | `jobchart.css` | ~1,753 | Biểu đồ số liệu chạy máy (views/jobchart.js). Chỉ dùng biến màu có sẵn ở tokens.css. |
 | `mobile.css` | ~2,800 | ĐIỆN THOẠI, KHỐI THU GỌN, NÚT "CHI TIẾT", HIỆU ỨNG (26/11/2026) |
@@ -356,6 +356,7 @@ chọn đọc tệp nào; dòng mô tả lấy từ chú thích đầu tệp. Mu
 | `odometer.js` | ~903 | Số lăn kiểu công-tơ-mét cho bảng tọa độ (26/11/2026): chữ số nào đổi thì trượt nhẹ lên / xuống, các chữ số khá |
 | `paper.js` | ~1,502 | bố trí bản vẽ trên tờ giấy. THUẦN (không DOM, không mạng). |
 | `subject.js` | ~1,113 | vùng chủ thể (hàm thuần, có test): hình elip / chữ nhật theo tỷ lệ 0..1 của ảnh gốc. |
+| `suggest.js` | ~3,238 | phân tích ảnh thuần JS (không cần mạng / mô hình AI) để gợi ý thông số vẽ. |
 
 ### `frontend/js/stores/`
 
@@ -376,10 +377,10 @@ chọn đọc tệp nào; dòng mô tả lấy từ chú thích đầu tệp. Mu
 | `customer.js` | ~2,416 | ảnh khách gửi (backend: api/customer.py, services/customer.py). |
 | `dock.js` | ~2,833 | khối tiện ích bên trái, luôn có mặt ở mọi tab. |
 | `drafts.js` | ~4,755 | danh sách bản thảo ở HAI nơi (cùng dữ liệu từ stores/draftstore.js): |
-| `drawing.js` | ~11,976 | Tab Tạo bản vẽ: điều phối. Luồng (docs/05_TAB_TAO_BAN_VE.md mục 4): |
+| `drawing.js` | ~12,823 | Tab Tạo bản vẽ: điều phối. Luồng (docs/05_TAB_TAO_BAN_VE.md mục 4): |
 | `header.js` | ~1,562 | chỉ báo ở đầu trang: backend / máy / công việc, ô trạng thái trên |
 | `jobchart.js` | ~6,400 | Biểu đồ số liệu chạy máy, nằm trong "Khung nhìn 2D" của tab Điều khiển (nút chuyển [Đường vẽ | Biểu đồ]). |
-| `preview.js` | ~6,733 | Khung nhìn 2D. Chủ sở hữu của #preview-canvas và thanh phát lại. |
+| `preview.js` | ~6,794 | Khung nhìn 2D. Chủ sở hữu của #preview-canvas và thanh phát lại. |
 | `settings.js` | ~14,804 | Tab Cài đặt. Một hàm vào cửa, mỗi khối trên giao diện một hàm: |
 | `share.js` | ~843 | nút QR trên header: hiện địa chỉ để mở giao diện từ máy khác (mạng nhà và/hoặc Internet) kèm mã QR. |
 | `storage.js` | ~1,834 | Cài đặt → Lưu trữ dữ liệu: XEM (không sửa) nội dung thư mục dữ liệu của máy chủ. |
@@ -396,19 +397,19 @@ chọn đọc tệp nào; dòng mô tả lấy từ chú thích đầu tệp. Mu
 
 | Tệp | Token | Vai trò |
 |---|---|---|
-| `canvas.js` | ~6,862 | canvas khung vẽ: tờ giấy (A6/A5/A4 như khung dán thật trên bàn), lề, nét xem nháp |
+| `canvas.js` | ~6,920 | canvas khung vẽ: tờ giấy (A6/A5/A4 như khung dán thật trên bàn), lề, nét xem nháp |
 | `crop.js` | ~3,108 | cắt ảnh ngay trên khung "ảnh gốc" của tab Tạo bản vẽ. |
-| `params.js` | ~7,162 | các ô thông số của tab Tạo bản vẽ <-> dữ liệu gửi backend. |
-| `presets.js` | ~1,403 | bộ thông số dựng sẵn cho tiền xử lý ảnh + kiểu nét (chỉ là dữ liệu). |
+| `params.js` | ~7,665 | các ô thông số của tab Tạo bản vẽ <-> dữ liệu gửi backend. |
+| `presets.js` | ~1,402 | bộ thông số dựng sẵn cho tiền xử lý ảnh + kiểu nét (chỉ là dữ liệu). |
 | `subject.js` | ~4,201 | khoanh vùng chủ thể trên ảnh gốc (elip / chữ nhật). Ngoài vùng bản vẽ nhạt đi (backend |
-| `tonepreview.js` | ~1,090 | khung "ảnh gốc" của tab Tạo bản vẽ: xem ảnh gốc hoặc ảnh SAU chỉnh sáng |
+| `tonepreview.js` | ~1,124 | khung "ảnh gốc" của tab Tạo bản vẽ: xem ảnh gốc hoặc ảnh SAU chỉnh sáng |
 
 ### `frontend/locales/`
 
 | Tệp | Token | Vai trò |
 |---|---|---|
-| `en.json` | ~23,418 |  |
-| `vi.json` | ~22,336 |  |
+| `en.json` | ~24,116 |  |
+| `vi.json` | ~23,013 |  |
 
 ### `frontend/tests/`
 
@@ -424,14 +425,23 @@ chọn đọc tệp nào; dòng mô tả lấy từ chú thích đầu tệp. Mu
 | `paper.test.mjs` | ~1,895 | Đối chiếu lib/paper.js với backend (layout.py). Sinh bởi script từ chính backend — chạy: node --test frontend/ |
 | `preview.test.mjs` | ~561 | Kiểm views/preview.js phần thuần: makeTransform (mapX / mapY phải khớp toScreen, vì vòng lặp vẽ tệp dùng mapX  |
 | `subject.test.mjs` | ~987 | Kiểm lib/subject.js: node --test frontend/tests/subject.test.mjs |
+| `suggest.test.mjs` | ~891 |  |
 
 ### `scripts/`
 
 | Tệp | Token | Vai trò |
 |---|---|---|
+| `P00-thu-nghiem.md` | ~2,745 |  |
+| `P00-viec-can-lam.md` | ~5,320 |  |
+| `P01-esp32-s3-cau-noi-27-11.md` | ~7,533 |  |
+| `P02-do-mach-tai-nha-28-11.md` | ~3,168 |  |
+| `P03-hieu-duong-truyen-28-11.md` | ~4,188 |  |
+| `P04-ra-soat-docs-va-phieu-29-11.md` | ~6,632 |  |
 | `P05-ra-soat-test-26-11.md` | ~4,228 |  |
 | `P06-wifi-telnet-26-11.md` | ~9,574 |  |
-| `README.md` | ~1,552 |  |
+| `P07-loi-duong-truyen-29-11.md` | ~2,772 |  |
+| `P08-ra-soat-md-sau-khi-tach-29-11.md` | ~1,476 |  |
+| `README.md` | ~1,710 |  |
 
 ### `tools/`
 
