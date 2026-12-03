@@ -688,7 +688,8 @@ const baseName = () => {
         const preset = $("draw-preset")?.value ?? "custom";
         return `${t("drawing.toneRamp.draftName")} · ${t(`drawing.preset.${preset}`)}`;
     }
-    return S.fileName.replace(/\.[^.]+$/, "") || "Bản vẽ";
+    // Backend từ chối tên bản thảo > 80 ký tự (422 "Dữ liệu gửi lên không hợp lệ"); tên tệp tải về / dán thường dài hơn.
+    return S.fileName.replace(/\.[^.]+$/, "").trim().slice(0, 60).trim() || "Bản vẽ";
 };
 
 // Ảnh thang tông (13/11/2026, gộp "thang xám" + "tờ hiệu chỉnh tông"): 16 ô xám độ đậm TONE_STEPS xếp 4 × 4, 3 ô mốc

@@ -175,7 +175,7 @@ Mọi lỗi có dạng `{"error": {"code", "message"}}`. Trình duyệt dịch t
 | `POST /api/draw/tasks/{id}/cancel` · `DELETE …` | hủy · bỏ khỏi bộ nhớ | `{ok}` |
 | `GET /api/draw/tasks/{id}/preview` | nét rút gọn, tọa độ gốc trước bố trí | `{bounds, layers:[{id, color, strokes}]}` |
 | `POST /api/draw/gcode` | bố trí + G-code + số liệu (không lưu) | `{files[], paper, box, warnings}` |
-| `POST /api/draw/drafts` | tạo G-code rồi lưu bản thảo | `{draft}` |
+| `POST /api/draw/drafts` | tạo G-code rồi lưu bản thảo; `name` tối đa **80** ký tự, dài hơn là 422 "Dữ liệu gửi lên không hợp lệ" (`api/draw.py:81`); frontend cắt tên tệp còn 60 ở `baseName` (`drawing.js:686`, sửa 03/12/2026; nguyên nhân tên tệp tải / dán dài là suy luận, chưa đối chiếu tên tệp thật của chủ dự án) | `{draft}` |
 | `GET /api/draw/drafts` · `/{id}` · `/{id}/gcode/{tệp}` · `/{id}/preview.svg` | danh sách · thông tin · G-code · ảnh minh họa | |
 | `PATCH /api/draw/drafts/{id}` | `{name?, pinned?, priority?}` | `{draft}` |
 | `POST /api/draw/drafts/reorder` | `{ids: [...]}` thứ tự mới | `{drafts}` |
