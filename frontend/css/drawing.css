@@ -397,6 +397,34 @@
     font-variant-numeric: tabular-nums;
 }
 
+.suggest-bar {
+    margin-top: 10px;
+}
+
+.suggest-box {
+    margin-top: 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-button);
+    background: var(--bg-elevated);
+    display: grid;
+    gap: 8px;
+}
+
+.suggest-box[hidden] {
+    display: none;
+}
+
+.suggest-box .help-text {
+    margin: 0;
+}
+
+.suggest-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
 /* --- Responsive cua tab nay --- */
 @media (max-width: 1100px) {
     .drawing-layout {

@@ -207,6 +207,7 @@ export function createCanvas({ canvas, stage, zoomLabel, onBox }) {
             ctx.lineCap = "round";
             ctx.lineJoin = "round";
             ctx.globalAlpha = 0.92;
+            if (scene.layers.length > 1 && paper) ctx.globalCompositeOperation = "multiply";
             scene.layers.forEach((layer, i) => {
                 ctx.strokeStyle = layerColor(layer, i, token("--paper-ink", "#16181d"));
                 ctx.stroke(layer.path);
@@ -282,6 +283,7 @@ export function createCanvas({ canvas, stage, zoomLabel, onBox }) {
         ctx.lineCap = "round";
         ctx.lineJoin = "round";
         ctx.globalAlpha = 0.92;
+        if (snap.layers.length > 1 && scene?.paper) ctx.globalCompositeOperation = "multiply";
         snap.layers.forEach((layer, i) => {
             ctx.strokeStyle = layerColor(layer, i, fallback);
             ctx.stroke(layer.path);

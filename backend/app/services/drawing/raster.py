@@ -62,10 +62,14 @@ def build_raster(data: bytes, name: str, opts: dict, ctx=None):
 
     warnings: list[dict] = []
     inks = pp.mode == "inks"
+    resolved_inks = []
     ink_widths: list[float] = []                              # bề rộng nét từng bút (tách mực); thiếu = ô Bút vẽ
     if inks:
-        n_inks = len(palette.INK_SETS[pp.ink_set])
-        ink_widths = [getattr(pp, f"ink_w{i + 1}") or rp.pen_width_mm for i in range(n_inks)]
+        resolved_inks = palette.resolve_inks(
+            pp.ink_set, [pp.ink_c1, pp.ink_c2, pp.ink_c3, pp.ink_c4],
+            [pp.ink_w1, pp.ink_w2, pp.ink_w3, pp.ink_w4], rp.pen_width_mm,
+        )
+        ink_widths = [w for *_, w in resolved_inks]
         thin = min(ink_widths)
         if thin < rp.pen_width_mm:                            # độ phân giải xử lý theo bút MẢNH nhất, bút dày dùng chung
             rp = spec.Params({**rp.as_dict(), "pen_width_mm": thin})
@@ -87,8 +91,9 @@ def build_raster(data: bytes, name: str, opts: dict, ctx=None):
     raw_layers: list[Layer] = []
     groups_of: dict[str, list[list]] = {}                       # mã lớp -> các nhóm nét theo mức đậm nhạt (xem styles.fill_groups)
     if inks:                                                       # tách mực: mỗi bút một lớp, độ đậm theo phần mực của bút đó
-        for i, (color, offset, density) in enumerate(palette.separate_inks(img.rgb, dark, pp.ink_set, pp.ink_boost)):
-            step("style", 0.3 + 0.4 * i / len(palette.INK_SETS[pp.ink_set]), f"Tạo nét bút {i + 1}/{len(palette.INK_SETS[pp.ink_set])}")
+        last_width = ink_widths[-1]
+        for i, (color, offset, density) in enumerate(palette.separate_inks(img.rgb, dark, pp.ink_set, pp.ink_boost, resolved_inks)):
+            step("style", 0.3 + 0.4 * i / len(resolved_inks), f"Tạo nét bút {i + 1}/{len(resolved_inks)}")
             f = Field(density, img.width_mm, img.height_mm)
             report: dict = {}
             groups = styles.fill_groups(f, sp, ink_widths[i], ctx, (sp.angle + offset) % 180.0, overlay=False, report=report)
@@ -98,8 +103,9 @@ def build_raster(data: bytes, name: str, opts: dict, ctx=None):
                 raw_layers.append(Layer(str(len(raw_layers) + 1), [s for g in groups for s in g]))
                 groups_of[raw_layers[-1].id] = groups
                 colors[raw_layers[-1].id] = color
+                last_width = ink_widths[i]
         if raw_layers and sp.outline_overlay:
-            edge = styles.outline(field, sp, rp.pen_width_mm, ctx)
+            edge = styles.outline(field, sp, last_width, ctx)
             raw_layers[-1].strokes += edge                          # viền vẽ bằng bút cuối = bút đen
             if edge:
                 groups_of[raw_layers[-1].id].append(edge)

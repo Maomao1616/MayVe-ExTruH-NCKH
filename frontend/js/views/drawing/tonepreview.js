@@ -24,6 +24,10 @@ export function source() {
     return gray && canvas && toggle?.checked !== false ? canvas : image;
 }
 
+export function originalImage() {
+    return (!image || isSvgFile || !image.naturalWidth) ? null : image;
+}
+
 export function initTonePreview({ stageEl, toggleEl, read, rendered }) {
     stage = stageEl;
     toggle = toggleEl;

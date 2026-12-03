@@ -10,6 +10,8 @@ from dataclasses import dataclass
 import cv2
 import numpy as np
 
+from .errors import DrawError
+
 SAMPLE_SIDE = 300
 MIN_DENSITY = 0.35               # mật độ nền của vùng màu: luôn có ít nhất một lượt gạch
 BACKGROUND_L = 80                # màu sáng hơn mức này (thang L 0..100) mới bị coi là nền
@@ -83,12 +85,30 @@ def density(dark: np.ndarray, region: Region) -> np.ndarray:
 # Thuật toán: mật độ quang học OD = -log10(RGB / 255) của điểm ảnh ≈ Σ a_i × OD của bút i (a_i >= 0, giải đúng bằng cách thử
 # mọi tập bút con, có phạt nhẹ bút màu để chỗ xám ưu tiên bút đen). Độ đậm của bút i = độ đậm ảnh (đã qua chỉnh tông) × phần
 # mực bút i góp. Nhờ vậy mức đen / gamma / tương phản / CLAHE vẫn tác dụng như ảnh đơn sắc.
+INK_COLORS = {
+    "yellow": "#f0d214",
+    "orange": "#e86a17",
+    "red": "#c8283c",
+    "magenta": "#d2287a",
+    "purple": "#7b2cbf",
+    "cyan": "#008cc8",
+    "blue": "#1e50c8",
+    "navy": "#1e2f6e",
+    "green": "#1e8449",
+    "brown": "#6f4e37",
+    "gray": "#6e6e6e",
+    "black": "#141414",
+}
+
 INK_SETS = {
     # tên bộ -> [(tên, màu bút "#rrggbb", góc lệch so với ô Góc, phạt)] theo THỨ TỰ VẼ: bút nhạt trước, bút đen sau cùng
     "kdn": [("red", "#c8283c", 60.0, 0.06), ("navy", "#1e2f6e", 120.0, 0.06), ("black", "#141414", 0.0, 0.0)],
+    "rybk": [("yellow", "#f0d214", 0.0, 0.04), ("red", "#c8283c", 75.0, 0.04), ("blue", "#1e50c8", 15.0, 0.04),
+             ("black", "#141414", 45.0, 0.0)],
     "cmyk": [("yellow", "#f0d214", 0.0, 0.04), ("magenta", "#d2287a", 75.0, 0.04), ("cyan", "#008cc8", 15.0, 0.04),
              ("black", "#141414", 45.0, 0.0)],
 }
+_INK_ANGLES = {2: (0.0, 90.0), 3: (60.0, 120.0, 0.0), 4: (0.0, 75.0, 15.0, 45.0)}
 INK_EPS = 1e-3                   # OD nhỏ hơn mức này coi là giấy trắng
 # "Độ nổi màu" (0..1, 22/11/2026): bút đen có OD lớn nhất nên lấn át; ba hệ số dưới đây cùng tăng theo độ nổi
 BOOST_CHROMA = 1.2               # độ rực (a, b trong Lab) nhân thêm tối đa +120 % khi boost = 1: màu nhạt vẫn đủ sức gọi bút màu
@@ -107,10 +127,35 @@ def _saturate(rgb: np.ndarray, boost: float) -> np.ndarray:
     return cv2.cvtColor(np.clip(lab, 0, 255).astype(np.uint8), cv2.COLOR_LAB2RGB)
 
 
-def separate_inks(rgb: np.ndarray, dark: np.ndarray, ink_set: str, boost: float = 0.0):
+def resolve_inks(ink_set: str, custom_colors: list[str] | None = None,
+                 widths: list[float | None] | None = None,
+                 default_width: float = 0.4) -> list[tuple[str, str, float, float, float]]:
+    """Danh sách [(tên, "#rrggbb", góc lệch, phạt, bề rộng mm)] theo thứ tự vẽ (nhạt -> đậm)."""
+    widths = list(widths or [])
+    if ink_set != "custom":
+        return [(name, color, angle, cost, widths[i] if i < len(widths) and widths[i] else default_width)
+                for i, (name, color, angle, cost) in enumerate(INK_SETS[ink_set])]
+    picked: list[tuple[str, str, float]] = []
+    seen: set[str] = set()
+    for i, name in enumerate(custom_colors or []):
+        if not name or name in seen:
+            continue
+        seen.add(name)
+        w = widths[i] if i < len(widths) and widths[i] else default_width
+        picked.append((name, INK_COLORS[name], w))
+    if len(picked) < 2:
+        raise DrawError("bad_param", "Chọn ít nhất 2 màu bút khác nhau.")
+    picked.sort(key=lambda item: (item[0] == "black", -sum(c * f for c, f in zip(_rgb(item[1]), (0.299, 0.587, 0.114)))))
+    angles = _INK_ANGLES[len(picked)]
+    pen_cost = 0.04 if len(picked) >= 4 else 0.06
+    return [(name, color, angles[i], 0.0 if name in ("black", "gray") else pen_cost, w)
+            for i, (name, color, w) in enumerate(picked)]
+
+
+def separate_inks(rgb: np.ndarray, dark: np.ndarray, ink_set: str, boost: float = 0.0, inks=None):
     """[(màu "#rrggbb", góc lệch, bản đồ độ đậm float32)] cho từng bút của bộ, theo thứ tự vẽ.
     boost 0..1 = độ nổi màu: màu rực hơn, bút màu bị phạt ít hơn, bút đen bớt lấn."""
-    inks = INK_SETS[ink_set]
+    inks = [tuple(item[:4]) for item in inks] if inks is not None else INK_SETS[ink_set]
     boost = float(np.clip(boost, 0.0, 1.0))
     if boost > 0:
         rgb = _saturate(rgb, boost)

@@ -137,13 +137,18 @@ STYLE = (
 )
 
 # Đa màu: tối đa 2-4 màu, chỉ để thử mô hình.
+INK_COLOR_CHOICES = ("", "yellow", "orange", "red", "magenta", "purple", "cyan", "blue", "navy", "green", "brown", "gray", "black")
 PALETTE = (
     Param("mode", "choice", "mono", choices=("mono", "multi", "inks")),      # inks = tách mực theo bộ bút (palette.separate_inks)
-    Param("ink_set", "choice", "kdn", choices=("kdn", "cmyk")),
+    Param("ink_set", "choice", "kdn", choices=("kdn", "rybk", "cmyk", "custom")),
     Param("ink_boost", "float", 0.5, 0.0, 1.0),                   # độ nổi màu: màu rực hơn, bút màu được ưu tiên, bút đen bớt lấn (palette.BOOST_*)
+    Param("ink_c1", "choice", "yellow", choices=INK_COLOR_CHOICES),
+    Param("ink_c2", "choice", "red", choices=INK_COLOR_CHOICES),
+    Param("ink_c3", "choice", "blue", choices=INK_COLOR_CHOICES),
+    Param("ink_c4", "choice", "black", choices=INK_COLOR_CHOICES),
     # Bề rộng nét ĐO của từng bút trong bộ (theo thứ tự vẽ: kdn = đỏ, navy, đen; cmyk = vàng, hồng, lam, đen). None = dùng ô Bút vẽ
     Param("ink_w1", "float", None, 0.05, 3, unit="mm"), Param("ink_w2", "float", None, 0.05, 3, unit="mm"),
-    Param("ink_w3", "float", None, 0.05, 3, unit="mm"), Param("ink_w4", "float", None, 0.05, 3, unit="mm"),               # kdn = đen + đỏ + xanh navy; cmyk = vàng, hồng, lam, đen
+    Param("ink_w3", "float", None, 0.05, 3, unit="mm"), Param("ink_w4", "float", None, 0.05, 3, unit="mm"),               # kdn = đen + đỏ + xanh navy; rybk = vàng, đỏ, xanh dương, đen; cmyk = vàng, hồng, lam, đen
     Param("colors", "int", 3, 2, 4),
     Param("skip_background", "bool", True),
 )

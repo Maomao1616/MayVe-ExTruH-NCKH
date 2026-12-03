@@ -2,6 +2,18 @@
 // Tên nhóm / tham số khớp services/drawing/spec.py; min/max lấy từ GET /api/draw/schema (applySchema).
 // Chủ ghi của các ô này là file này (và drawing.js qua setLayoutFields); canvas chỉ đọc.
 import { MACHINE } from "../../core/config.js";
+import { t } from "../../core/i18n.js";
+
+const INK_SET_COLOR_KEYS = {
+    kdn: ["colorRed", "colorNavy", "colorBlack"],
+    rybk: ["colorYellow", "colorRed", "colorBlue", "colorBlack"],
+    cmyk: ["colorYellow", "colorMagenta", "colorCyan", "colorBlack"],
+};
+const COLOR_KEY_MAP = {
+    yellow: "colorYellow", orange: "colorOrange", red: "colorRed", magenta: "colorMagenta",
+    purple: "colorPurple", cyan: "colorCyan", blue: "colorBlue", navy: "colorNavy",
+    green: "colorGreen", brown: "colorBrown", gray: "colorGray", black: "colorBlack",
+};
 
 const $ = (id) => document.getElementById(id);
 
@@ -62,6 +74,8 @@ const FIELDS = [
     ["palette-mode", "palette", "mode", "str"],
     ["palette-colors", "palette", "colors", "int"],
     ["palette-ink-set", "palette", "ink_set", "str"], ["palette-ink-boost", "palette", "ink_boost", "num"],
+    ["palette-ink-c1", "palette", "ink_c1", "str"], ["palette-ink-c2", "palette", "ink_c2", "str"],
+    ["palette-ink-c3", "palette", "ink_c3", "str"], ["palette-ink-c4", "palette", "ink_c4", "str"],
     ["palette-ink-w1", "palette", "ink_w1", "optnum"], ["palette-ink-w2", "palette", "ink_w2", "optnum"],
     ["palette-ink-w3", "palette", "ink_w3", "optnum"], ["palette-ink-w4", "palette", "ink_w4", "optnum"]
 ];
@@ -267,10 +281,25 @@ export function syncVisibility() {
     if (inkSet) inkSet.hidden = paletteMode !== "inks";
     const inkBoost = $("palette-ink-boost")?.closest("label");
     if (inkBoost) inkBoost.hidden = paletteMode !== "inks";
-    const cmyk = $("palette-ink-set")?.value === "cmyk";
-    for (let i = 1; i <= 4; i++) {                                         // bề rộng riêng từng bút: bút 4 chỉ có ở CMYK
+    const inkSetVal = $("palette-ink-set")?.value;
+    const customInks = paletteMode === "inks" && inkSetVal === "custom";
+    const fourInks = inkSetVal === "cmyk" || inkSetVal === "rybk";
+    for (let i = 1; i <= 4; i++) {                                         // bề rộng riêng từng bút: 3 bút ẩn ô 4; tự chọn ẩn ô màu trống
+        const cLabel = $(`palette-ink-c${i}`)?.closest("label");
+        if (cLabel) cLabel.hidden = !customInks;
         const w = $(`palette-ink-w${i}`)?.closest("label");
-        if (w) w.hidden = paletteMode !== "inks" || (i === 4 && !cmyk);
+        if (w) {
+            const customColor = $(`palette-ink-c${i}`)?.value ?? "";
+            w.hidden = paletteMode !== "inks" || (customInks ? !customColor : (i === 4 && !fourInks));
+            const colorKey = customInks ? COLOR_KEY_MAP[customColor] : INK_SET_COLOR_KEYS[inkSetVal]?.[i - 1];
+            const span = w.querySelector("span");
+            if (span && colorKey) {
+                const fmt = t("drawing.palette.inkWidthFmt");
+                if (fmt !== "drawing.palette.inkWidthFmt") {
+                    span.textContent = fmt.replace("{n}", String(i)).replace("{color}", t(`drawing.palette.${colorKey}`));
+                }
+            }
+        }
     }                    // Tách mực: chọn bộ bút (backend palette.INK_SETS)
     const lock = $("drawing-lock-ratio")?.checked;
     document.body.classList.toggle("draw-lock-ratio", Boolean(lock));
@@ -458,8 +487,7 @@ export function initParams(onChange) {
     };
     for (const [id, g, , type] of FIELDS) {
         const kind = g === "layout" ? "layout" : g === "gcode" ? "gcode" : "import";
-        watch(id, kind, type === "bool" || id.endsWith("kind") || id.endsWith("mode") || id.endsWith("detail") || id === "drawing-rotate"
-            ? "change" : "input");
+        watch(id, kind, type === "bool" || $(id)?.tagName === "SELECT" ? "change" : "input");
     }
     for (const id of ["drawing-paper", "drawing-paper-width", "drawing-paper-height"]) {
         watch(id, "layout", id === "drawing-paper" ? "change" : "input");
@@ -477,4 +505,5 @@ export function initParams(onChange) {
     $("optimize-reset-btn")?.addEventListener("click", () => resetOptimize(onChange));
     for (const id of ["draw-pen-width", "draw-pen-width-custom"]) watch(id, "import", id === "draw-pen-width" ? "change" : "input");
     $("drawing-lock-ratio")?.addEventListener("change", () => { syncVisibility(); saveForm(); });
+    window.addEventListener("extruxy:language-changed", syncVisibility);
 }

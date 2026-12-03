@@ -107,3 +107,46 @@ def test_each_pen_can_have_its_own_line_width():
     thin = raster.import_raster(data, "x", thin_opts)["source"]["layers"][-1]["strokes"]
     assert thin > thick                                           # bút đen mảnh hơn thì dày nét hơn để đủ đậm
     assert spec.parse("palette", {"ink_w1": 0.38}).ink_w1 == 0.38 and spec.parse("palette", {}).ink_w2 is None
+
+
+def test_rybk_and_custom_pen_colors_sort_light_to_dark_and_keep_widths():
+    from app.services.drawing.errors import DrawError
+    rybk = palette.resolve_inks("rybk")
+    assert [c for _, c, *_ in rybk] == ["#f0d214", "#c8283c", "#1e50c8", "#141414"]
+    custom = palette.resolve_inks("custom", ["black", "yellow", "green", "yellow"], [0.28, 0.5, 0.4, 0.9], 0.45)
+    assert [n for n, *_ in custom] == ["yellow", "green", "black"]
+    assert [w for *_, w in custom] == [0.5, 0.4, 0.28]
+    with pytest.raises(DrawError) as e:
+        palette.resolve_inks("custom", ["black", "", "black", ""], default_width=0.4)
+    assert e.value.code == "bad_param"
+
+
+def test_draft_preview_svg_uses_layer_hex_colors_and_multiply_blend():
+    from app.services.drawing import drafts
+    from app.services.drawing.shapes import Layer
+    layers = [Layer("1-f0d214", [[(10.0, 10.0), (50.0, 10.0)]]), Layer("2-1e50c8", [[(10.0, 20.0), (50.0, 20.0)]])]
+    svg = drafts.preview_svg(layers, 285, 318, {"x": 0, "y": 0, "w": 210, "h": 297})
+    assert 'stroke="#f0d214"' in svg and 'stroke="#1e50c8"' in svg
+    assert 'mix-blend-mode:multiply' in svg
+    mono_svg = drafts.preview_svg([layers[0]], 285, 318, {"x": 0, "y": 0, "w": 210, "h": 297})
+    assert 'mix-blend-mode:multiply' not in mono_svg
+
+
+def test_inks_outline_overlay_uses_last_pen_width_not_thinnest_pen(monkeypatch):
+    from app.services.drawing import styles
+    seen_pen_mm = []
+    orig_outline = styles.outline
+
+    def spy_outline(f, sp, pen_mm, ctx=None):
+        seen_pen_mm.append(pen_mm)
+        return orig_outline(f, sp, pen_mm, ctx)
+
+    monkeypatch.setattr(styles, "outline", spy_outline)
+    data, _ = bands_png([(15, 15, 15), (200, 40, 60), (30, 45, 120)])
+    raster.import_raster(data, "x", {
+        "palette": {"mode": "inks", "ink_set": "kdn", "ink_w1": 0.2, "ink_w2": 0.2, "ink_w3": 0.5},
+        "raster": {"quality": "draft", "auto_levels": False, "pen_width_mm": 0.4},
+        "style": {"kind": "crosshatch", "outline_overlay": True},
+        "layout": {"paper": "a5"},
+    })
+    assert seen_pen_mm == [0.5]

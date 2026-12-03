@@ -157,7 +157,7 @@ export function initPreview() {
     }
 
     function draw() {
-        if (!ctx || width === 0) return;
+        if (!ctx || !width || !height || !canvas.width || !canvas.height) return;
         travelX = MACHINE.travelX;
         travelY = MACHINE.travelY;
         const css = getComputedStyle(container);
@@ -361,11 +361,16 @@ export function initPreview() {
     /* --- kích thước --- */
     function resize() {
         const rect = container.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) {
+            width = 0;
+            height = 0;
+            return;
+        }
         width = Math.max(1, Math.floor(rect.width));
         height = Math.max(1, Math.floor(rect.height));
         dpr = window.devicePixelRatio || 1;
-        canvas.width = Math.floor(width * dpr);
-        canvas.height = Math.floor(height * dpr);
+        canvas.width = Math.max(1, Math.floor(width * dpr));
+        canvas.height = Math.max(1, Math.floor(height * dpr));
         requestDraw();
     }
     if (typeof ResizeObserver !== "undefined") new ResizeObserver(resize).observe(container);

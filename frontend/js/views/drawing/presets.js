@@ -36,7 +36,7 @@ export const PRESETS = {
         // 22/11/2026 (chủ dự án): ảnh nhân vật 2D tối + sáng lẫn, mắt nhỏ chỉ hiện khi tương phản cao. Thử trên ảnh nhân vật toàn thân:
         // tương phản 1,5 + cân bằng sáng cục bộ + làm nét 1,5 ra mắt, lông mày rõ nhất (chỉ tương phản 1,3 thì mắt chìm vào da). Mức đen 40 / trắng 250: cắt nền xám.
         "image-black-point": "40", "image-white-point": "250", "image-contrast": "1.5", "image-clahe": true, "image-sharpen": "1.5",
-        "style-kind": "crosshatch", "style-levels": "5", "style-outline": true
+        "style-kind": "flow", "style-levels": "5", "style-outline": true
     },
     // 19/11/2026 (chủ dự án), đổi 22/11/2026: "Siêu chi tiết" = Gạch chéo + ô "Bỏ giới hạn" (8 mức, bỏ lọc râu, khoảng cách
     // nét 1,4 × bút, sửa sai >= 2 lượt; backend styles.unlimited_style). Ô Bỏ giới hạn dùng được với Gạch chéo, Theo dáng, Sóng.

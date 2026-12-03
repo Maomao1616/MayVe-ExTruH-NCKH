@@ -705,7 +705,7 @@
                   <span aria-hidden="true" class="upload-icon">↑</span>
                   <strong data-i18n="drawing.source.choose">Chọn tệp bản vẽ</strong>
                   <strong aria-hidden="true" class="upload-drop-text" data-i18n="drawing.source.drop">Thả để nạp tệp</strong>
-                  <span data-i18n="drawing.source.hint">Nhấn để chọn tệp từ máy tính</span>
+                  <span data-i18n="drawing.source.hint">Nhấn để chọn tệp, kéo thả hoặc dán ảnh (Ctrl+V)</span>
                 </label>
                 <input accept=".png,.jpg,.jpeg,.jfif,.webp,.bmp,.gif,.avif,.svg,image/*" id="drawing-file" name="drawing-file" type="file"/>
                 <p class="help-text" data-i18n="drawing.source.noFile" id="drawing-file-name">
@@ -893,8 +893,18 @@
                     <span data-i18n="drawing.preprocess.denoise">Khử nhiễu (chậm, chỉ cho ảnh thiếu sáng)</span>
                   </label>
                 </div>
+                <div class="suggest-bar">
+                  <button class="secondary-button" data-i18n="drawing.suggest.button" disabled="" id="suggest-btn" type="button">Gợi ý theo ảnh</button>
+                </div>
+                <div class="suggest-box" hidden="" id="suggest-box">
+                  <p class="help-text" id="suggest-text"></p>
+                  <div class="suggest-actions">
+                    <button class="primary-button" data-i18n="drawing.suggest.apply" id="suggest-apply-btn" type="button">Áp dụng gợi ý</button>
+                    <button class="secondary-button" data-i18n="drawing.suggest.applyColor" hidden="" id="suggest-apply-color-btn" type="button">Áp dụng bản màu</button>
+                  </div>
+                </div>
                 <p class="help-text" data-i18n="drawing.preprocess.help">
-                  Độ phân giải được tính tự động từ kích thước khung vẽ và độ rộng bút (cạnh dài của khung ÷ độ rộng bút × 1,3). Nhóm này không áp dụng cho ảnh SVG.
+                  Độ phân giải được tính tự động từ kích thước khung vẽ và độ rộng bút (cạnh dài của khung ÷ độ rộng bút × 2,0). Nhóm này không áp dụng cho ảnh SVG.
                 </p>
               </div>
             </details>
@@ -929,7 +939,81 @@
                     <span data-i18n="drawing.palette.inkSet">Bộ bút</span>
                     <select id="palette-ink-set">
                       <option data-i18n="drawing.palette.inkKdn" selected="" value="kdn">Đen + đỏ + xanh navy (3 bút)</option>
+                      <option data-i18n="drawing.palette.inkRybk" value="rybk">RYBK: vàng, đỏ, xanh, đen (4 bút)</option>
                       <option data-i18n="drawing.palette.inkCmyk" value="cmyk">CMYK: vàng, hồng, lam, đen (4 bút)</option>
+                      <option data-i18n="drawing.palette.inkCustom" value="custom">Tự chọn 2–4 màu bút</option>
+                    </select>
+                  </label>
+                  <label for="palette-ink-c1" data-i18n="[title]drawing.hint.inkCustomColor">
+                    <span data-i18n="drawing.palette.inkC1">Màu bút 1</span>
+                    <select id="palette-ink-c1">
+                      <option data-i18n="drawing.palette.colorNone" value="">Không dùng</option>
+                      <option data-i18n="drawing.palette.colorYellow" selected="" value="yellow">Vàng</option>
+                      <option data-i18n="drawing.palette.colorOrange" value="orange">Cam</option>
+                      <option data-i18n="drawing.palette.colorRed" value="red">Đỏ</option>
+                      <option data-i18n="drawing.palette.colorMagenta" value="magenta">Hồng</option>
+                      <option data-i18n="drawing.palette.colorPurple" value="purple">Tím</option>
+                      <option data-i18n="drawing.palette.colorCyan" value="cyan">Xanh lơ</option>
+                      <option data-i18n="drawing.palette.colorBlue" value="blue">Xanh dương</option>
+                      <option data-i18n="drawing.palette.colorNavy" value="navy">Xanh navy</option>
+                      <option data-i18n="drawing.palette.colorGreen" value="green">Xanh lá</option>
+                      <option data-i18n="drawing.palette.colorBrown" value="brown">Nâu</option>
+                      <option data-i18n="drawing.palette.colorGray" value="gray">Xám</option>
+                      <option data-i18n="drawing.palette.colorBlack" value="black">Đen</option>
+                    </select>
+                  </label>
+                  <label for="palette-ink-c2" data-i18n="[title]drawing.hint.inkCustomColor">
+                    <span data-i18n="drawing.palette.inkC2">Màu bút 2</span>
+                    <select id="palette-ink-c2">
+                      <option data-i18n="drawing.palette.colorNone" value="">Không dùng</option>
+                      <option data-i18n="drawing.palette.colorYellow" value="yellow">Vàng</option>
+                      <option data-i18n="drawing.palette.colorOrange" value="orange">Cam</option>
+                      <option data-i18n="drawing.palette.colorRed" selected="" value="red">Đỏ</option>
+                      <option data-i18n="drawing.palette.colorMagenta" value="magenta">Hồng</option>
+                      <option data-i18n="drawing.palette.colorPurple" value="purple">Tím</option>
+                      <option data-i18n="drawing.palette.colorCyan" value="cyan">Xanh lơ</option>
+                      <option data-i18n="drawing.palette.colorBlue" value="blue">Xanh dương</option>
+                      <option data-i18n="drawing.palette.colorNavy" value="navy">Xanh navy</option>
+                      <option data-i18n="drawing.palette.colorGreen" value="green">Xanh lá</option>
+                      <option data-i18n="drawing.palette.colorBrown" value="brown">Nâu</option>
+                      <option data-i18n="drawing.palette.colorGray" value="gray">Xám</option>
+                      <option data-i18n="drawing.palette.colorBlack" value="black">Đen</option>
+                    </select>
+                  </label>
+                  <label for="palette-ink-c3" data-i18n="[title]drawing.hint.inkCustomColor">
+                    <span data-i18n="drawing.palette.inkC3">Màu bút 3</span>
+                    <select id="palette-ink-c3">
+                      <option data-i18n="drawing.palette.colorNone" value="">Không dùng</option>
+                      <option data-i18n="drawing.palette.colorYellow" value="yellow">Vàng</option>
+                      <option data-i18n="drawing.palette.colorOrange" value="orange">Cam</option>
+                      <option data-i18n="drawing.palette.colorRed" value="red">Đỏ</option>
+                      <option data-i18n="drawing.palette.colorMagenta" value="magenta">Hồng</option>
+                      <option data-i18n="drawing.palette.colorPurple" value="purple">Tím</option>
+                      <option data-i18n="drawing.palette.colorCyan" value="cyan">Xanh lơ</option>
+                      <option data-i18n="drawing.palette.colorBlue" selected="" value="blue">Xanh dương</option>
+                      <option data-i18n="drawing.palette.colorNavy" value="navy">Xanh navy</option>
+                      <option data-i18n="drawing.palette.colorGreen" value="green">Xanh lá</option>
+                      <option data-i18n="drawing.palette.colorBrown" value="brown">Nâu</option>
+                      <option data-i18n="drawing.palette.colorGray" value="gray">Xám</option>
+                      <option data-i18n="drawing.palette.colorBlack" value="black">Đen</option>
+                    </select>
+                  </label>
+                  <label for="palette-ink-c4" data-i18n="[title]drawing.hint.inkCustomColor">
+                    <span data-i18n="drawing.palette.inkC4">Màu bút 4</span>
+                    <select id="palette-ink-c4">
+                      <option data-i18n="drawing.palette.colorNone" value="">Không dùng</option>
+                      <option data-i18n="drawing.palette.colorYellow" value="yellow">Vàng</option>
+                      <option data-i18n="drawing.palette.colorOrange" value="orange">Cam</option>
+                      <option data-i18n="drawing.palette.colorRed" value="red">Đỏ</option>
+                      <option data-i18n="drawing.palette.colorMagenta" value="magenta">Hồng</option>
+                      <option data-i18n="drawing.palette.colorPurple" value="purple">Tím</option>
+                      <option data-i18n="drawing.palette.colorCyan" value="cyan">Xanh lơ</option>
+                      <option data-i18n="drawing.palette.colorBlue" value="blue">Xanh dương</option>
+                      <option data-i18n="drawing.palette.colorNavy" value="navy">Xanh navy</option>
+                      <option data-i18n="drawing.palette.colorGreen" value="green">Xanh lá</option>
+                      <option data-i18n="drawing.palette.colorBrown" value="brown">Nâu</option>
+                      <option data-i18n="drawing.palette.colorGray" value="gray">Xám</option>
+                      <option data-i18n="drawing.palette.colorBlack" selected="" value="black">Đen</option>
                     </select>
                   </label>
                   <label for="palette-colors" data-i18n="[title]drawing.hint.paletteColors">
@@ -941,19 +1025,19 @@
                     <input id="palette-ink-boost" type="number" min="0" max="1" step="0.1" value="0.5"/>
                   </label>
                   <label for="palette-ink-w1" data-i18n="[title]drawing.hint.inkWidth">
-                    <span data-i18n="drawing.palette.inkW1">Nét bút 1: đỏ / vàng (mm)</span>
+                    <span data-i18n="drawing.palette.inkW1">Nét bút 1 (mm)</span>
                     <input id="palette-ink-w1" type="number" min="0.05" max="3" step="0.01" placeholder="như ô Bút vẽ"/>
                   </label>
                   <label for="palette-ink-w2" data-i18n="[title]drawing.hint.inkWidth">
-                    <span data-i18n="drawing.palette.inkW2">Nét bút 2: navy / hồng (mm)</span>
+                    <span data-i18n="drawing.palette.inkW2">Nét bút 2 (mm)</span>
                     <input id="palette-ink-w2" type="number" min="0.05" max="3" step="0.01" placeholder="như ô Bút vẽ"/>
                   </label>
                   <label for="palette-ink-w3" data-i18n="[title]drawing.hint.inkWidth">
-                    <span data-i18n="drawing.palette.inkW3">Nét bút 3: đen / lam (mm)</span>
+                    <span data-i18n="drawing.palette.inkW3">Nét bút 3 (mm)</span>
                     <input id="palette-ink-w3" type="number" min="0.05" max="3" step="0.01" placeholder="như ô Bút vẽ"/>
                   </label>
                   <label for="palette-ink-w4" data-i18n="[title]drawing.hint.inkWidth">
-                    <span data-i18n="drawing.palette.inkW4">Nét bút 4: đen, chỉ CMYK (mm)</span>
+                    <span data-i18n="drawing.palette.inkW4">Nét bút 4 (mm)</span>
                     <input id="palette-ink-w4" type="number" min="0.05" max="3" step="0.01" placeholder="như ô Bút vẽ"/>
                   </label>
                   <label for="style-levels" data-i18n="[title]drawing.hint.levels">

@@ -23,11 +23,12 @@ from .errors import DrawError
 from .preview import build as build_preview
 from .shapes import Layer
 
-DEFAULTS = {"max_count": 50, "max_mb": 500, "customer_days": 5}
+DEFAULTS = {"max_count": 50, "max_mb": 1024, "customer_days": 5}
 LIMITS = {"max_count": (1, 1000), "max_mb": (10, 100000), "customer_days": (1, 30)}   # customer_days: ảnh khách gửi giữ chừng ngày (services/customer.py)
 
 ID_RE = re.compile(r"^\d{8}-\d{6}-[a-z0-9-]{1,40}$")
 LAYER_FILE_RE = re.compile(r"^draw(-[A-Za-z0-9_-]{1,40})?$")
+_LAYER_HEX_RE = re.compile(r"-([0-9a-fA-F]{6})$")
 PALETTE = ("#222222", "#c0392b", "#2471a3", "#1e8449", "#b9770e")      # màu minh họa các lớp (nền giấy sáng)
 
 _lock = threading.RLock()
@@ -112,11 +113,14 @@ def preview_svg(placed: list[Layer], machine_w: float, machine_h: float, paper: 
              '<rect width="100%" height="100%" fill="#141414"/>',
              f'<rect x="{paper["x"]:g}" y="{paper["y"]:g}" width="{paper["w"]:g}" height="{paper["h"]:g}" '
              'fill="#fafafa"/>']
+    multi = len(data["layers"]) > 1
+    blend = ' style="mix-blend-mode:multiply"' if multi else ""
     for i, layer in enumerate(data["layers"]):
-        color = PALETTE[i % len(PALETTE)]
+        m = _LAYER_HEX_RE.search(layer.get("id") or "")
+        color = f"#{m.group(1)}" if m else PALETTE[i % len(PALETTE)]
         d = " ".join("M" + " L".join(f"{x:g} {y:g}" for x, y in s) for s in layer["strokes"] if len(s) >= 2)
         parts.append(f'<path d="{d}" fill="none" stroke="{color}" stroke-width="0.3" '
-                     'stroke-linecap="round" stroke-linejoin="round"/>')
+                     f'stroke-linecap="round" stroke-linejoin="round"{blend}/>')
     parts.append("</svg>")
     return "\n".join(parts)
 

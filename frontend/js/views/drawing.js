@@ -18,10 +18,11 @@ import { buildPath, createCanvas } from "./drawing/canvas.js";
 import * as params from "./drawing/params.js";
 import { presetValues } from "./drawing/presets.js";
 import { forget as forgetImage, imageSize, prepareForUpload } from "../lib/imageprep.js";
+import { analyzeRgba, sampleImageRgba } from "../lib/suggest.js";
 import * as crop from "./drawing/crop.js";
 import * as subject from "./drawing/subject.js";
 import { initCustomer } from "./customer.js";
-import { initTonePreview, refresh as refreshTone, setFile as showOriginal, source as toneSource } from "./drawing/tonepreview.js";
+import { initTonePreview, originalImage, refresh as refreshTone, setFile as showOriginal, source as toneSource } from "./drawing/tonepreview.js";
 
 const $ = (id) => document.getElementById(id);
 const ZOOM_BUTTON_STEP = 1.5;                                // mỗi lần bấm + / − phóng hoặc thu 1,5 lần
@@ -48,6 +49,7 @@ const S = {
     savedDraft: null, savedKey: null, importDirty: false,
     importKeep: false, lastQuality: "final", applyingPreset: false, retraceTimer: 0,
     stepsRun: false, lastStep: null,            // thanh bước tiến trình: chỉ hiện khi chính tab này vừa chạy tạo nét
+    suggestion: null,
     status: { key: "drawing.progress.idle", extra: "", error: false }
 };
 
@@ -136,6 +138,20 @@ function initFile() {
             if (dropped) acceptFile(dropped);
         });
     }
+    window.addEventListener("paste", (event) => {
+        if (!$("panel-drawing")?.classList.contains("is-active")) return;
+        const items = [...(event.clipboardData?.items ?? [])];
+        const imgItem = items.find((it) => it.kind === "file" && it.type.startsWith("image/"));
+        const raw = imgItem?.getAsFile() ?? [...(event.clipboardData?.files ?? [])].find(
+            (f) => f.type.startsWith("image/") || EXTENSIONS.some((e) => f.name.toLowerCase().endsWith(e))
+        );
+        if (!raw) return;
+        event.preventDefault();
+        const file = !raw.name || raw.name === "image.png"
+            ? new File([raw], "anh-dan.png", { type: raw.type || "image/png" })
+            : raw;
+        acceptFile(file);
+    });
 }
 
 function acceptFile(file) {      // trả Promise xong khi đã biết cỡ ảnh (vùng cắt dùng được)
@@ -150,6 +166,8 @@ function acceptFile(file) {      // trả Promise xong khi đã biết cỡ ản
     forgetImage();
     S.file = file;
     S.fileName = file.name;
+    S.suggestion = null;
+    renderSuggestion();
     $("drawing-file-name").removeAttribute("data-i18n");
     $("drawing-file-name").textContent = `${file.name} · ${file.size < 1024 * 1024 ? (file.size / 1024).toFixed(1) + " KB" : (file.size / 1048576).toFixed(1) + " MB"}`;
     showOriginal(file);
@@ -395,6 +413,44 @@ function onPreset() {
     else setStatus(S.file ? "drawing.progress.waitTrace" : "drawing.progress.stale");  // chưa tạo nét: chỉ đặt thông số
 }
 
+function applySuggested(values, preset) {
+    if (!values) return;
+    S.applyingPreset = true;
+    params.setValues(values);
+    if ($("draw-preset")) $("draw-preset").value = preset ?? "custom";
+    S.applyingPreset = false;
+    refreshTone();
+    if (S.taskId) {
+        S.importDirty = true;
+        setStatus("drawing.progress.stale");
+    } else if (S.file) {
+        setStatus("drawing.progress.waitTrace");
+    }
+    setButtons();
+}
+
+function renderSuggestion() {
+    const box = $("suggest-box");
+    const textEl = $("suggest-text");
+    const colorBtn = $("suggest-apply-color-btn");
+    if (!box || !textEl) return;
+    const s = S.suggestion;
+    if (!s) {
+        box.hidden = true;
+        return;
+    }
+    const parts = [t(`drawing.suggest.kind.${s.kind}`)];
+    if (s.darkBg) parts.push(t("drawing.suggest.darkBg"));
+    if (s.lowContrast) parts.push(t("drawing.suggest.lowContrast"));
+    if (s.altColor) {
+        const setLabel = t(`drawing.suggest.penSet.${s.altColor.penSetKey}`);
+        parts.push(t("drawing.suggest.colorAlt").replace("{set}", setLabel));
+    }
+    textEl.textContent = parts.join(" ");
+    if (colorBtn) colorBtn.hidden = !s.altColor;
+    box.hidden = false;
+}
+
 function onParamChange(kind, id) {
     // Ô số đang gõ dở hoặc ngoài khoảng (vd. gõ "4" trên đường tới "4000"): chờ giá trị hợp lệ, không báo lỗi chớp.
     const el = id ? $(id) : null;
@@ -570,6 +626,15 @@ async function generate() {
 /* ==================== nút bấm ==================== */
 function initButtons() {
     $("final-run-btn")?.addEventListener("click", () => startImport("final"));
+    $("suggest-btn")?.addEventListener("click", () => {
+        const img = originalImage();
+        if (!img) return;
+        const { data, width, height } = sampleImageRgba(img, crop.current());
+        S.suggestion = analyzeRgba(data, width, height);
+        renderSuggestion();
+    });
+    $("suggest-apply-btn")?.addEventListener("click", () => applySuggested(S.suggestion?.values, S.suggestion?.preset));
+    $("suggest-apply-color-btn")?.addEventListener("click", () => applySuggested(S.suggestion?.altColor?.values, "custom"));
     $("regenerate-gcode-btn")?.addEventListener("click", () => { invalidateResult(); generateNow(); });
     $("draw-preset")?.addEventListener("change", onPreset);
     $("drawing-cancel-btn")?.addEventListener("click", async () => {
@@ -829,6 +894,7 @@ function setButtons() {
     has("drawing-keep-btn", !S.src);
     const imageOption = $("drawing-compare")?.querySelector('option[value="image"]');
     if (imageOption) imageOption.disabled = !toneSource();
+    has("suggest-btn", !originalImage() || S.busy);
     has("drawing-confirm", !S.result);
     has("save-draft-btn", !S.result);
     has("send-to-control-btn", !S.result || !$("drawing-confirm")?.checked || S.busy);
@@ -843,5 +909,6 @@ function renderAll() {
     renderStatus();
     renderInfo();
     renderWarnings();
+    renderSuggestion();
     setButtons();
 }
