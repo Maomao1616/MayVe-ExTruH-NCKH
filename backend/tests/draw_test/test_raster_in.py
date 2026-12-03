@@ -20,9 +20,9 @@ def rp(**kw):
 
 
 def test_small_image_is_upscaled_only_to_what_the_frame_needs():
-    r = raster_in.load(png(300, 200), rp(), 180, 277)
-    assert max(r.gray.shape) == 585                       # 180 mm / 0,4 × 1,3: đủ cho khung, không hơn
-    assert r.width_mm == pytest.approx(180) and r.height_mm == pytest.approx(120)
+    r = raster_in.load(png(300, 200), rp(), 120, 277)
+    assert max(r.gray.shape) == 600                       # 120 mm / 0,4 × 2,0: đủ cho khung, không hơn
+    assert r.width_mm == pytest.approx(120) and r.height_mm == pytest.approx(80)
 
 
 def test_upscale_is_capped_at_720px():
@@ -37,7 +37,7 @@ def test_small_frame_uses_the_minimum_working_side():
 
 def test_downscale_to_pen_resolution():
     r = raster_in.load(png(6000, 4000), rp(pen_width_mm=0.4), 200, 287)
-    assert max(r.gray.shape) == round(200 / 0.4 * 1.3)  # 650 -> chạm sàn 400 nên là 650
+    assert max(r.gray.shape) == round(200 / 0.4 * 2.0)  # 1000 -> chạm sàn 400 nên là 1000
     r2 = raster_in.load(png(6000, 4000), rp(pen_width_mm=0.2), 200, 287)
     assert max(r2.gray.shape) > max(r.gray.shape)
 
@@ -106,8 +106,8 @@ def test_reference_box_uses_the_real_frame_when_given():
 
 def test_image_already_at_working_size_is_not_resampled_again():
     # ảnh đã thu nhỏ ở trình duyệt, lệch tối đa 1 điểm vì làm tròn: giữ nguyên điểm ảnh
-    r = raster_in.load(png(650, 866), rp(), 200, 287)
-    assert r.gray.shape == (866, 650)
+    r = raster_in.load(png(1000, 1332), rp(), 200, 287)
+    assert r.gray.shape == (1332, 1000)
 
 
 def test_sharpen_is_off_by_default_and_makes_an_edge_steeper_without_moving_flat_areas():

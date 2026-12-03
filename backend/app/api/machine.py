@@ -8,6 +8,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from ..services import joblog
+from ..services.job import MAX_LINES
 from ..services.machine import ServiceError, machine
 
 router = APIRouter(prefix="/api")
@@ -41,7 +42,7 @@ class JobStartRequest(BaseModel):
     name: str = Field("gcode", max_length=120)
     client: JobClientInfo | None = None
     # Dòng thô có thể kèm chú thích dài; sau khi làm sạch vẫn bị giới hạn 200 ký tự (job.py).
-    lines: list[Annotated[str, Field(max_length=4096)]] = Field(min_length=1, max_length=200_000)
+    lines: list[Annotated[str, Field(max_length=4096)]] = Field(min_length=1, max_length=MAX_LINES)
 
 
 class ResumeRequest(BaseModel):

@@ -16,7 +16,7 @@ from PIL import Image, ImageOps
 from .errors import DrawError
 
 MAX_PIXELS = 60_000_000          # chặn ảnh khổng lồ (bom giải nén) trước khi giải mã
-OVERSAMPLE = 1.3                 # số điểm ảnh trên mỗi bề rộng bút
+OVERSAMPLE = 2.0                 # số điểm ảnh trên mỗi bề rộng bút
 MIN_SIDE_PX, MAX_SIDE_PX = 400, 4000
 DRAFT_FACTOR = 0.5               # bản nháp dùng nửa độ phân giải
 UPSCALE_TO_PX = 720              # ảnh nhỏ được phóng nhẹ tới chừng này (cạnh dài), không hơn
@@ -47,7 +47,7 @@ class Raster:
 
 
 def work_side_px(ref_long_mm: float, pen_mm: float, quality: str, override: int | None, cap: int) -> int:
-    """Cạnh dài (điểm ảnh) cần xử lý: khung ÷ bút × 1,3, không vượt `cap`."""
+    """Cạnh dài (điểm ảnh) cần xử lý: khung ÷ bút × 2,0, không vượt `cap`."""
     if override:
         side = override
     else:

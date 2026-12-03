@@ -55,7 +55,7 @@ def test_describe_lists_every_param_once():
     assert "pen_up_z" in names["gcode"] and "work_w" in names["machine"]
     assert all(len(v) == len(set(v)) for v in names.values())
     assert d["papers"]["a4"] == {"w": 210.0, "h": 297.0} and d["papers"]["a6"] == {"w": 105.0, "h": 148.0}
-    assert d["limits"]["max_lines"] == 200_000
+    assert d["limits"]["max_lines"] == 500_000
 
 
 def test_optimize_and_svg_groups_have_defaults():

@@ -16,7 +16,7 @@ import time
 
 from . import resume
 
-MAX_LINES = 200_000
+MAX_LINES = 500_000
 MAX_LINE_LEN = 200
 RESPONSE_TIMEOUT_S = 120.0     # chờ `ok` tối đa (không tính lúc máy đang Hold)
 FINISH_TIMEOUT_S = 6 * 3600.0  # chờ máy chạy nốt hàng đợi

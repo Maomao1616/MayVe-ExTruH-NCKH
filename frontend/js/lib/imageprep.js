@@ -3,7 +3,7 @@
 // báo lỗi hay trả lại tệp gốc. Công thức khớp raster_in.py / tone.py, test đối chiếu từng số
 // (tests/imageprep.test.mjs, số chuẩn sinh bằng tests/fixtures/make_image_fixtures.py).
 
-const OVERSAMPLE = 1.3;          // = raster_in.OVERSAMPLE
+const OVERSAMPLE = 2.0;          // = raster_in.OVERSAMPLE
 const MIN_SIDE = 400;
 const MAX_SIDE = 4000;
 const MAX_PIXELS = 150e6;        // quá lớn: đừng giải mã trong trình duyệt, để backend từ chối nhã nhặn
