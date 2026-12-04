@@ -16,7 +16,7 @@ from app.services.machine import MachineService, ServiceError
 from tests.helpers import wait_for
 
 SQUARE = ["G21 G90", "G0 X10 Y10", "G1 F6000", "G1 X20", "G1 Y20", "G1 X10", "G1 Y10", "G0 X0 Y0"]
-MKS_RX = 128      # bộ đệm nhận của MKS mà ESP giả đếm ký tự theo (esp.ino: MKS_RX_BYTES)
+MKS_RX = 80       # bộ đệm nhận của MKS mà ESP giả đếm ký tự theo (esp.ino: MKS_RX_BYTES)
 
 
 class FakeEsp:
@@ -80,6 +80,7 @@ class FakeEsp:
             if msg["c"] == 0x18:
                 self.store.clear()
                 self.inflight.clear()
+                self.done = 0
             self.sim.write_realtime(bytes([msg["c"]]))
 
     def _pump(self):
@@ -188,6 +189,56 @@ def test_device_error_fails_job_at_right_line(svc, esp):
     assert wait_for(lambda: job_state(svc) == "failed", timeout=5)
     error = svc.snapshot()["job"]["error"]
     assert error["code"] == "device_error" and error["line"] == 3 and error["device_code"] == 33
+
+
+def test_esp_resume_after_device_error_auto_resets_from_hold_and_calls_begin(svc, esp):
+    from app.services import resume
+    homed(svc)
+    bad = ["G21 G90", "G1 Z5 F3000", "G0 X10 Y10", "G1 Z0", "G1 F6000", "G2 X50 Y0 R1", "G1 X20", "G1 Z5"]
+    svc.start_job("bad", bad)
+    assert wait_for(lambda: job_state(svc) == "failed", timeout=5)
+    assert wait_for(lambda: (svc.snapshot()["machine"] or {}).get("state") == "Hold"
+                    and str((svc.snapshot()["machine"] or {}).get("substate") or "0") == "0", timeout=5)
+    assert wait_for(lambda: resume.load() is not None, timeout=5)
+
+    # Sửa điểm dừng như người dùng/bài hợp lệ rồi bấm Tiếp tục thẳng từ Hold (không Reset tay).
+    good = ["G21 G90", "G1 Z5 F3000", "G0 X10 Y10", "G1 Z0", "G1 F6000", "G1 X15", "G1 X20", "G1 Z5"]
+    resume.save("good", good, resume.load()["done"], "failed", None, svc.work_offset())
+    before = len(esp.received)
+    job = svc.resume_job()
+    assert job["state"] == "running"
+    assert wait_for(lambda: job_state(svc) == "done", timeout=10)
+    sent_after = esp.received[before:]
+    assert any(m["t"] == "rt" and m["c"] == 0x18 for m in sent_after)
+    assert any(m["t"] == "begin" for m in sent_after)
+    assert svc.snapshot()["job"]["acked"] == len(good)
+
+
+def test_esp_realtime_reset_preserves_executed_lines_in_resume(svc):
+    from app.services import resume
+    dev = FakeEsp(speed=1.0)
+    try:
+        svc.connect("esp")
+        svc.allow_motion = True
+        svc.send_line("$H")
+        assert wait_for(lambda: svc.snapshot()["homed_guess"], timeout=5)
+        assert wait_for(lambda: not svc._relifting, timeout=5)
+        assert wait_for(lambda: (svc.snapshot()["machine"] or {}).get("state") == "Idle", timeout=5)
+
+        lines = ["G90 G21", "G1 F600"] + [f"G1 X{x}" for x in range(1, 30)]
+        svc.start_job("slow", lines)
+        assert wait_for(lambda: (svc.snapshot()["job"] or {}).get("acked", 0) >= 3, timeout=5)
+        svc.send_realtime("hold")
+        assert wait_for(lambda: (svc.snapshot()["machine"] or {}).get("state") == "Hold"
+                        and str((svc.snapshot()["machine"] or {}).get("substate") or "0") == "0", timeout=5)
+        svc.send_realtime("reset")
+        assert wait_for(lambda: job_state(svc) == "failed", timeout=5)
+        assert svc.snapshot()["job"]["error"]["code"] == "reset"
+        assert wait_for(lambda: resume.load() is not None, timeout=5)
+        assert resume.load()["done"] >= 3
+    finally:
+        svc.disconnect()
+        dev.stop()
 
 
 def test_device_drop_fails_job(svc):

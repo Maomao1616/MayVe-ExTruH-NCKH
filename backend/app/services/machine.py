@@ -132,6 +132,7 @@ class MachineService:
         self._homing_pending = False
         self._relift_after_home = False      # Home xong thì nhắc servo nâng bút lại (xem _relift_pen_after_home)
         self._relifting = False              # đang nhắc servo: start_job chờ
+        self._resuming = False               # đang tự thoát Hold -> Reset -> Idle để tiếp tục tác vụ
         # Số dòng đã gửi (ngoài tác vụ) chưa nhận `ok`/`error`. FluidNC trả đúng một
         # `ok`/`error` cho mỗi dòng; query() chờ số này về 0 để không nhận nhầm `ok`.
         self._pending_acks = 0
@@ -644,6 +645,10 @@ class MachineService:
             if action != "status":
                 self._add_log("tx", "realtime", action)
             if action == "reset":
+                # Reset khi đang chạy tác vụ (vd đang Hold do lag mạng): chốt abort trước khi gửi Ctrl-X
+                # để EspLink giữ được số dòng đã chạy vào điểm dừng và JobRunner không bị treo ở "running".
+                if self._job.active:
+                    self._job.abort("reset", "Reset máy khi đang chạy tác vụ.")
                 # Reset hủy mọi thứ đang chờ: không để `ok` đến muộn làm homed_guess bật sai.
                 self._homing_pending = False
                 self._saw_home = False
@@ -702,6 +707,56 @@ class MachineService:
     def resume_info(self) -> dict:
         return resume.describe(self.work_offset(), profile.load()["pen_feed"])
 
+    def _clear_hold_for_resume(self) -> None:
+        """Nếu máy đang ở Hold (do dừng lỗi/hủy trước đó), chờ Hold:0 rồi tự gửi Reset về Idle."""
+        with self._lock:
+            self._require_link()
+            self._guard_stop(None)
+            if self._job.active:
+                raise ServiceError("job_running", "Đang có tác vụ chạy.", 409)
+            if self._capture is not None:
+                raise ServiceError("busy", "Đang đọc/ghi cấu hình máy, thử lại sau giây lát.", 409)
+            if self._info["mode"] in REAL_MODES and not self.allow_motion:
+                raise ServiceError("motion_locked", "Máy thật đang ở chế độ chỉ đọc.", 403)
+            st = dict(self._status) if isinstance(self._status, dict) else None
+            if st is None or st.get("state") != "Hold":
+                return
+            hold_ready = _hold_done(st)
+
+        if not hold_ready:
+            result = self._wait_state(_hold_done, timeout=3.0)
+            if result is None:
+                raise ServiceError("not_idle", "Máy chưa dừng hẳn (Hold:0), không thể tự Reset để tiếp tục.", 409)
+            if result.get("state") == "Idle":
+                return
+            if result.get("state") != "Hold":
+                raise ServiceError("not_idle", f"Máy phải ở trạng thái Idle (hiện tại: {result.get('state')}).", 409)
+
+        with self._lock:
+            self._require_link()
+            self._guard_stop(None)
+            if self._job.active:
+                raise ServiceError("job_running", "Đang có tác vụ chạy.", 409)
+            if self._capture is not None:
+                raise ServiceError("busy", "Đang đọc/ghi cấu hình máy, thử lại sau giây lát.", 409)
+            if self._info["mode"] in REAL_MODES and not self.allow_motion:
+                raise ServiceError("motion_locked", "Máy thật đang ở chế độ chỉ đọc.", 403)
+            st = dict(self._status) if isinstance(self._status, dict) else None
+            state_now = st.get("state") if st else None
+            if state_now == "Idle":
+                return
+            if state_now != "Hold" or not _hold_done(st):
+                raise ServiceError("not_idle", f"Máy phải ở trạng thái Idle (hiện tại: {state_now}).", 409)
+            marker = self._status_seq
+            self._add_log("sys", "system", "Resume: machine is in Hold:0; sending Reset to return to Idle.")
+            self._send_realtime("reset")
+
+        result = self._wait_state(lambda s: s.get("state") in ("Idle", "Alarm"), timeout=5.0, after=marker)
+        if result is None:
+            raise ServiceError("not_idle", "Đã gửi Reset từ Hold nhưng không nhận được trạng thái Idle.", 504)
+        if result.get("state") != "Idle":
+            raise ServiceError("not_idle", f"Sau khi Reset máy ở trạng thái {result.get('state')} (cần Idle).", 409)
+
     def resume_job(self, accept_wco_change: bool = False) -> dict:
         """Chạy tiếp tác vụ đã dừng từ dòng an toàn gần điểm dừng (xem services/resume.py)."""
         record = resume.load()
@@ -719,28 +774,42 @@ class MachineService:
             cleaned = clean_gcode(run)
         except JobError as exc:
             raise ServiceError(exc.code, exc.message, exc.status) from exc
-        self._wait_relift()
         with self._lock:
-            self._require_link()
-            self._guard_stop(None)
-            if self._capture is not None:
-                raise ServiceError("busy", "Đang đọc/ghi cấu hình máy, thử lại sau giây lát.", 409)
-            if self._info["mode"] in REAL_MODES and not self.allow_motion:
-                raise ServiceError("motion_locked", "Máy thật đang ở chế độ chỉ đọc.", 403)
-            state = self._status["state"] if self._status else None
-            if state != "Idle":
-                raise ServiceError("not_idle", f"Máy phải ở trạng thái Idle (hiện tại: {state}).", 409)
-            try:
-                self._touch_motion()
-                origin = {"lines": lines, "base": p["start"], "prefix": len(p["prefix"]),
-                          "name": record["name"]}
-                label = f"{record['name']} (tiếp từ dòng {p['start'] + 1})"
-                self.log_system(f"Resume: {record['name']} from line {p['start'] + 1} of {record['total']} "
-                                f"({len(p['prefix'])} setup lines first).")
-                self._set_joblog_extra(None)
-                return self._job.start(label, cleaned, pre_cleaned=True, origin=origin)
-            except JobError as exc:
-                raise ServiceError(exc.code, exc.message, exc.status) from exc
+            if self._resuming:
+                raise ServiceError("busy", "Đang chuẩn bị tiếp tục tác vụ, thử lại sau giây lát.", 409)
+            self._resuming = True
+        try:
+            self._wait_relift()
+            self._clear_hold_for_resume()
+            with self._lock:
+                self._require_link()
+                self._guard_stop(None)
+                if self._capture is not None:
+                    raise ServiceError("busy", "Đang đọc/ghi cấu hình máy, thử lại sau giây lát.", 409)
+                if self._info["mode"] in REAL_MODES and not self.allow_motion:
+                    raise ServiceError("motion_locked", "Máy thật đang ở chế độ chỉ đọc.", 403)
+                state = self._status["state"] if self._status else None
+                if state != "Idle":
+                    raise ServiceError("not_idle", f"Máy phải ở trạng thái Idle (hiện tại: {state}).", 409)
+                try:
+                    self._touch_motion()
+                    origin = {"lines": lines, "base": p["start"], "prefix": len(p["prefix"]),
+                              "name": record["name"]}
+                    label = f"{record['name']} (tiếp từ dòng {p['start'] + 1})"
+                    self.log_system(f"Resume: {record['name']} from line {p['start'] + 1} of {record['total']} "
+                                    f"({len(p['prefix'])} setup lines first).")
+                    self._set_joblog_extra(None)
+                    begin = getattr(self._link, "begin_job", None)
+                    if begin is not None:
+                        begin()
+                    return self._job.start(label, cleaned, pre_cleaned=True, origin=origin)
+                except LinkError as exc:
+                    raise ServiceError("link_error", str(exc), 502) from exc
+                except JobError as exc:
+                    raise ServiceError(exc.code, exc.message, exc.status) from exc
+        finally:
+            with self._lock:
+                self._resuming = False
 
     def discard_resume(self) -> dict:
         resume.clear()

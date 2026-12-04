@@ -550,6 +550,8 @@ function initGcodePanel() {
         setText("resume-modal-done", fill(t("control.resume.factDone"), { done: resume.done, total: resume.total }));
         setText("resume-modal-line", String(resume.resume_line));
         setText("resume-modal-back", fill(t("control.resume.factBack"), { n: resume.rewound }));
+        const holdNote = $("resume-modal-hold");
+        if (holdNote) holdNote.hidden = lastSnapshot?.status?.machine?.state !== "Hold";
         const wco = $("resume-modal-wco");
         if (wco) wco.hidden = !resume.wco_changed;
         if (ack) ack.checked = false;
@@ -613,8 +615,9 @@ function initGcodePanel() {
         }
         setText("resume-text", text);
         const connection = snapshot?.status?.connection;
+        const mState = snapshot?.status?.machine?.state;
         const ready = isConnected() && !isStale() && connection?.motion_unlocked !== false &&
-            snapshot?.status?.machine?.state === "Idle";
+            (mState === "Idle" || mState === "Hold");
         resumeRun.disabled = !(resume.resumable && ready);
         resumeRun.title = resume.resumable && !ready ? t("control.resume.needIdle") : "";
     }

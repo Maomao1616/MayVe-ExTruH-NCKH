@@ -29,11 +29,11 @@
 #include "chung_chi.h"         // chung chi goc CONG KHAI de xac minh may chu (sinh boi build.ps1 -Certs)
 
 // ---------------- Thong so (doi o day, ghi ly do) ----------------
-#define FW_VERSION       "0.3-2026-11-29"
+#define FW_VERSION       "0.4-2026-12-04"
 #define MKS_TX_PIN       17      // ESP TX -> MKS IO19 (RX cua MKS). P01 muc 2.2: kiem so do bo ESP truoc khi han
 #define MKS_RX_PIN       18      // ESP RX <- MKS IO23 (TX cua MKS, do 3,3 V ngay 28/11)
 #define MKS_BAUD         115200  // khop `uart1: baud` trong cau hinh MKS
-#define MKS_RX_BYTES     128     // bo dem nhan kenh UART phu cua MKS: CHUA KIEM, chon nho cho an toan (P01 muc 3)
+#define MKS_RX_BYTES     80      // 04/12: giam 128 -> 80 (chua bien 48 byte; log 04/12 bf_rx tut con 23-36 va co 10 lan error UART1)
 #define STORE_LINES      5000    // kho dong tac vu (P01 "Chot": >= 5000 dong); can PSRAM
 #define STORE_LINE_MAX         200     // = MAX_LINE_LEN cua backend/app/services/job.py
 #define PREFILL_LINES    2000    // nap truoc chung nay dong (hoac ca bai neu ngan hon) roi moi bat dau ve
@@ -191,7 +191,7 @@ static void dropJobLines() {            // giu lenh le, bo dong tac vu chua gui
 
 static void clearAll() {                // sau Ctrl-X: MKS bo bo dem cua no, khong con `ok` nao toi
   storeCount = 0; jobInStore = 0; flCount = 0; flBytes = 0;
-  jobStreaming = false; jobEndSeen = false;
+  jobDone = 0; jobStreaming = false; jobEndSeen = false;
 }
 
 // ---------------- Day xuong MKS (dem ky tu) ----------------

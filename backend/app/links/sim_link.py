@@ -59,6 +59,7 @@ class SimLink(BaseLink):
         self._must_home = must_home
         self._homing_time = homing_time_s
         self._lock = threading.RLock()
+        self._out: list[str] = []
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
         self._open = False
@@ -133,6 +134,7 @@ class SimLink(BaseLink):
             if self._must_home:
                 self._emit("[MSG:INFO: ALARM: Unhomed]")
                 self._emit("ALARM:14")
+        self._flush()
 
     def close(self) -> None:
         self._stop.set()
@@ -166,6 +168,7 @@ class SimLink(BaseLink):
                     self._jog_cancel()
                 elif byte in self._FEED_OV:
                     self._set_feed_override(byte)
+        self._flush()
 
     # Ghi đè tốc độ: 0x90 về 100 %, 0x91/0x92 ±10 %, 0x93/0x94 ±1 % (giới hạn 10–200 %).
     _FEED_OV = {0x90: None, 0x91: 10, 0x92: -10, 0x93: 1, 0x94: -1}
@@ -186,6 +189,7 @@ class SimLink(BaseLink):
             with self._lock:
                 self._process_input()
                 self._advance(dt)
+            self._flush()
 
     def _planner_free(self) -> int:
         used = len(self._planner) + (1 if self._current else 0)
@@ -227,7 +231,17 @@ class SimLink(BaseLink):
                 return
             if line.startswith("error:"):              # FluidNC: lỗi trong tệp thì dừng chạy tệp
                 self._file_lines.clear()
-        super()._emit(line)
+        self._out.append(line)
+
+    def _flush(self) -> None:
+        """Phát các dòng đã gom NGOÀI self._lock để tránh khóa chéo AB-BA với MachineService._lock."""
+        while True:
+            with self._lock:
+                if not self._out:
+                    return
+                lines, self._out = self._out, []
+            for line in lines:
+                super()._emit(line)
 
     # --- bộ nhớ tệp (LocalFS) cho services/board_files.py ở chế độ sim ---------------
     FS_TOTAL_BYTES = 192 * 1024             # như mạch thật bản 4 MB (min_littlefs.csv, docs/07 mục 11.2)
@@ -285,6 +299,7 @@ class SimLink(BaseLink):
         """Giả lập chạm công tắc hành trình (chỉ để test)."""
         with self._lock:
             self._alarm(1)
+        self._flush()
 
     def _handle(self, text: str) -> None:
         if not text:

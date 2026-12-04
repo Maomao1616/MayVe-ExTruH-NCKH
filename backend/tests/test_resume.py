@@ -155,3 +155,44 @@ def test_discard_resume(svc):
     resume.save("hinh", SLOW, 3, "failed", None, None)
     assert svc.discard_resume() == {"ok": True}
     assert svc.resume_info() == {"available": False}
+
+
+def test_resume_from_hold_auto_resets_to_idle_and_restarts(svc):
+    homed(svc)
+    svc.start_job("hinh", SLOW)
+    assert wait_for(lambda: (svc.snapshot()["machine"] or {}).get("state") == "Run", timeout=5)
+    svc.send_realtime("hold")
+    assert wait_for(lambda: (svc.snapshot()["machine"] or {}).get("state") == "Hold"
+                    and str((svc.snapshot()["machine"] or {}).get("substate") or "0") == "0", timeout=5)
+    svc._job.abort("timeout", "Máy không phản hồi.")
+    assert wait_for(lambda: resume.load() is not None, timeout=5)
+
+    job = svc.resume_job()                                 # đang Hold:0 -> tự Reset về Idle rồi chạy tiếp
+    assert job["state"] == "running" and "tiếp từ dòng 1" in job["name"]
+    logs = [e["text"] for e in svc.log_since(0)["entries"]]
+    assert any("Hold:0; sending Reset" in line for line in logs)
+    assert wait_for(lambda: (svc.snapshot()["machine"] or {}).get("state") == "Run", timeout=5)
+    svc.cancel_job()
+
+
+def test_resume_still_refuses_alarm(svc):
+    svc.connect("sim", sim_speed=100)                      # chưa Home -> Alarm (must_home)
+    resume.save("hinh", SLOW, 3, "failed", None, None)
+    assert wait_for(lambda: (svc.snapshot()["machine"] or {}).get("state") == "Alarm", timeout=5)
+    with pytest.raises(ServiceError) as info:
+        svc.resume_job()
+    assert info.value.code == "not_idle"
+
+
+def test_realtime_reset_during_active_job_aborts_cleanly(svc):
+    homed(svc)
+    svc.start_job("hinh", SLOW)
+    assert wait_for(lambda: (svc.snapshot()["machine"] or {}).get("state") == "Run", timeout=5)
+    svc.send_realtime("hold")
+    assert wait_for(lambda: (svc.snapshot()["machine"] or {}).get("state") == "Hold"
+                    and str((svc.snapshot()["machine"] or {}).get("substate") or "0") == "0", timeout=5)
+    svc.send_realtime("reset")
+    assert wait_for(lambda: (svc.snapshot()["job"] or {}).get("state") == "failed", timeout=5)
+    assert svc.snapshot()["job"]["error"]["code"] == "reset"
+    assert wait_for(lambda: resume.load() is not None, timeout=5)
+    assert resume.load()["error"]["code"] == "reset"
