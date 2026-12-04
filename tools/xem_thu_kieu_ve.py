@@ -1,6 +1,6 @@
 r"""Vẽ thử một ảnh với nhiều kiểu tô / preset ra PNG để so (không cần mở giao diện), kèm số nét, thời gian ước tính.
 
-    cd backend && .venv\Scripts\python.exe ..\tools\style_preview.py anh.jpg [--paper a5] [--pen 0.5]
+    cd backend && .venv\Scripts\python.exe ..\tools\xem_thu_kieu_ve.py anh.jpg [--paper a5] [--pen 0.5]
         [--kinds crosshatch,flow] [--set style.outline_overlay=true --set raster.gamma=1.1] [--const blocks.BLOCK_MM=10] [--out ..\export\preview]
 
 - Mỗi kiểu một ảnh <tên ảnh>_<khổ>_<kiểu>.png (nét đen, nét bút đúng bề rộng) + một ảnh ghép tất cả cạnh nhau.

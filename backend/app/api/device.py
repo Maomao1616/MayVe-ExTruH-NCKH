@@ -1,8 +1,8 @@
-"""Đường WebSocket cho thiết bị cầu nối ESP32-S3 (gói 5a, scripts/P01-esp32-s3-cau-noi-27-11.md mục 3.1).
+"""Đường WebSocket cho thiết bị cầu nối ESP32-S3 (gói 5a, worklogs/P01-esp32-s3-cau-noi-27-11.md mục 3.1).
 
 ESP gọi vào  wss://<tên miền>/api/device/ws  (qua Cloudflare, cùng tên miền với giao diện) và gửi tin đầu tiên
 {"t": "hello", "id": ..., "key": ..., "ver": ..., "store": ...}. Chìa khóa so với dòng đầu của data/esp_key.txt
-(bí mật riêng từng máy, không lên Git; cùng chuỗi nạp vào esp/bi_mat.h). Không có tệp chìa khóa thì từ chối mọi thiết bị.
+(bí mật riêng từng máy, không lên Git; cùng chuỗi nạp vào firmware/esp/bi_mat.h). Không có tệp chìa khóa thì từ chối mọi thiết bị.
 
 WebSocket KHÔNG đi qua middleware "http" của main.py (Host / Origin / phiên quản lý): route này tự xác thực bằng chìa
 khóa, không dùng cookie quản lý, và không mở gì cho khách. Mỗi lúc chỉ một ESP (phiên mới thay phiên cũ).

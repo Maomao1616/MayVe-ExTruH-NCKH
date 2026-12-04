@@ -1,20 +1,21 @@
 # 02 — Cấu trúc (không đổi cây thư mục, không tạo tầng mới)
 
 ```
-docs/        tài liệu 01–12 (cho người, đánh số) + AI_* (chỉ cho AI, dòng đầu ghi "FOR AI")
+docs/        tài liệu 01–11 (cho người, đánh số) + AI_* (chỉ cho AI, dòng đầu ghi "FOR AI")
 frontend/    index.html · css/ · locales/{vi,en}.json · js/{core,lib,stores,views}/ · tests/
 backend/     app/{api,links,services,auth.py,main.py} · tests/ · tests/draw_test/
-tools/       export_context.py · ink_sim.py · ink_real.py · do_thoi_gian.py · make_test_gcode.py · tone_read.py · log_read.py · style_preview.py · mo_phong_gui_lenh.py · do_duong_truyen.py · probe_vpype.py · dong_goi.ps1 (mỗi công cụ đo gì: docs/11 mục 9.1)
+tools/       xuat_ngu_canh.py · mo_phong_muc.py · do_muc_that.py · do_thoi_gian.py · tao_gcode_thu.py · doc_thang_tong.py · doc_log_chay.py · xem_thu_kieu_ve.py · mo_phong_gui_lenh.py · do_duong_truyen.py · kiem_tra_vpype.py · dong_goi.ps1 (mỗi công cụ đo gì: docs/11 mục 9.1)
 launcher/    bật / tắt bằng icon (Windows)
 data/        không lên Git: bản thảo, macro, hồ sơ, sao lưu, PIN
-scripts/     PHIẾU: việc cần làm + lịch sử làm (P00 = sổ việc và bài thử), phiếu giao AI, tài liệu chuẩn bị (lên Git; xem scripts/README.md). docs/ chỉ giữ kiến thức, dữ liệu, quyết định cuối
-webui/       mã nguồn WebUI nạp vào mạch (fork MitchBradley, GPL-3.0); giữ mọi id, xem webui/README.md
-esp/         mã ESP32-S3 cầu nối (esp.ino, Arduino) + build.ps1 + README.md; bi_mat.h không lên Git
+worklogs/    PHIẾU: việc cần làm + lịch sử làm (P00 = sổ việc và bài thử), phiếu giao AI, tài liệu chuẩn bị (lên Git; xem worklogs/README.md). docs/ chỉ giữ kiến thức, dữ liệu, quyết định cuối
+firmware/
+  ├─ mks-webui/  mã nguồn WebUI nạp vào mạch (fork MitchBradley, GPL-3.0); giữ mọi id, xem firmware/mks-webui/README.md
+  └─ esp/        mã ESP32-S3 cầu nối (esp.ino, Arduino) + build.ps1 + README.md; bi_mat.h không lên Git
 ```
 
 ## Frontend: phụ thuộc một chiều
 `views → stores → lib`, mọi tầng → `core`.
-- `views/`: mỗi tab / khối một tệp; là chủ **duy nhất** ghi lên phần tử HTML của khối đó. View không import view khác (trừ `control.js → preview.js`).
+- `views/`: mỗi tab / khối một tệp; là chủ **duy nhất** ghi lên phần tử HTML của khối đó. View không import view khác (trừ `control.js → preview.js`, `jobchart.js`; `drawing.js → customer.js`). Hộp xác nhận chung `askConfirm()` nằm ở `core/confirm.js`.
 - `stores/`: dữ liệu dùng chung giữa view (tệp G-code đang nạp, bản thảo, macro).
 - `lib/`: công thức thuần, không đụng giao diện, không gọi mạng (để test được).
 - `core/`: gọi máy chủ, thăm dò, dịch chữ, hằng số máy.

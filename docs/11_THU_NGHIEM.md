@@ -1,8 +1,8 @@
 # 11 — Thử nghiệm và hiệu chỉnh trên giấy
 
 > Dành cho người vận hành máy (không cần lập trình). Mục tiêu: chốt con số mặc định **bằng bản in thật** — màn hình không cho biết mực loang, giấy thấm, bút khô.
-> **Cách dùng:** chọn bài ở phiếu [P00-thu-nghiem](../scripts/P00-thu-nghiem.md) → chép **mẫu ở mục 8**, điền số, gửi kèm ảnh. Không phải sửa mã; AI đọc ảnh và số rồi chỉnh.
-> ✅ đã chốt · ⏳ chưa làm. Kết quả thử máy: [02](02_PHAN_CUNG_MAY.md) mục 6. Việc cần làm: [P00](../scripts/P00-viec-can-lam.md). Rà 29/11/2026.
+> **Cách dùng:** chọn bài ở phiếu [P00-thu-nghiem](../worklogs/P00-thu-nghiem.md) → chép **mẫu ở mục 8**, điền số, gửi kèm ảnh. Không phải sửa mã; AI đọc ảnh và số rồi chỉnh.
+> ✅ đã chốt · ⏳ chưa làm. Kết quả thử máy: [02](02_PHAN_CUNG_MAY.md) mục 6. Việc cần làm: [P00](../worklogs/P00-viec-can-lam.md). Rà 04/12/2026.
 
 ## 0. Nguyên tắc
 - **Mọi quyết định về độ đậm phải nhìn tờ giấy.** Khung xem trước chỉ kiểm hình học (đủ nét, đúng chỗ, không vượt khổ).
@@ -24,7 +24,7 @@ Hằng số thuật toán (`FLOW_*`, `HATCH_*`, `AM_*`, `REFINE_*`) **không** �
 | **Sửa sai tông** (số lượt) | A5 | ô **Sửa sai tông** | `TONE_CURVES` |
 
 ## Danh sách cần thử
-**Đã chuyển sang phiếu [scripts/P00-thu-nghiem.md](../scripts/P00-thu-nghiem.md)** (29/11/2026): bài A1–A9 (in giấy), B (máy), C (người dùng, mạng, ESP), D (bản mang đi). Tệp này chỉ giữ **kiến thức và dữ liệu**: nguyên tắc, cách đo, thang tông, bảng công cụ và số mô phỏng. Việc cần làm: [scripts/P00-viec-can-lam.md](../scripts/P00-viec-can-lam.md).
+**Đã chuyển sang phiếu [worklogs/P00-thu-nghiem.md](../worklogs/P00-thu-nghiem.md)** (29/11/2026): bài A1–A9 (in giấy), B (máy), C (người dùng, mạng, ESP), D (bản mang đi). Tệp này chỉ giữ **kiến thức và dữ liệu**: nguyên tắc, cách đo, thang tông, bảng công cụ và số mô phỏng. Việc cần làm: [worklogs/P00-viec-can-lam.md](../worklogs/P00-viec-can-lam.md).
 
 ## 1. Bề rộng nét thật: tờ mẫu hiệu chỉnh bút
 Tờ có chữ F (kiểm hướng X / Y), thước 100 mm (kiểm tỷ lệ) và **8 dải gạch** cách nhau 0,8 / 1 / 1,125 / 1,25 / 1,5 / 2 / 2,5 / 3 **lần cỡ bút** (nhân số, không phải mm) — Cài đặt → **Tờ thử / hiệu chỉnh** → "Tạo tờ hiệu chỉnh bút" (A5 hoặc A6).
@@ -45,7 +45,7 @@ Làm **một lần cho mỗi bút + giấy + kiểu tô**; kết quả dùng đ�
 3. Chụp bằng điện thoại: **thẳng góc**, sáng đều (cửa sổ hoặc đèn trần, tránh chiếu một phía), **không flash**, giấy phẳng, thấy đủ 3 ô đen và chữ F; giấy bóng thì nghiêng nhẹ tránh phản chiếu, không chỉnh sáng / lọc. Gửi ảnh gốc; nhiều tờ một ảnh vẫn đo được nếu tờ nào cũng thấy đủ 3 ô mốc. Mốc **10 mm**, chữ F nét **6 mm** ([08](08_QUYET_DINH_THIET_KE.md) P37).
 4. 16 ô đọc từ trái sang phải, trên xuống dưới — độ phủ: 0 (giấy) · 5 · 10 · 15 · 20 · 25 · 30 · 35 · 40 · 45 · 50 · 55 · 60 · 70 · 80 · 90 %. Ô nào bết mực / ướt giấy thì ghi.
 
-AI đọc ảnh bằng `tools/tone_read.py` ra bảng *độ phủ → độ đậm nhìn thấy*. Với 5 mức, 16 ô gộp thành **5 bậc trên giấy** (giấy trắng + 4 mật độ 22 / 45 / 68 / 90 %); hai ô kề ra cùng mật độ là đúng thiết kế.
+AI đọc ảnh bằng `tools/doc_thang_tong.py` ra bảng *độ phủ → độ đậm nhìn thấy*. Với 5 mức, 16 ô gộp thành **5 bậc trên giấy** (giấy trắng + 4 mật độ 22 / 45 / 68 / 90 %); hai ô kề ra cùng mật độ là đúng thiết kế.
 
 | Thấy gì trên tờ | Sửa trong `frontend/js/views/drawing/presets.js` hoặc `styles.py` |
 |---|---|
@@ -101,7 +101,7 @@ Vẽ mỗi preset bằng một ảnh đúng loại (A5), ghi thời gian thật 
 Mục đích: vẽ nhanh hơn mà nét không xấu, máy không mất bước. **Mỗi bài một tờ giấy mới.**
 - **Thông số máy** (gia tốc, `junction_deviation`, tốc độ tối đa): Cài đặt → Cấu hình máy → **Áp dụng** (chỉ RAM; chốt rồi mới **Lưu vào mạch**). Firmware tự chặn mọi lệnh ở `max_rate_mm_per_min`: muốn thử 10000 thì nâng tốc độ tối đa X, Y trước.
 - **Thông số G-code** (chờ, tốc độ vẽ / di chuyển / bút): tab Tạo bản vẽ; **Z bút**: Cài đặt → Cấu hình máy, mục App.
-- **Tạo tờ thử:** Cài đặt → **Tờ thử / hiệu chỉnh** (thành bản thảo trong Hàng đợi): tờ hiệu chỉnh bút, **tờ nhấc bút** (chờ 0 / 0,02 × Z3 × hạ 2000 = 2 hàng; hàng k có k chấm ở đầu; "Dùng hàng N" ghi vào Z G-code / chờ / tốc độ hạ), **7.2** (tốc độ thử mặc định 8000), **7.5**. Bài 7.1 chính là tờ nhấc bút; 7.3, 7.4, 7.6 đã xong nên bỏ nút, tạo bằng `python tools/make_test_gcode.py` (ghi vào `export\test-gcode\`, không lên Git). Ô **"Tốc độ hạ bút"** (mặc định 2000): hạ chậm, nhấc nhanh (bút hạ bằng trọng lực); thử 600–1500 nếu bút còn nảy hoặc loang đầu nét.
+- **Tạo tờ thử:** Cài đặt → **Tờ thử / hiệu chỉnh** (thành bản thảo trong Hàng đợi): tờ hiệu chỉnh bút, **tờ nhấc bút** (chờ 0 / 0,02 × Z3 × hạ 2000 = 2 hàng; hàng k có k chấm ở đầu; "Dùng hàng N" ghi vào Z G-code / chờ / tốc độ hạ), **7.2** (tốc độ thử mặc định 8000), **7.5**. Bài 7.1 chính là tờ nhấc bút; 7.3, 7.4, 7.6 đã xong nên bỏ nút, tạo bằng `python tools/tao_gcode_thu.py` (ghi vào `export\test-gcode\`, không lên Git). Ô **"Tốc độ hạ bút"** (mặc định 2000): hạ chậm, nhấc nhanh (bút hạ bằng trọng lực); thử 600–1500 nếu bút còn nảy hoặc loang đầu nét.
 
 | # | Bài | Cách làm | Nhìn gì | Tình trạng |
 |---|---|---|---|---|
@@ -115,7 +115,7 @@ Mục đích: vẽ nhanh hơn mà nét không xấu, máy không mất bước. 
 **Đọc bộ đệm khi chờ 0:** chờ 0,02 thì mỗi lần nhấc có `G4` nên hàng đợi tụt về 0; chờ 0 không có `G4` thì hàng đợi phải **không tụt** tại chỗ nhấc (✅ 13/11: đầy suốt; mặc định 0). Cần đã gõ `$10=3`.
 
 ## 7. Ghi kết quả
-Kết quả chốt ghi ở [02](02_PHAN_CUNG_MAY.md) mục 6 (máy) và sửa số mặc định trong mã (cột "Chỉnh ở đâu"); đánh dấu xong ở [P00-thu-nghiem](../scripts/P00-thu-nghiem.md). Bảng ghi từng buổi (03/11 → 13/11) nằm ở 02 mục 6, không lặp ở đây.
+Kết quả chốt ghi ở [02](02_PHAN_CUNG_MAY.md) mục 6 (máy) và sửa số mặc định trong mã (cột "Chỉnh ở đâu"); đánh dấu xong ở [P00-thu-nghiem](../worklogs/P00-thu-nghiem.md). Bảng ghi từng buổi (03/11 → 13/11) nằm ở 02 mục 6, không lặp ở đây.
 
 ## 8. Mẫu gửi kết quả
 Chép khối dưới, điền sau dấu `:`, bỏ trống chỗ không đo được. Gửi kèm **ảnh cả tờ** (chụp thẳng, đủ sáng) và **ảnh cận** nếu bài cần. Đặt thước kẻ cạnh chỗ chụp cận để đọc bề rộng nét.
@@ -141,16 +141,16 @@ Chạy bằng Python của phần mềm: `cd backend` rồi `.\.venv\Scripts\pyt
 
 | Công cụ | Đo gì | Cần gì | Trạng thái |
 |---|---|---|---|
-| `ink_sim.py` | sai tông, chiều dài nét, thời gian từng kiểu tô trên ảnh thử tổng hợp | không | ✅ số ở 9.3 |
-| `ink_real.py` | như trên, trên **ảnh thật** (Gạch chéo, Sóng: so 0–3 lượt sửa sai; Theo dáng, Xoắn ốc: lượt 0) | một ảnh | ✅ |
+| `mo_phong_muc.py` | sai tông, chiều dài nét, thời gian từng kiểu tô trên ảnh thử tổng hợp | không | ✅ số ở 9.3 |
+| `do_muc_that.py` | như trên, trên **ảnh thật** (Gạch chéo, Sóng: so 0–3 lượt sửa sai; Theo dáng, Xoắn ốc: lượt 0) | một ảnh | ✅ |
 | `do_thoi_gian.py` | giây từng bước, RAM đỉnh, thông tin máy (9.2) | không (tùy chọn một ảnh) | ✅ |
-| `tone_read.py` | đọc ảnh chụp **tờ Thang tông** ra 16 ô độ đậm (mục 2) | ảnh chụp tờ tông | ⏳ chưa có ảnh tờ mới |
-| `log_read.py` | đọc `data/job_logs/<id>.csv`: hàng đợi cạn, tốc độ thật | CSV (cần `$10=3`) | ⏳ chưa có CSV |
-| `style_preview.py` | vẽ thử một ảnh nhiều kiểu ra PNG + số nét | một ảnh | ✅ |
-| `make_test_gcode.py` | sinh G-code các bài thử máy (mục 6) | không | ✅ |
+| `doc_thang_tong.py` | đọc ảnh chụp **tờ Thang tông** ra 16 ô độ đậm (mục 2) | ảnh chụp tờ tông | ⏳ chưa có ảnh tờ mới |
+| `doc_log_chay.py` | đọc `data/job_logs/<id>.csv`: hàng đợi cạn, tốc độ thật | CSV (cần `$10=3`) | ⏳ chưa có CSV |
+| `xem_thu_kieu_ve.py` | vẽ thử một ảnh nhiều kiểu ra PNG + số nét | một ảnh | ✅ |
+| `tao_gcode_thu.py` | sinh G-code các bài thử máy (mục 6) | không | ✅ |
 | `mo_phong_gui_lenh.py` | **mô hình** gửi G-code qua mạng có trễ: gửi từng dòng / đếm ký tự / kho trên ESP32-S3 ([07](07_MANG_KET_NOI_TRIEN_KHAI.md) mục 13.1) | không | ✅ 27/11 |
 | `do_duong_truyen.py` | **đo thật** đường truyền bằng lệnh đọc `$G` và `?`: `--port COM5` (USB, tắt phần mềm trước) / `--host <IP>` (telnet) / `--sim` / `--url <tên miền>` (chặng Cloudflare). In giữa / 95 % / lâu nhất (ms), lần/giây, số lần hỏng | không | ✅ 28/11 (máy giả; **chưa đo mạch**) |
-| `export_context.py`, `probe_vpype.py` | xuất mã cho AI / dò phiên bản gói khi lỗi cài đặt | không | ✅ |
+| `xuat_ngu_canh.py`, `kiem_tra_vpype.py` | xuất mã cho AI / dò phiên bản gói khi lỗi cài đặt | không | ✅ |
 
 
 ### 9.2 Đo thời gian + RAM đỉnh: `tools/do_thoi_gian.py` (mới 22/11/2026)
@@ -177,7 +177,7 @@ cd backend
 Đọc: **Theo dáng là kiểu tạo nét chậm nhất** (1,84 s ở bước tô). Ở **Sóng / Xoắn ốc**, *sinh G-code* tốn hơn cả *tạo nét* vì hai kiểu này ra rất nhiều dòng (16 000–25 000 dòng). RAM đỉnh cộng dồn qua các kiểu nên số ở dòng dưới là **cận trên** của kiểu đó; chạy lại cùng máy thì số dao động khoảng ±10 %.
 
 ### 9.3 Số mô phỏng 22/11/2026 (mốc để so lần sau)
-`ink_sim.py` ("sai số" = lệch độ phủ trung bình, nhỏ là đúng tông):
+`mo_phong_muc.py` ("sai số" = lệch độ phủ trung bình, nhỏ là đúng tông):
 
 | Kiểu | Sai số | Sai mắt | Bậc | Dài (mm) | Số nét | Phút |
 |---|---|---|---|---|---|---|
@@ -186,11 +186,11 @@ cd backend
 | Sóng biến thiên | 0,049 | 0,120 | 0,019 | 2 482 | 34 | 0,64 |
 | Xoắn ốc | 0,060 | 0,060 | 0,052 | 2 341 | 10 | 0,51 |
 
-`ink_real.py` (ảnh mẫu `skimage` retina / chelsea, A4, bút 0,5), sai số trước → sau 1 lượt sửa sai: Gạch chéo 0,068 → 0,043 / 0,136 → 0,063; Sóng biến thiên 0,047 → 0,034 / 0,056 → 0,028. Theo dáng 0,057, Xoắn ốc 0,100 (không sửa sai).
+`do_muc_that.py` (ảnh mẫu `skimage` retina / chelsea, A4, bút 0,5), sai số trước → sau 1 lượt sửa sai: Gạch chéo 0,068 → 0,043 / 0,136 → 0,063; Sóng biến thiên 0,047 → 0,034 / 0,056 → 0,028. Theo dáng 0,057, Xoắn ốc 0,100 (không sửa sai).
 
-Số trong [06](06_THUAT_TOAN_XU_LY_ANH.md) ghi 14–17/11 lệch nhiều so với bảng này (vd Sóng biến thiên 0,027 → 0,049) vì bộ dựng mực và mã đã đổi 17–22/11. Đã kiểm: mã commit và mã đang sửa ra **cùng số**, nên không phải lỗi mới; 06 đã ghi số mới. Trong `ink_sim`, dòng "+ sửa sai" nhắm độ phủ đã qua đường cong tông nên có thể **tăng** sai số so với ảnh gốc; muốn thấy vòng sửa sai có ích thì đọc `ink_real`.
+Số trong [06](06_THUAT_TOAN_XU_LY_ANH.md) ghi 14–17/11 lệch nhiều so với bảng này (vd Sóng biến thiên 0,027 → 0,049) vì bộ dựng mực và mã đã đổi 17–22/11. Đã kiểm: mã commit và mã đang sửa ra **cùng số**, nên không phải lỗi mới; 06 đã ghi số mới. Trong `mo_phong_muc`, dòng "+ sửa sai" nhắm độ phủ đã qua đường cong tông nên có thể **tăng** sai số so với ảnh gốc; muốn thấy vòng sửa sai có ích thì đọc `do_muc_that`.
 
 ### 9.4 Gửi lại số sau khi đo
 1. Chạy đúng một lệnh ở 9.2 trên **laptop** và trên **máy chủ mới** nếu có (cùng ảnh, cùng `--paper`).
 2. Gửi **2 tệp** của mỗi máy (`export\do-thoi-gian-*.md` và `.json`) — trong đó đã có CPU, RAM, thời gian từng bước, RAM đỉnh.
-3. Nếu định thử lại một kiểu tô: chạy thêm `ink_sim.py` trước và sau khi sửa, gửi **cả hai bảng** (nêu số trước / sau).
+3. Nếu định thử lại một kiểu tô: chạy thêm `mo_phong_muc.py` trước và sau khi sửa, gửi **cả hai bảng** (nêu số trước / sau).

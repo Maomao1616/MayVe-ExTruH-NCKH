@@ -362,7 +362,7 @@ Các đường sóng **song song**, cách nhau `s0 = 4 × nét thật` (bút 0,4
 - **Vùng rất đậm** (`AM_DARK_LAYER`): sóng chỉ phủ `min(c, 0,45 + (c − 0,45) × 0,78)` (sườn sóng đè nhau); thêm một lượt gạch **vuông góc** bù `1 − (1 − c) ÷ (1 − sóng)`. Ô 90 %: 0,78 → 0,89. Giá: ảnh tối nhấc bút nhiều hơn (79 → 267 lần, 8,9 → 11 phút).
 - Chỉ nối hai đường khi thật sự quay đầu và hai đầu lệch ≤ s0 (thường ở mép ảnh); bỏ đoạn ngắn hơn 3 × s0. Bước sóng đổi theo độ đậm đã thử: các đường lệch pha cắt nhau thành lưới rối, bỏ.
 
-Đo (`ink_sim`, 22/11/2026): sai tông 0,049, bậc 0,019; có sửa sai 1 lượt 0,019 (số 14/11 là 0,027 / 0,012, đo bằng bộ dựng mực cũ và trước các đổi 18–22/11, chỉ so tương đối). Ảnh mèo A5: 105 nét, 5,4 phút nhưng **16 000 dòng G-code** (nhiều đoạn 0,2 mm).
+Đo (`mo_phong_muc`, 22/11/2026): sai tông 0,049, bậc 0,019; có sửa sai 1 lượt 0,019 (số 14/11 là 0,027 / 0,012, đo bằng bộ dựng mực cũ và trước các đổi 18–22/11, chỉ so tương đối). Ảnh mèo A5: 105 nét, 5,4 phút nhưng **16 000 dòng G-code** (nhiều đoạn 0,2 mm).
 
 ### 8.10 Theo dáng ảnh (`flow`, `flow.py`)
 Nét **uốn dọc theo dáng ảnh** (má, lông, tóc) thay vì góc cố định; độ đậm liền (ô Số mức và Chuyển mức mềm bị ẩn).
@@ -373,7 +373,7 @@ Nét **uốn dọc theo dáng ảnh** (má, lông, tóc) thay vì góc cố đ�
 
 **Bỏ giới hạn:** dùng bảng `FLOW_UNLIMITED` (mục 8.8): đường thưa nhất 8 × nét (3 × làm mọi tông sáng hơn 0,33 như nhau, mặt mèo thành giấy trắng), tensor 2 mm, grad 0,6 mm, bán kính cong 1,0 mm để hướng bám mắt, mũi, sợi lông.
 
-Đo (`ink_sim`, 22/11/2026): sai tông 0,028, sai mắt 0,091, 52 nét (số 14/11: 0,053 / 0,043, bộ dựng mực cũ). In thật A4 13/11: ra hình, nhiều "hồn", hơi "nghệ thuật"; A6 độ phân giải thấp gần như không ra hình. Việc còn lại (nối đầu các đường kề nhau, tờ tông riêng): [09](09_HUONG_PHAT_TRIEN.md) mục 0.
+Đo (`mo_phong_muc`, 22/11/2026): sai tông 0,028, sai mắt 0,091, 52 nét (số 14/11: 0,053 / 0,043, bộ dựng mực cũ). In thật A4 13/11: ra hình, nhiều "hồn", hơi "nghệ thuật"; A6 độ phân giải thấp gần như không ra hình. Việc còn lại (nối đầu các đường kề nhau, tờ tông riêng): [09](09_HUONG_PHAT_TRIEN.md) mục 0.
 
 ### 8.11 Vùng chủ thể
 Sau khi có bản đồ độ đậm, `tone.apply_subject` nhân độ đậm với `ngoài + (1 − ngoài) × trọng số`: trọng số 1 trong vùng, 0 ngoài vùng, chuyển mờ ±8 % bán kính (`SUBJECT_FEATHER`). Elip: khoảng cách chuẩn hóa tới tâm; chữ nhật: khoảng cách Chebyshev. Vùng tính theo ảnh **gốc**, backend đổi sang tọa độ phần đã cắt (`crop_*`). Áp cho mọi kiểu (nền nhạt hơn thì cả viền ở nền cũng ít hơn). Giao diện và lý do: [08](08_QUYET_DINH_THIET_KE.md) P31.
@@ -388,7 +388,7 @@ Sau khi có bản đồ độ đậm, `tone.apply_subject` nhân độ đậm v�
 Đo trên ảnh mẫu (A5, bút 0,4, Sóng biến thiên, nền còn 25 %): chân dung 13,0 → 9,1 m, ảnh Reze 9,8 → 6,0 m, ảnh mèo 15,3 → 7,4 m; GrabCut 0,5–1,5 s mỗi ảnh trên máy phát triển (**chưa đo trên MiniPC**). Tự động ôm đúng người ở chân dung, mèo, nhân vật 2D; ảnh Reze mất một chút tóc ở góc (nên dùng Vẽ tay / Tô thêm); ảnh phong cảnh không có chủ thể rõ nên không hợp.
 
 ### 8.12 Đường cong tông
-Tờ tông ([11](11_THU_NGHIEM.md) mục 2) in bằng Sakura 0,5 trên mặt bóng Ivory, chụp điện thoại, đọc bằng `tools/tone_read.py` (tìm 3 ô mốc đen, nắn phối cảnh, bù ánh sáng, đọc 60 % giữa ô, độ đậm theo CIE L*: 0 = giấy, 1 = ô mốc). Độ đậm mắt thấy:
+Tờ tông ([11](11_THU_NGHIEM.md) mục 2) in bằng Sakura 0,5 trên mặt bóng Ivory, chụp điện thoại, đọc bằng `tools/doc_thang_tong.py` (tìm 3 ô mốc đen, nắn phối cảnh, bù ánh sáng, đọc 60 % giữa ô, độ đậm theo CIE L*: 0 = giấy, 1 = ô mốc). Độ đậm mắt thấy:
 
 | Độ phủ | 10 % | 20 % | 30 % | 40 % | 50 % | 60 % | 70 % | 80 % | 90 % |
 |---|---|---|---|---|---|---|---|---|---|
@@ -399,7 +399,7 @@ Tờ tông ([11](11_THU_NGHIEM.md) mục 2) in bằng Sakura 0,5 trên mặt bó
 
 Đọc: vùng trung bình trông nhạt hơn độ phủ; xoắn ốc đậm nhanh, chạm trần từ 70 %; sóng chỉ 0,71 ở 90 % (mục 8.9). Bảng đo trọn từ đầu tới cuối nên đã gồm cả mực đọng ở chỗ quay đầu, không cần sửa ô Bút vẽ.
 
-**Áp dụng** (`styles.tone_cover`, chỉ áp cho gạch chéo — `styles.py:282, 344`; bảng `spiral` ở `styles.py:75, 78` là di tích chỉ còn dùng ở mô phỏng cũ `ink_sim.py`, hàm `spiral_groups()` mới ở `styles.py:243-253` không gọi `tone_cover()`): độ đậm ảnh d → độ đậm mắt thấy mong muốn `d × V(0,9) ÷ 0,9` → tra ngược bảng ra độ phủ → trộn 75 % với d (`TONE_CURVE_STRENGTH`). Đổi trường độ đậm trước khi chia mức nên chuyển mức mềm vẫn giữ. Ví dụ gạch chéo, 5 mức 23 / 45 / 68 / 90 % → ~32 / 61 / 74 / 90 %. `ink_sim`: sai mắt 0,037 → 0,033; ô đậm đều 0,14 → 0,07 (áp đủ 0,05 nhưng dải chuyển liền đậm quá, nên chọn 0,75).
+**Áp dụng** (`styles.tone_cover`, chỉ áp cho gạch chéo — `styles.py:282, 344`; bảng `spiral` ở `styles.py:75, 78` là di tích chỉ còn dùng ở mô phỏng cũ `mo_phong_muc.py`, hàm `spiral_groups()` mới ở `styles.py:243-253` không gọi `tone_cover()`): độ đậm ảnh d → độ đậm mắt thấy mong muốn `d × V(0,9) ÷ 0,9` → tra ngược bảng ra độ phủ → trộn 75 % với d (`TONE_CURVE_STRENGTH`). Đổi trường độ đậm trước khi chia mức nên chuyển mức mềm vẫn giữ. Ví dụ gạch chéo, 5 mức 23 / 45 / 68 / 90 % → ~32 / 61 / 74 / 90 %. `mo_phong_muc`: sai mắt 0,037 → 0,033; ô đậm đều 0,14 → 0,07 (áp đủ 0,05 nhưng dải chuyển liền đậm quá, nên chọn 0,75).
 
 
 ### 8.13 Vòng sửa sai (`refine.py`)
@@ -426,11 +426,11 @@ Chỉ cần kiểu tô là hàm "ảnh mục tiêu → nét" nên dùng chung đ
 | Hoạt hình · Gạch chéo | 0,077 → 0,032 → 0,022 | 22,1 → 25,2 m (+14 %) | 441 → 462 (+5 %) | 6,0 → 6,5 phút (+8 %) |
 | Hoạt hình · Xoắn ốc | 0,040 → 0,030 → 0,028 | 53,5 → 53,9 m (0 %) | (chưa đo) | (chưa đo) |
 
-Đọc: sai số tính theo độ phủ (0–1) sau khi làm mờ 2 mm, đo bằng `tools/ink_real.py`. Tạo nét chậm thêm dưới 1 s mỗi lượt (Gạch chéo, Sóng). Cái giá là **mực và thời gian vẽ nhiều hơn 4–8 %** để đúng tông. **Chưa so trên giấy** ([11](11_THU_NGHIEM.md) A5); muốn giữ như cũ thì để ô = 0.
+Đọc: sai số tính theo độ phủ (0–1) sau khi làm mờ 2 mm, đo bằng `tools/do_muc_that.py`. Tạo nét chậm thêm dưới 1 s mỗi lượt (Gạch chéo, Sóng). Cái giá là **mực và thời gian vẽ nhiều hơn 4–8 %** để đúng tông. **Chưa so trên giấy** ([11](11_THU_NGHIEM.md) A5); muốn giữ như cũ thì để ô = 0.
 
 **Còn lại:** sai số không về 0 vì các mức là bậc rời (5 mức: 0,225 / 0,45 / 0,675 / 0,9); vùng sáng (độ phủ 0,1–0,3) vẫn thiếu 0,04–0,05 vì nằm dưới ngưỡng trắng của kiểu tô; chỉ đo **độ phủ**, không đo vẻ đẹp.
 
-**Dựng ảnh mực đúng** ([08](08_QUYET_DINH_THIET_KE.md) P34): `cv2.polylines` vẽ nét dày hơn yêu cầu (thừa 14–25 %) nên `refine.ink_cover` đo bề rộng thật vẽ ra rồi bù. Kiểm chéo bằng diện tích hợp nét của shapely: 0,97–1,00 × (bộ dựng cũ 1,06–1,13 ×). Số `ink_sim` trước 17/11 chỉ so tương đối.
+**Dựng ảnh mực đúng** ([08](08_QUYET_DINH_THIET_KE.md) P34): `cv2.polylines` vẽ nét dày hơn yêu cầu (thừa 14–25 %) nên `refine.ink_cover` đo bề rộng thật vẽ ra rồi bù. Kiểm chéo bằng diện tích hợp nét của shapely: 0,97–1,00 × (bộ dựng cũ 1,06–1,13 ×). Số `mo_phong_muc` trước 17/11 chỉ so tương đối.
 
 ---
 
@@ -592,13 +592,13 @@ Vì khoảng cách gắn với mm thật, **kéo khung to/nhỏ hơn 12 %** so v
 
 ## 14. Kiểm tra thuật toán mà không cần in: bộ mô phỏng mực
 
-`tools/ink_sim.py` (chạy: `cd backend` rồi `.venv\Scripts\python.exe ..\tools\ink_sim.py`):
+`tools/mo_phong_muc.py` (chạy: `cd backend` rồi `.venv\Scripts\python.exe ..\tools\mo_phong_muc.py`):
 1. Dựng ảnh thử 80 × 50 mm: một dải chuyển liền trắng → đen và một đốm tròn mềm.
 2. Chạy từng kiểu tô, **dựng lại ảnh mực** với bề rộng nét thật (`refine.ink_cover`, mục 8.13).
 3. Làm mờ cả ảnh mực và ảnh mục tiêu ~2 mm (`GaussianBlur`), giống mắt nhìn từ xa.
 4. In: **sai số trung bình** (nhỏ = đúng tông), tổng chiều dài nét, số nét, thời gian ước tính. Ghi ảnh mô phỏng vào `export/ink-sim/`.
 
-Giới hạn: chỉ đo tông ở cỡ ~2 mm, không đo vẻ đẹp hay độ sắc; coi mực không loang thêm khi hai nét chồng nhau. Dùng để **so sánh các thuật toán với nhau**, không đoán được độ đậm tuyệt đối trên giấy. Ảnh thật: `tools/ink_real.py`; thời gian và RAM từng bước: `tools/do_thoi_gian.py`; số đo 22/11/2026 ở [11](11_THU_NGHIEM.md) mục 9.
+Giới hạn: chỉ đo tông ở cỡ ~2 mm, không đo vẻ đẹp hay độ sắc; coi mực không loang thêm khi hai nét chồng nhau. Dùng để **so sánh các thuật toán với nhau**, không đoán được độ đậm tuyệt đối trên giấy. Ảnh thật: `tools/do_muc_that.py`; thời gian và RAM từng bước: `tools/do_thoi_gian.py`; số đo 22/11/2026 ở [11](11_THU_NGHIEM.md) mục 9.
 
 ---
 
@@ -663,7 +663,7 @@ Các gói khác trong `requirements.txt` (`networkx`, `svgelements`, `pnoise`, `
 
 ## 17. Còn có thể thêm
 
-Việc lớn (Soạn font, IoT, tự hiệu chỉnh bằng ArUco) ở [09](09_HUONG_PHAT_TRIEN.md) và [P00](../scripts/P00-viec-can-lam.md). Thuật toán vẽ ảnh **đã chốt** (5 kiểu + Bỏ giới hạn + tách mực), chỉ chỉnh hằng số theo kết quả in. Từ khóa tiếng Anh để tự tra:
+Việc lớn (Soạn font, IoT, tự hiệu chỉnh bằng ArUco) ở [09](09_HUONG_PHAT_TRIEN.md) và [P00](../worklogs/P00-viec-can-lam.md). Thuật toán vẽ ảnh **đã chốt** (5 kiểu + Bỏ giới hạn + tách mực), chỉ chỉnh hằng số theo kết quả in. Từ khóa tiếng Anh để tự tra:
 
 | Hướng | Thư viện / cách | Được gì | Từ khóa |
 |---|---|---|---|
@@ -691,7 +691,7 @@ Việc lớn (Soạn font, IoT, tự hiệu chỉnh bằng ArUco) ở [09](09_HU
 
 ## 19. Bảng hằng đã chốt (lấy từ mã, 22/11/2026)
 
-Hằng số là chữ HOA ở đầu tệp, có chú thích tiếng Việt. Đổi một dòng là đổi hành vi; thử trước bằng `tools/ink_sim.py` và `tools/style_preview.py`, nêu số trước / sau ([11](11_THU_NGHIEM.md) mục 3 nói khi nào đổi cái nào).
+Hằng số là chữ HOA ở đầu tệp, có chú thích tiếng Việt. Đổi một dòng là đổi hành vi; thử trước bằng `tools/mo_phong_muc.py` và `tools/xem_thu_kieu_ve.py`, nêu số trước / sau ([11](11_THU_NGHIEM.md) mục 3 nói khi nào đổi cái nào).
 
 | Nhóm | Hằng (tệp) | Giá trị |
 |---|---|---|

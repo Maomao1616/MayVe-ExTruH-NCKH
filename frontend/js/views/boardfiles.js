@@ -6,7 +6,7 @@ import { api, ApiError } from "../core/api.js";
 import { t } from "../core/i18n.js";
 import { subscribe } from "../core/state.js";
 import { formatSize } from "../lib/drafts.js";
-import { askConfirm } from "./confirm.js";
+import { askConfirm } from "../core/confirm.js";
 
 const $ = (id) => document.getElementById(id);
 const RUNNABLE = /\.(gcode|gc|nc|ngc|txt)$/i;                 // tệp G-code: có nút Chạy

@@ -1,6 +1,6 @@
 r"""Đo sai tông của một kiểu tô trên ẢNH THẬT, trước / sau vòng sửa sai (backend/app/services/drawing/refine.py).
 
-    cd backend && .venv\Scripts\python.exe ..\tools\ink_real.py ANH.jpg crosshatch [--pen 0.5] [--passes 0,1,2,3]
+    cd backend && .venv\Scripts\python.exe ..\tools\do_muc_that.py ANH.jpg crosshatch [--pen 0.5] [--passes 0,1,2,3]
 
 Chạy đúng chuỗi của app (đọc ảnh vào khung A4 trừ lề → chỉnh tông → Field → kiểu tô), dựng ảnh mực với bề rộng nét thật bằng
 refine.ink_cover (đã đối chiếu diện tích hợp nét tính bằng shapely: lệch -1…-3 %), làm mờ cỡ 2 mm, rồi so với độ phủ kiểu tô

@@ -838,59 +838,59 @@
 
                         <details class="panel drawing-section" data-mobile-closed="" open="">
               <summary class="drawing-section-summary">
-                <span class="drawing-section-title" data-i18n="drawing.preprocess.title">Tiền xử lý ảnh</span>
+                <span class="drawing-section-title" data-i18n="drawing.preprocess.title">Chỉnh ảnh trước khi vẽ</span>
                 <span aria-hidden="true" class="drawing-section-chevron" data-i18n="common.icon.chevron">⌄</span>
               </summary>
               <div class="drawing-section-body">
                 <div class="form-grid form-grid-spaced">
                   <label for="draw-preset" data-i18n="[title]drawing.hint.preset">
-                    <span data-i18n="drawing.preset.label">Bộ thông số dựng sẵn</span>
+                    <span data-i18n="drawing.preset.label">Loại ảnh mẫu</span>
                     <select id="draw-preset">
                       <option value="custom" data-i18n="drawing.preset.custom">Tùy chỉnh</option>
-                      <option value="portrait" data-i18n="drawing.preset.portrait">Chân dung (portrait)</option>
-                      <option value="landscape" data-i18n="drawing.preset.landscape">Phong cảnh (landscape)</option>
-                      <option value="flat2d" data-i18n="drawing.preset.flat2d">Hình vẽ 2D (line art / cel)</option>
-                      <option value="schematic" data-i18n="drawing.preset.schematic">Bản vẽ kỹ thuật (technical drawing)</option>
-                      <option value="detail" data-i18n="drawing.preset.detail">Chất lượng tối đa (rất chậm)</option>
+                      <option value="portrait" data-i18n="drawing.preset.portrait">Ảnh chân dung</option>
+                      <option value="landscape" data-i18n="drawing.preset.landscape">Ảnh phong cảnh</option>
+                      <option value="flat2d" data-i18n="drawing.preset.flat2d">Tranh vẽ 2D / hoạt hình</option>
+                      <option value="schematic" data-i18n="drawing.preset.schematic">Bản vẽ kỹ thuật / sơ đồ</option>
+                      <option value="detail" data-i18n="drawing.preset.detail">Chi tiết tối đa (vẽ rất lâu)</option>
                     </select>
                   </label>
                   <label for="image-black-point" data-i18n="[title]drawing.hint.blackPoint">
-                    <span data-i18n="drawing.preprocess.blackPoint">Mức đen</span>
+                    <span data-i18n="drawing.preprocess.blackPoint">Độ tối vùng đen</span>
                     <input id="image-black-point" type="number" min="0" max="254" step="1" value="0"/>
                   </label>
                   <label for="image-white-point" data-i18n="[title]drawing.hint.whitePoint">
-                    <span data-i18n="drawing.preprocess.whitePoint">Mức trắng</span>
+                    <span data-i18n="drawing.preprocess.whitePoint">Độ sáng vùng trắng</span>
                     <input id="image-white-point" type="number" min="1" max="255" step="1" value="255"/>
                   </label>
                   <label for="image-gamma" data-i18n="[title]drawing.hint.gamma">
-                    <span data-i18n="drawing.preprocess.gamma">Gamma (sáng/tối giữa)</span>
+                    <span data-i18n="drawing.preprocess.gamma">Độ sáng vùng giữa</span>
                     <input id="image-gamma" type="number" min="0.3" max="3" step="0.05" value="1"/>
                   </label>
                   <label for="image-contrast" data-i18n="[title]drawing.hint.contrast">
-                    <span data-i18n="drawing.preprocess.contrast">Tương phản</span>
+                    <span data-i18n="drawing.preprocess.contrast">Độ tương phản</span>
                     <input id="image-contrast" type="number" min="0.5" max="3" step="0.05" value="1"/>
                   </label>
                   <label for="image-sharpen" data-i18n="[title]drawing.hint.sharpen">
-                    <span data-i18n="drawing.preprocess.sharpen">Làm nét (ranh giữa các mảng)</span>
+                    <span data-i18n="drawing.preprocess.sharpen">Độ sắc nét</span>
                     <input id="image-sharpen" type="number" min="0" max="3" step="0.1" value="0"/>
                   </label>
                   <label for="image-max-side" data-i18n="[title]drawing.hint.maxSide">
-                    <span data-i18n="drawing.preprocess.maxSide">Độ phân giải xử lý (px, trống = tự tính)</span>
+                    <span data-i18n="drawing.preprocess.maxSide">Độ chi tiết ảnh (trống = tự động)</span>
                     <input id="image-max-side" type="number" min="400" max="4000" step="50" placeholder="auto"/>
                   </label>
                 </div>
                 <div class="checkbox-list">
                   <label data-i18n="[title]drawing.hint.auto_levels">
                     <input id="image-auto-levels" type="checkbox" checked=""/>
-                    <span data-i18n="drawing.preprocess.auto_levels">Tự cân sáng (kéo giãn độ sáng)</span>
+                    <span data-i18n="drawing.preprocess.auto_levels">Tự cân bằng sáng tối</span>
                   </label>
                   <label data-i18n="[title]drawing.hint.clahe">
                     <input id="image-clahe" type="checkbox"/>
-                    <span data-i18n="drawing.preprocess.clahe">Cân bằng sáng cục bộ (ảnh tối/sáng lệch)</span>
+                    <span data-i18n="drawing.preprocess.clahe">Làm rõ vùng quá tối / chói</span>
                   </label>
                   <label data-i18n="[title]drawing.hint.denoise">
                     <input id="image-denoise" type="checkbox"/>
-                    <span data-i18n="drawing.preprocess.denoise">Khử nhiễu (chậm, chỉ cho ảnh thiếu sáng)</span>
+                    <span data-i18n="drawing.preprocess.denoise">Khử hạt nhiễu (chậm)</span>
                   </label>
                 </div>
                 <div class="suggest-bar">
@@ -911,27 +911,27 @@
 
                         <details class="panel drawing-section" open="">
               <summary class="drawing-section-summary">
-                <span class="drawing-section-title" data-i18n="drawing.vectorize.title">Kiểu nét và tối ưu</span>
-                <span class="drawing-section-description" data-i18n="drawing.vectorize.desc">Chọn kiểu nét phù hợp với bút vẽ.</span>
+                <span class="drawing-section-title" data-i18n="drawing.vectorize.title">Kiểu vẽ và làm gọn nét</span>
+                <span class="drawing-section-description" data-i18n="drawing.vectorize.desc">Chọn kiểu vẽ hợp với ảnh và đầu bút.</span>
                 <span aria-hidden="true" class="drawing-section-chevron" data-i18n="common.icon.chevron">⌄</span>
               </summary>
               <div class="drawing-section-body">
                 <div class="form-grid form-grid-spaced">
                   <label for="style-kind" data-i18n="[title]drawing.hint.kind">
-                    <span data-i18n="drawing.vectorize.mode">Thuật toán tạo nét</span>
+                    <span data-i18n="drawing.vectorize.mode">Kiểu vẽ</span>
                     <select id="style-kind">
-                      <option data-i18n="drawing.style.crosshatch" selected="" value="crosshatch">Đan chéo (cross-hatching)</option>
-                      <option data-i18n="drawing.style.flow" value="flow">Đường dòng theo trường hướng (flow field)</option>
-                      <option data-i18n="drawing.style.waveAm" value="wave_am">Sóng điều biên (tông liên tục)</option>
-                      <option data-i18n="drawing.style.spiral" value="spiral">Xoắn ốc Archimedes điều biên (một nét)</option>
-                      <option data-i18n="drawing.style.outline" value="outline">Đường bao (dò biên + trích nét)</option>
+                      <option data-i18n="drawing.style.crosshatch" selected="" value="crosshatch">Gạch đan chéo</option>
+                      <option data-i18n="drawing.style.flow" value="flow">Nét lượn theo hình</option>
+                      <option data-i18n="drawing.style.waveAm" value="wave_am">Sóng lượn mượt</option>
+                      <option data-i18n="drawing.style.spiral" value="spiral">Xoắn ốc (1 nét liền)</option>
+                      <option data-i18n="drawing.style.outline" value="outline">Chỉ vẽ nét viền</option>
                     </select>
                   </label>
                   <label for="palette-mode" data-i18n="[title]drawing.hint.paletteMode">
-                    <span data-i18n="drawing.palette.mode">Màu</span>
+                    <span data-i18n="drawing.palette.mode">Chế độ màu</span>
                     <select id="palette-mode">
-                      <option data-i18n="drawing.palette.mono" selected="" value="mono">Đơn sắc</option>
-                      <option data-i18n="drawing.palette.multi" value="multi">Đa màu (2–4)</option>
+                      <option data-i18n="drawing.palette.mono" selected="" value="mono">1 màu (1 bút)</option>
+                      <option data-i18n="drawing.palette.multi" value="multi">Chia 2–4 mảng màu</option>
                       <option data-i18n="drawing.palette.inks" value="inks">Tách mực theo bộ bút</option>
                     </select>
                   </label>
@@ -1021,7 +1021,7 @@
                     <input id="palette-colors" type="number" min="2" max="4" step="1" value="3"/>
                   </label>
                   <label for="palette-ink-boost" data-i18n="[title]drawing.hint.inkBoost">
-                    <span data-i18n="drawing.palette.inkBoost">Độ nổi màu (0–1)</span>
+                    <span data-i18n="drawing.palette.inkBoost">Độ đậm màu (0–1)</span>
                     <input id="palette-ink-boost" type="number" min="0" max="1" step="0.1" value="0.5"/>
                   </label>
                   <label for="palette-ink-w1" data-i18n="[title]drawing.hint.inkWidth">
@@ -1041,94 +1041,94 @@
                     <input id="palette-ink-w4" type="number" min="0.05" max="3" step="0.01" placeholder="như ô Bút vẽ"/>
                   </label>
                   <label for="style-levels" data-i18n="[title]drawing.hint.levels">
-                    <span data-i18n="drawing.style.levels">Số mức tông (tone levels)</span>
+                    <span data-i18n="drawing.style.levels">Số sắc độ đậm nhạt</span>
                     <input id="style-levels" type="number" min="3" max="8" step="1" value="5"/>
                   </label>
                   <label for="style-angle" data-i18n="[title]drawing.hint.angle">
-                    <span data-i18n="drawing.style.angle">Góc quét (°)</span>
+                    <span data-i18n="drawing.style.angle">Góc nghiêng nét (°)</span>
                     <input id="style-angle" type="number" min="0" max="179" step="1" value="45"/>
                   </label>
                   <label for="style-spacing" data-i18n="[title]drawing.hint.spacing">
-                    <span data-i18n="drawing.style.spacing">Bước nét (mm, trống = tự tính)</span>
+                    <span data-i18n="drawing.style.spacing">Khoảng cách nét (mm, trống = tự động)</span>
                     <input id="style-spacing" type="number" min="0.1" max="20" step="0.05" placeholder="auto"/>
                   </label>
                   <label for="style-amplitude" data-i18n="[title]drawing.hint.amplitude">
-                    <span data-i18n="drawing.style.amplitude">Biên độ sóng (mm, trống = tự tính)</span>
+                    <span data-i18n="drawing.style.amplitude">Độ cao sóng (mm, trống = tự động)</span>
                     <input id="style-amplitude" type="number" min="0.05" max="10" step="0.05" placeholder="auto"/>
                   </label>
                   <label for="style-refine" data-i18n="[title]drawing.hint.refine">
-                    <span data-i18n="drawing.style.refine">Hiệu chỉnh tông (số vòng phản hồi)</span>
+                    <span data-i18n="drawing.style.refine">Tự kiểm tra &amp; bù đậm nhạt (0–3)</span>
                     <input id="style-refine" type="number" min="0" max="3" step="1" value="1"/>
                   </label>
                   <label for="style-outline-detail" data-i18n="[title]drawing.hint.outlineDetail">
-                    <span data-i18n="drawing.style.outlineDetail">Mức chi tiết đường bao</span>
+                    <span data-i18n="drawing.style.outlineDetail">Độ chi tiết nét viền</span>
                     <select id="style-outline-detail">
-                      <option data-i18n="drawing.style.detailLow" value="low">Ít (khối chính, ảnh chụp)</option>
+                      <option data-i18n="drawing.style.detailLow" value="low">Ít (chỉ nét chính)</option>
                       <option data-i18n="drawing.style.detailMedium" selected="" value="medium">Vừa</option>
-                      <option data-i18n="drawing.style.detailHigh" value="high">Nhiều (hình vẽ, nét nhạt)</option>
+                      <option data-i18n="drawing.style.detailHigh" value="high">Nhiều (lấy cả nét mảnh)</option>
                     </select>
                   </label>
                 </div>
                 <div class="checkbox-list">
                   <label data-i18n="[title]drawing.hint.unlimited">
                     <input id="style-unlimited" type="checkbox"/>
-                    <span data-i18n="drawing.style.unlimited">Chất lượng tối đa (không giới hạn thời gian)</span>
+                    <span data-i18n="drawing.style.unlimited">Chi tiết tối đa (vẽ rất lâu)</span>
                   </label>
                   <label data-i18n="[title]drawing.hint.xdog">
                     <input id="style-xdog" type="checkbox"/>
-                    <span data-i18n="drawing.style.xdog">Dò biên FDoG (rõ hơn ở ảnh chụp, ảnh tối / ngược sáng)</span>
+                    <span data-i18n="drawing.style.xdog">Dò viền rõ cho ảnh chụp / ảnh tối</span>
                   </label>
                   <label data-i18n="[title]drawing.hint.outlineOverlay">
                     <input id="style-outline" type="checkbox"/>
-                    <span data-i18n="drawing.style.outlineOverlay">Chồng lớp đường bao lên bản tô</span>
+                    <span data-i18n="drawing.style.outlineOverlay">Vẽ thêm nét viền đè lên hình</span>
                   </label>
                   <label data-i18n="[title]drawing.hint.soft">
                     <input id="style-soft" type="checkbox" checked/>
-                    <span data-i18n="drawing.style.soft">Chuyển mức mềm (dithering ranh giới mức)</span>
+                    <span data-i18n="drawing.style.soft">Chuyển đậm nhạt mềm (ít bị khấc)</span>
                   </label>
                   <label data-i18n="[title]drawing.hint.amFill">
                     <input id="style-am-fill" type="checkbox"/>
-                    <span data-i18n="drawing.style.amFill">Phủ đều vùng sáng (không khe trắng)</span>
+                    <span data-i18n="drawing.style.amFill">Phủ đều vùng sáng (không hở trắng)</span>
                   </label>
                   <label data-i18n="[title]drawing.hint.invert">
                     <input id="style-invert" type="checkbox"/>
-                    <span data-i18n="drawing.style.invert">Đảo sáng/tối</span>
+                    <span data-i18n="drawing.style.invert">Đảo ngược sáng / tối</span>
                   </label>
                 </div>
                 <div class="form-grid form-grid-spaced">
                   <label for="simplify-tolerance" data-i18n="[title]drawing.hint.simplify">
-                    <span data-i18n="drawing.vectorize.simplify">Đơn giản hóa (mm)</span>
+                    <span data-i18n="drawing.vectorize.simplify">Làm mượt nét (mm)</span>
                     <input id="simplify-tolerance" type="number" min="0" step="0.01" value="0.05"/>
                   </label>
                   <label for="merge-tolerance" data-i18n="[title]drawing.hint.merge">
-                    <span data-i18n="drawing.vectorize.merge">Gộp nét gần nhau (mm)</span>
+                    <span data-i18n="drawing.vectorize.merge">Nối nét gần nhau (mm)</span>
                     <input id="merge-tolerance" type="number" min="0" step="0.05" value="0.1"/>
                   </label>
                   <label for="min-path-length" data-i18n="[title]drawing.hint.minPath">
-                    <span data-i18n="drawing.vectorize.minPath">Bỏ nét ngắn hơn (mm)</span>
+                    <span data-i18n="drawing.vectorize.minPath">Bỏ chấm / nét quá ngắn (mm)</span>
                     <input id="min-path-length" type="number" min="0" step="0.1" value="0.5"/>
                   </label>
                   <label for="optimize-passes" data-i18n="[title]drawing.hint.passes">
-                    <span data-i18n="drawing.vectorize.passes">Số lượt 2-opt</span>
+                    <span data-i18n="drawing.vectorize.passes">Độ kỹ khi sắp xếp nét</span>
                     <input id="optimize-passes" type="number" min="10" max="2000" step="10" value="50"/>
                   </label>
                 </div>
                 <div class="checkbox-list">
                   <label data-i18n="[title]drawing.hint.order">
                     <input checked="" id="optimize-order" type="checkbox"/>
-                    <span data-i18n="drawing.vectorize.optimize">Sắp xếp đường đi để giảm quãng di chuyển</span>
+                    <span data-i18n="drawing.vectorize.optimize">Tự sắp xếp đường đi cho nhanh</span>
                   </label>
                   <label data-i18n="[title]drawing.hint.groupLevels">
                     <input id="optimize-group-levels" type="checkbox"/>
-                    <span data-i18n="drawing.vectorize.groupLevels">Vẽ lần lượt từng mức đậm nhạt (nhạt → đậm, viền cuối)</span>
+                    <span data-i18n="drawing.vectorize.groupLevels">Vẽ lần lượt từ nhạt đến đậm</span>
                   </label>
                   <label data-i18n="[title]drawing.hint.bridge">
                     <input checked="" id="optimize-bridge" type="checkbox"/>
-                    <span data-i18n="drawing.vectorize.bridge">Nối nét gần trong vùng đậm (bớt nhấc bút)</span>
+                    <span data-i18n="drawing.vectorize.bridge">Nối liền nét trong vùng đậm (ít nhấc bút)</span>
                   </label>
                   <label data-i18n="[title]drawing.hint.twoOpt">
                     <input checked="" id="optimize-two-opt" type="checkbox"/>
-                    <span data-i18n="drawing.vectorize.twoOpt">Sắp xếp kỹ (2-opt, chậm hơn, ít nhấc bút hơn)</span>
+                    <span data-i18n="drawing.vectorize.twoOpt">Sắp xếp siêu gọn (chậm hơn, ít nhấc bút)</span>
                   </label>
                 </div>
                 <button class="secondary-button" data-i18n="[title]drawing.vectorize.resetHelp; drawing.vectorize.reset" id="optimize-reset-btn" title="Đặt lại cả nhóm Tối ưu nét về giá trị chuẩn" type="button">Về mặc định</button>
@@ -1143,35 +1143,35 @@
               </summary>
               <div class="drawing-section-body">
                 <div class="form-grid">
-                  <label for="draw-feed">
+                  <label for="draw-feed" data-i18n="[title]drawing.hint.drawFeed">
                     <span data-i18n="drawing.params.drawFeed">Tốc độ vẽ (mm/phút)</span>
                     <input id="draw-feed" type="number" min="10" step="50" value="8000"/>
                   </label>
-                  <label for="travel-feed">
+                  <label for="travel-feed" data-i18n="[title]drawing.hint.travelFeed">
                     <span data-i18n="drawing.params.travelFeed">Tốc độ di chuyển không vẽ (mm/phút)</span>
                     <input id="travel-feed" type="number" min="10" step="50" value="8000"/>
                   </label>
-                  <label for="draw-pen-up-z">
+                  <label for="draw-pen-up-z" data-i18n="[title]drawing.hint.penUp">
                     <span data-i18n="drawing.params.penUp">Z khi nâng bút</span>
                     <input id="draw-pen-up-z" type="number" min="0" step="0.1" value="3"/>
                   </label>
-                  <label for="draw-pen-down-z">
+                  <label for="draw-pen-down-z" data-i18n="[title]drawing.hint.penDown">
                     <span data-i18n="drawing.params.penDown">Z khi hạ bút</span>
                     <input id="draw-pen-down-z" type="number" min="0" step="0.1" value="0"/>
                   </label>
-                  <label for="pen-down-feed">
+                  <label for="pen-down-feed" data-i18n="[title]drawing.hint.penDownFeed">
                     <span data-i18n="drawing.params.penDownFeed">Tốc độ hạ bút (mm/phút, trống = như nâng bút)</span>
                     <input id="pen-down-feed" type="number" min="10" max="20000" step="50" placeholder="—" value="2000"/>
                   </label>
-                  <label for="pen-delay-down">
+                  <label for="pen-delay-down" data-i18n="[title]drawing.hint.delayDown">
                     <span data-i18n="drawing.params.delayDown">Chờ sau khi hạ bút (giây)</span>
                     <input id="pen-delay-down" type="number" min="0" step="0.01" value="0"/>
                   </label>
-                  <label for="pen-delay-up">
+                  <label for="pen-delay-up" data-i18n="[title]drawing.hint.delayUp">
                     <span data-i18n="drawing.params.delayUp">Chờ sau khi nâng bút (giây)</span>
                     <input id="pen-delay-up" type="number" min="0" step="0.01" value="0"/>
                   </label>
-                  <label for="draw-pen-width">
+                  <label for="draw-pen-width" data-i18n="[title]drawing.hint.penWidth">
                     <span data-i18n="drawing.params.penWidth">Bút vẽ (bề rộng nét trên giấy)</span>
                     <select id="draw-pen-width">
                       <option data-mm="0.38" data-i18n="drawing.params.penUb155" value="ub155">Uniball UB-155 đỏ / đen (nét 0,38)</option>

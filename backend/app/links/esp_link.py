@@ -1,4 +1,4 @@
-"""EspLink: nối mạch MKS qua ESP32-S3 làm cầu nối (gói 5, scripts/P01-esp32-s3-cau-noi-27-11.md mục 3).
+"""EspLink: nối mạch MKS qua ESP32-S3 làm cầu nối (gói 5, worklogs/P01-esp32-s3-cau-noi-27-11.md mục 3).
 
 Đường đi:  máy chủ ──WebSocket (/api/device/ws, qua Cloudflare)──> ESP32-S3 ──UART 115200──> MKS (uart_channel1)
 
@@ -43,7 +43,7 @@ PING_S = 0.5             # máy chủ báo "còn sống" cho ESP; ESP tự `!` s
 RECONNECT_GRACE_S = 25.0  # máy rảnh mà ESP rớt WebSocket: chờ ESP nối lại tới chừng này giây (29/11: nối lại TLS
                           # mất ~9 s, server-loi.txt 16:06:30 -> 16:06:39) rồi mới báo mất. Đang chạy tác vụ thì báo ngay.
 LINK_SILENT_S = 8.0      # không nhận tin nào từ ESP 8 s thì coi là mất kết nối (ESP gửi trạng thái 10 lần/giây).
-                         # 29/11: 3 s quá sát, 4G điện thoại có lúc lặng ~2-3 s (esp/README.md "Thử lần đầu")
+                         # 29/11: 3 s quá sát, 4G điện thoại có lúc lặng ~2-3 s (firmware/esp/README.md "Thử lần đầu")
 STATUS_QUERY = 0x3F      # `?`: ESP tự hỏi, máy chủ không gửi
 SOFT_RESET = 0x18        # Ctrl-X: ESP xóa kho rồi chuyển xuống MKS
 

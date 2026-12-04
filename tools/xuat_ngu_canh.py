@@ -3,12 +3,12 @@
 
 Dùng thư viện chuẩn của Python, không cần bật venv. Chạy từ bất kỳ đâu:
 
-    python tools/export_context.py --list                  # xem các gói và số token ước tính
-    python tools/export_context.py control                 # xuất gói "control" -> export/control-<ngày>.md
-    python tools/export_context.py draw-backend draw-frontend --budget 30000
-    python tools/export_context.py --files backend/app/services/job.py frontend/js/views/control.js
-    python tools/export_context.py control --html panel-control   # thêm đúng một khối của index.html
-    python tools/export_context.py --map                   # viết lại docs/AI_CODEMAP.md (bản đồ mã nguồn)
+    python tools/xuat_ngu_canh.py --list                  # xem các gói và số token ước tính
+    python tools/xuat_ngu_canh.py control                 # xuất gói "control" -> export/control-<ngày>.md
+    python tools/xuat_ngu_canh.py draw-backend draw-frontend --budget 30000
+    python tools/xuat_ngu_canh.py --files backend/app/services/job.py frontend/js/views/control.js
+    python tools/xuat_ngu_canh.py control --html panel-control   # thêm đúng một khối của index.html
+    python tools/xuat_ngu_canh.py --map                   # viết lại docs/AI_CODEMAP.md (bản đồ mã nguồn)
 
 Hướng dẫn đầy đủ: docs/AI_START.md mục 6. Chỉ lấy tệp đang được Git theo dõi (không .venv, không dữ liệu máy).
 """
@@ -34,7 +34,7 @@ LANG = {".py": "python", ".js": "javascript", ".mjs": "javascript", ".css": "css
 BUNDLES: dict[str, dict] = {
     "docs": {
         "desc": "Tài liệu cốt lõi: vào đây trước khi đọc mã",
-        "files": ["docs/AI_START.md", "docs/03_CAU_TRUC_PHAN_MEM.md", "docs/08_QUYET_DINH_THIET_KE.md", "scripts/P00-viec-can-lam.md"],
+        "files": ["docs/AI_START.md", "docs/03_CAU_TRUC_PHAN_MEM.md", "docs/08_QUYET_DINH_THIET_KE.md", "worklogs/P00-viec-can-lam.md"],
     },
     "codemap": {
         "desc": "Bản đồ mã nguồn tự sinh: route API + vai trò và token từng tệp (dùng để chọn gói)",
@@ -187,7 +187,7 @@ def build(files: list[Path], html_ids: list[str], title: str, drop_comments: boo
             parts.append((f"frontend/index.html#{sid}", compact(block, False, ".html")))
     sizes = [(name, tokens(text)) for name, text in parts]
     head = [f"# Xuất mã nguồn: {title}", "",
-            f"Tạo ngày {datetime.date.today().isoformat()} bằng tools/export_context.py. Ước tính ~{sum(s for _, s in sizes):,} token.",
+            f"Tạo ngày {datetime.date.today().isoformat()} bằng tools/xuat_ngu_canh.py. Ước tính ~{sum(s for _, s in sizes):,} token.",
             "Nếu mã khác với tài liệu thì **mã mới là sự thật**.", "", "Mục lục:"]
     head += [f"- `{name}` (~{n:,})" for name, n in sizes]
     body = []
@@ -257,9 +257,9 @@ def write_map() -> Path:
         rows.setdefault(folder, []).append(f"| `{f.name}` | ~{n:,} | {desc} |")
     lines = [
         "# AI_CODEMAP — FOR AI: bản đồ mã nguồn (SINH TỰ ĐỘNG)", "",
-        "Không sửa tay: chạy `python tools/export_context.py --map` để tạo lại. Cột token là ước tính (ký tự ÷ 3,2) để",
+        "Không sửa tay: chạy `python tools/xuat_ngu_canh.py --map` để tạo lại. Cột token là ước tính (ký tự ÷ 3,2) để",
         "chọn đọc tệp nào; dòng mô tả lấy từ chú thích đầu tệp. Muốn đọc nhanh: xem bản đồ này, rồi chỉ lấy gói cần",
-        f"(`python tools/export_context.py --list`). Toàn bộ dự án ~{total:,} token nếu đọc hết.", "",
+        f"(`python tools/xuat_ngu_canh.py --list`). Toàn bộ dự án ~{total:,} token nếu đọc hết.", "",
         "## API backend (đọc từ `backend/app/api/*.py`)", "", "| Phương thức | Đường dẫn | Tệp |", "|---|---|---|",
     ]
     lines += [f"| {m} | `{p}` | {f} |" for m, p, f in routes()]
@@ -300,7 +300,7 @@ def main() -> int:
                 page = read(Path("frontend/index.html"))
                 n += sum(tokens(html_section(page, i) or "") for i in b["html"])
             print(f"{name:16} ~{n:>7,} token  {b['desc']}")
-        print("\nVí dụ: python tools/export_context.py control draw-backend --budget 40000")
+        print("\nVí dụ: python tools/xuat_ngu_canh.py control draw-backend --budget 40000")
         return 0
 
     picked: list[Path] = []

@@ -1,6 +1,6 @@
 r"""Mô phỏng mực: nét (mm) -> ảnh độ phủ mực với bề rộng nét thật, so với độ đậm mong muốn. Không cần in giấy.
 
-    cd backend && .venv\Scripts\python.exe ..\tools\ink_sim.py
+    cd backend && .venv\Scripts\python.exe ..\tools\mo_phong_muc.py
 
 Dựng ảnh thử (dải chuyển liền + đốm tròn mềm), chạy từng kiểu tô, vẽ lại các nét với bề rộng LINE_W rồi làm mờ
 ~2 mm (mắt nhìn xa) và so với độ đậm mong muốn. In: sai số trung bình (nhỏ = đúng tông hơn), tổng chiều dài nét,
@@ -40,7 +40,7 @@ def target() -> np.ndarray:
 
 def render(strokes) -> np.ndarray:
     """Ảnh mực với bề rộng nét thật. Từ 17/11/2026 dùng cách dựng đã hiệu chuẩn của refine.py (cv2.polylines AA cũ vẽ dày hơn
-    yêu cầu, thiên về đậm ~9 % so với diện tích hình học đúng; số ink_sim trước ngày này chỉ so tương đối được)."""
+    yêu cầu, thiên về đậm ~9 % so với diện tích hình học đúng; số mo_phong_muc trước ngày này chỉ so tương đối được)."""
     true_px = LINE_W * SC
     thick = refine._thickness_for(true_px)
     canvas = np.zeros((int(H_MM * SC), int(W_MM * SC)), np.uint8)
@@ -90,8 +90,8 @@ CASES = {
     "gạch chéo mềm": dict(kind="crosshatch"),
     "sóng biến thiên": dict(kind="wave_am"),
     "theo dáng (flow, thô)": dict(kind="flow"),
-    # vòng sửa sai (refine.py, 17/11/2026): cùng kiểu, thêm 1 lượt. Số "sai số / sai mắt" ở đây dùng bộ dựng mực riêng của ink_sim
-    # (nét vẽ dày hơn thật nên thiên về đậm); đo chính xác hơn trên ảnh thật: tools/ink_real.py
+    # vòng sửa sai (refine.py, 17/11/2026): cùng kiểu, thêm 1 lượt. Số "sai số / sai mắt" ở đây dùng bộ dựng mực riêng của mo_phong_muc.py
+    # (nét vẽ dày hơn thật nên thiên về đậm); đo chính xác hơn trên ảnh thật: tools/do_muc_that.py
     "gạch chéo + sửa sai": dict(kind="crosshatch", refine_passes=1),
     "sóng biến thiên + sửa sai": dict(kind="wave_am", refine_passes=1),
     "xoắn ốc + sửa sai": dict(kind="spiral", refine_passes=1),

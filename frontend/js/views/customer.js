@@ -8,7 +8,7 @@ import { api, ApiError } from "../core/api.js";
 import { isAdmin } from "../core/auth.js";
 import { t } from "../core/i18n.js";
 import { shrinkToJpeg } from "../lib/imageprep.js";
-import { askConfirm } from "./confirm.js";
+import { askConfirm } from "../core/confirm.js";
 
 const $ = (id) => document.getElementById(id);
 const REFRESH_MS = 30000;

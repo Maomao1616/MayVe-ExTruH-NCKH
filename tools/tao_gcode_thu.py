@@ -1,7 +1,7 @@
 """Sinh sẵn các tệp G-code cho các bài thử máy (docs/11_THU_NGHIEM.md mục 6). Chỉ dùng thư viện chuẩn.
 
-    python tools/make_test_gcode.py                 # ghi vào export/test-gcode/ (không lên Git)
-    python tools/make_test_gcode.py --up 3 --down 0 --pen-feed 3000 --out thu-muc-khac
+    python tools/tao_gcode_thu.py                 # ghi vào export/test-gcode/ (không lên Git)
+    python tools/tao_gcode_thu.py --up 3 --down 0 --pen-feed 3000 --out thu-muc-khac
 
 Nạp từng tệp ở tab Điều khiển → Xem trước → Chạy như mọi G-code khác. Z lấy theo hồ sơ máy (mặc định 3 / 0).
 Mọi tệp nằm trong vùng 285 × 318 mm, chỉ dùng G0 / G1 / G4, không đổi gốc tọa độ, không Home.

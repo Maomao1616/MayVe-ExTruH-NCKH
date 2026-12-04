@@ -1,7 +1,7 @@
-// views/confirm.js — hộp xác nhận chung của app (cùng kiểu "Bỏ điểm dừng"), thay cho window.confirm của trình duyệt.
+// core/confirm.js — hộp xác nhận chung của app (cùng kiểu "Bỏ điểm dừng"), thay cho window.confirm của trình duyệt.
 // Dựng DOM khi cần (không phụ thuộc index.html), mặc định chọn nút "Giữ lại" để bấm Enter nhầm cũng an toàn.
 //   const ok = await askConfirm({ title, text, facts: [[nhãn, giá trị], ...], keep, confirm, icon });
-import { t } from "../core/i18n.js";
+import { t } from "./i18n.js";
 
 let open = null;
 

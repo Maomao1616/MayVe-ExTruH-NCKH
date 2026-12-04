@@ -58,12 +58,14 @@ ExtruXY/
 │  ├─ tests/                 test tự động (pytest); draw_test/ cho tab vẽ
 │  └─ requirements.txt       danh sách thư viện
 ├─ tools/                    công cụ đo + xuất mã cho AI (công cụ nào đo gì: [11](11_THU_NGHIEM.md) mục 9.1):
-│                            ink_sim · ink_real · do_thoi_gian · tone_read · log_read · style_preview ·
-│                            make_test_gcode · mo_phong_gui_lenh · do_duong_truyen · export_context ·
-│                            probe_vpype · dong_goi.ps1 (đóng gói zip)
+│                            mo_phong_muc · do_muc_that · do_thoi_gian · doc_thang_tong · doc_log_chay · xem_thu_kieu_ve ·
+│                            tao_gcode_thu · mo_phong_gui_lenh · do_duong_truyen · xuat_ngu_canh ·
+│                            kiem_tra_vpype · dong_goi.ps1 (đóng gói zip)
 ├─ launcher/                 bật / tắt phần mềm bằng icon (Windows)
-├─ scripts/                  phiếu giao việc cho AI + tài liệu chuẩn bị (P01, P02; xem scripts/README.md)
-├─ webui/                    mã nguồn trang WebUI nạp vào mạch (fork `MitchBradley/ESP3D-WEBUI`, GPL-3.0)
+├─ worklogs/                 phiếu giao việc cho AI + tài liệu chuẩn bị (P00–P10; xem worklogs/README.md)
+├─ firmware/
+│  ├─ mks-webui/             mã nguồn trang WebUI nạp vào mạch (fork `MitchBradley/ESP3D-WEBUI`, GPL-3.0)
+│  └─ esp/                   mã ESP32-S3 cầu nối (`esp.ino`, `build.ps1`, `platformio.ini`, `chung_chi.h`)
 ├─ Cap nhat.bat              cập nhật bản mang đi
 ├─ Python/                   (không lên Git) Python 3.12 mang theo cho máy không cài Python
 └─ data/                     (không lên Git, tự tạo) bản thảo, macro, sao lưu, hồ sơ, PIN
@@ -83,7 +85,7 @@ lib/     (công thức thuần: không đụng giao diện, không gọi mạng 
   mọi tầng ↓ dùng
 core/    (nền móng: gọi máy chủ, hỏi trạng thái, dịch chữ, hằng số máy)
 ```
-Quy tắc: view **không** dùng view khác (trừ `control.js` dùng `preview.js` là khối con). Muốn chia sẻ thì qua `stores/`, `core/` hoặc sự kiện `extruxy:*`. **Một phần tử HTML chỉ một tệp được ghi**, tránh hai nơi tranh nhau.
+Quy tắc: view **không** dùng view khác (trừ vài ngoại lệ nhỏ: `control.js` dùng `preview.js` và `jobchart.js`; `drawing.js` dùng `customer.js`). Hộp xác nhận chung `askConfirm()` đã đặt ở `core/confirm.js`. Muốn chia sẻ thì qua `stores/`, `core/` hoặc sự kiện `extruxy:*`. **Một phần tử HTML chỉ một tệp được ghi**, tránh hai nơi tranh nhau.
 
 ### 3.2 Từng tệp
 | Tầng | Tệp | Vai trò |
@@ -92,7 +94,7 @@ Quy tắc: view **không** dùng view khác (trừ `control.js` dùng `preview.j
 | core | `api.js` | **nơi duy nhất** gọi máy chủ (`fetch`) |
 | | `state.js` | **nơi duy nhất** nhận trạng thái: luồng SSE `/api/events` (dự phòng: hỏi `/api/status` mỗi 100 ms, `/api/log` 300 ms–1 s) |
 | | `config.js` | hằng số máy (`MACHINE`: vùng 285 × 318, Z bút), tùy chọn (`PREFS`), nhịp hỏi (`POLL`), chiều khung 2D (`VIEW`) |
-| | `i18n.js` · `auth.js` | dịch chữ · vai trò khách / quản lý của trình duyệt |
+| `core` | `confirm.js` · `i18n.js` · `auth.js` | hộp xác nhận chung `askConfirm()` · dịch chữ · vai trò khách / quản lý của trình duyệt |
 | lib | `gcode.js` | đọc G-code thành đoạn để xem trước, cảnh báo dòng bị cấm, bám tiến trình |
 | | `paper.js` | bố trí trên tờ giấy (bản JS của `layout.py`, có test đối chiếu) |
 | | `imageprep.js` | thu nhỏ ảnh trước khi gửi + công thức độ sáng (khớp `raster_in.py` / `tone.py`) |
@@ -143,7 +145,7 @@ links/     nói chuyện với máy: serial thật (pyserial), Wi-Fi telnet ho�
 | `services/beta_pdf/` | tab Beta in trang PDF, tách riêng để gỡ ([10_TAB_BETA_PDF.md](10_TAB_BETA_PDF.md)) |
 | `links/protocol.py` | đọc từng dòng máy gửi (trạng thái, `ok`, `error`, `ALARM`, `MSG`); lệnh nào là chỉ đọc; tên mã lỗi |
 | `links/serial_link.py` · `telnet_link.py` · `sim_link.py` · `base.py` | cổng COM thật · Wi-Fi (TCP cổng 23) · máy giả · khuôn chung |
-| `links/esp_link.py` · `api/device.py` | kiểu kết nối `esp`: ESP32-S3 tự gọi vào `/api/device/ws` (WebSocket, chìa khóa `data/esp_key.txt`); dòng tác vụ vào kho ESP, `ok` trả sớm, tiến độ / điểm dừng theo số dòng ESP báo đã chạy. ESP rớt lúc máy **rảnh** thì tự gắn lại (`_reattach` / `_detached`, chờ `RECONNECT_GRACE_S`); rớt lúc **đang vẽ** thì báo mất ngay. ESP nối lại khi máy rảnh thì máy chủ tự gửi `abort` để xóa kho cũ (`_drop_stale_store`). Mã chạy trên ESP: `esp/esp.ino` ([P01](../scripts/P01-esp32-s3-cau-noi-27-11.md) mục 3) |
+| `links/esp_link.py` · `api/device.py` | kiểu kết nối `esp`: ESP32-S3 tự gọi vào `/api/device/ws` (WebSocket, chìa khóa `data/esp_key.txt`); dòng tác vụ vào kho ESP, `ok` trả sớm, tiến độ / điểm dừng theo số dòng ESP báo đã chạy. ESP rớt lúc máy **rảnh** thì tự gắn lại (`_reattach` / `_detached`, chờ `RECONNECT_GRACE_S`); rớt lúc **đang vẽ** thì báo mất ngay. ESP nối lại khi máy rảnh thì máy chủ tự gửi `abort` để xóa kho cũ (`_drop_stale_store`). Mã chạy trên ESP: `firmware/esp/esp.ino` ([P01](../worklogs/P01-esp32-s3-cau-noi-27-11.md) mục 3) |
 
 ### 4.3 Luồng dữ liệu chính
 - **Điều khiển:** nút → `api.js` → `/api/command | realtime | jobs` → `MachineService` (kiểm chung một cửa) → `JobRunner` (gửi từng dòng) → `SerialLink` / `TelnetLink` / `EspLink` / `SimLink` → mạch (các đường nối và sơ đồ: [07](07_MANG_KET_NOI_TRIEN_KHAI.md) mục 1–3). Trạng thái đi ngược lại qua `state.js` ([04_TAB_DIEU_KHIEN.md](04_TAB_DIEU_KHIEN.md) mục 3–4).
@@ -287,7 +289,7 @@ Lớp `polish.css` nạp sau cùng; xóa dòng `<link>` của nó là quay về 
 
 | Kiểm | Cách | Báo gì |
 |---|---|---|
-| Test máy chủ | trong `backend`, đã bật venv: `python -m pytest` | số bài đạt / hỏng; hỏng = có chỗ khác bị ảnh hưởng. Số lượng hiện hành xem ở [P00-viec-can-lam.md](../scripts/P00-viec-can-lam.md), không lặp số ở đây |
+| Test máy chủ | trong `backend`, đã bật venv: `python -m pytest` | số bài đạt / hỏng; hỏng = có chỗ khác bị ảnh hưởng. Số lượng hiện hành xem ở [P00-viec-can-lam.md](../worklogs/P00-viec-can-lam.md), không lặp số ở đây |
 | Test giao diện | ở thư mục gốc: `node --test` kèm các tệp `frontend/tests/*.mjs` (Windows: truyền đường dẫn tệp) | như trên |
 | Xem giao diện | sửa Python thì tắt và chạy lại server; trình duyệt **Ctrl+F5**; **F12 → Console** xem dòng đỏ | lỗi chữ, nút không chạy |
 | Thử bằng máy giả | Cài đặt → Kết nối → `sim` | mọi nút chạy được khi chưa có máy |

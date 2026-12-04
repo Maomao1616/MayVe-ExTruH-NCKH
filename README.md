@@ -1,20 +1,21 @@
 # VMU PlotterPen (ExtruXY) — máy vẽ bút CoreXY và phần mềm điều khiển
 
-Máy vẽ bút CoreXY tự làm (vùng làm việc 285 × 318 mm, giấy A6 / A5 / A4) và phần mềm điều khiển chạy trên trình duyệt. Máy dùng mạch **MKS DLC32 V2.1** với firmware **FluidNC v4.1.1** (không sửa firmware), nối với máy tính qua cáp USB. Giao diện mở được từ máy tính hoặc điện thoại trong cùng mạng, không cài thêm gì, **không cần Internet**.
+Máy vẽ bút CoreXY tự làm (vùng làm việc 285 × 318 mm, giấy A6 / A5 / A4) và phần mềm điều khiển chạy trên trình duyệt. Máy dùng mạch **MKS DLC32 V2.1** với firmware **FluidNC v4.1.1** (không sửa firmware), hỗ trợ nối qua **cáp USB**, **Wi-Fi (telnet)**, **cầu nối ESP32-S3** (WebSocket TLS qua Cloudflare Tunnel khi đặt máy xa máy chủ), hoặc **máy giả (`SimLink`)**. Giao diện mở được từ máy tính hoặc điện thoại, không cài thêm gì; chạy nội bộ **không cần Internet**.
 
-Bút vẽ là bút thật (Sakura 0,4 / Uniball 150 trên giấy Ivory 250 g/m²) nên nét ra có chỗ đậm chỗ nhạt, mực thấm khác nhau theo từng loại giấy — phần khó nhất của dự án nằm ở đây, không phải ở cơ khí.
+Bút vẽ là bút thật (Sakura 0,4 / Uniball UB-155, UM-100, hoặc bút 0,2–0,3 mm trên giấy Ivory 250 g/m²) nên nét ra có chỗ đậm chỗ nhạt, mực thấm khác nhau theo từng loại giấy — phần khó nhất của dự án nằm ở đây, không phải ở cơ khí.
 
-Phần mềm giữ đơn giản có chủ ý: **Python + FastAPI** ở máy chủ, **JavaScript thuần** ở trình duyệt, không framework, không bước build. Thiết kế ban đầu cho máy yếu (MiniPC cũ, tạm bỏ từ 26/11/2026) nên cách này nhẹ, và mở tệp ra là đọc được, không cần thêm công cụ.
+Phần mềm giữ đơn giản có chủ ý: **Python + FastAPI** ở máy chủ, **JavaScript thuần** ở trình duyệt, không framework, không bước build. Thiết kế ban đầu cho máy yếu nên cách này nhẹ, và mở tệp ra là đọc được, không cần thêm công cụ.
 
-Ba tab, ba việc:
-- **Tab Điều khiển:** kết nối, trạng thái, jog, Home / Zero, nâng hạ bút, nạp tệp G-code (khung 2D hiện ngay), chạy, hủy an toàn, tiếp tục tác vụ đã dừng, âm báo khi xong / lỗi, terminal, macro, hàng đợi.
-- **Tab Tạo bản vẽ:** ảnh hoặc SVG → nét (gạch chéo, theo dáng ảnh, sóng biến thiên, xoắn ốc, nét viền; 4 preset; khoanh vùng chủ thể; vòng sửa sai tông; 1–4 màu) → đặt lên giấy → G-code → bản thảo → sang Điều khiển.
-- **Tab Cài đặt:** kết nối, giao diện, cấu hình máy (đọc / ghi YAML trên mạch), hồ sơ bút, tờ thử / hiệu chỉnh, PIN quản lý, dữ liệu.
+Bốn tab, bốn việc:
+- **Tab Điều khiển:** kết nối (USB / Wi-Fi / ESP32-S3 / máy giả), trạng thái, jog, Home / Zero, nâng hạ bút, nạp tệp G-code (khung 2D hiện ngay), chạy, hủy an toàn, tiếp tục tác vụ đã dừng (tự Reset thoát `Hold:0`), biểu đồ số liệu chạy máy (`job_logs`), âm báo khi xong / lỗi, terminal, macro, hàng đợi.
+- **Tab Tạo bản vẽ:** nạp ảnh (chọn / kéo thả / dán `Ctrl+V`) hoặc SVG → **Gợi ý theo ảnh** (offline) → nét (gạch đan chéo, nét lượn theo hình, sóng lượn, xoắn ốc 1 nét, nét viền; **5 preset**; khoanh vùng chủ thể; vòng sửa sai tông; 1 màu, 2–4 màu hoặc tách mực theo bộ bút `kdn` / `rybk` / `cmyk` / tự chọn) → đặt lên giấy (`OVERSAMPLE = 2,0`, xem trước `multiply`) → G-code (tối đa **500 000 dòng**) → bản thảo (mặc định 1 GB) → sang Điều khiển.
+- **Tab Beta (PDF):** đọc từng trang PDF bằng PyMuPDF, viết chữ bằng font nét đơn (tự ghép dấu tiếng Việt), vẽ khung bảng và ảnh trong trang.
+- **Tab Cài đặt:** kết nối, trạng thái cầu nối ESP32-S3, giao diện, cấu hình máy (đọc / ghi YAML trên mạch), quản lý tệp trên mạch, hồ sơ bút, tờ thử / hiệu chỉnh, PIN quản lý, dữ liệu.
 
 ```
-Trình duyệt (JS thuần) ⇄ HTTP API ⇄ máy chủ Python (FastAPI) ⇄ máy giả (SimLink)  hoặc  USB → MKS DLC32 → FluidNC
+Trình duyệt (JS thuần) ⇄ HTTP / SSE ⇄ máy chủ Python (FastAPI) ⇄ SimLink | USB | Wi-Fi telnet | ESP32-S3 (WS TLS → UART1) → MKS DLC32 → FluidNC
 ```
-Giao diện không bao giờ chạm cổng USB; máy chủ là nguồn sự thật. Máy thật **mặc định chỉ đọc** cho tới khi mở khóa chuyển động. Tab Tạo bản vẽ **không bao giờ gọi máy**.
+Giao diện không bao giờ chạm cổng nối tiếp hay ESP; máy chủ là nguồn sự thật. Máy thật **mặc định chỉ đọc** cho tới khi mở khóa chuyển động. Tab Tạo bản vẽ **không bao giờ gọi máy**.
 
 ## Phần cứng: khung, mạch, firmware
 
@@ -36,6 +37,7 @@ Khung không vẽ từ số 0: lấy mẫu **extruH pen plotter** của **pittan
 | Firmware | **FluidNC v4.1.1** | [bản phát hành](https://github.com/bdring/FluidNC/releases/tag/v4.1.1) · [kho mã](https://github.com/bdring/FluidNC) (GPL-3.0). **Không sửa firmware**, chỉ nạp và ghi tệp cấu hình YAML |
 | Servo nâng bút | **JX PS-1109MG** 9 g, bánh răng kim loại, analog | **cấp nguồn 6 V riêng** (hạ áp XL4005 từ 12 V, GND nối chung với mạch); dùng chung nguồn với mạch thì servo giật và mạch dễ reset |
 | Động cơ, driver | 2 × NEMA17 17HS4401, 2 × TMC2209 | dòng, Vref, bước/mm, chân, cấu hình: [02_PHAN_CUNG_MAY.md](docs/02_PHAN_CUNG_MAY.md) |
+| Cầu nối không dây *(tùy chọn)* | **ESP32-S3 N16R8** (`firmware/esp/esp.ino`) | nối UART1 (`IO17/IO18 ↔ MKS IO19/IO23`), giữ kho 5 000 dòng trong PSRAM, tự hỏi `?` tại chỗ, tự `!` nếu mất máy chủ > 6 s; cấp 5 V qua hạ áp Mini560 (nối dây `GND` trực tiếp về ESP32-S3) |
 
 Cụm bút: bút **hạ xuống giấy bằng trọng lực**, servo chỉ làm nhiệm vụ nhấc lên — lực đè lên giấy đều, không phụ thuộc servo khoẻ hay yếu.
 
@@ -55,7 +57,7 @@ Mọi thứ nằm trong `docs/`: số đo, lý do chọn cách này mà không c
 | 09 | [Hướng phát triển](docs/09_HUONG_PHAT_TRIEN.md) | ý tưởng để dành |
 | 10 | [Tab Beta PDF](docs/10_TAB_BETA_PDF.md) | in trang PDF: thuật toán chữ, hằng số, cách gỡ |
 | 11 | [Thử nghiệm](docs/11_THU_NGHIEM.md) | cách đo bề rộng nét / tông, bảng công cụ đo, mẫu gửi kết quả |
-| — | [Việc cần làm](scripts/P00-viec-can-lam.md) · [Bài thử](scripts/P00-thu-nghiem.md) | phiếu: tình trạng, việc tiếp theo, bài cần thử |
+| — | [Việc cần làm](worklogs/P00-viec-can-lam.md) · [Bài thử](worklogs/P00-thu-nghiem.md) | phiếu: tình trạng, việc tiếp theo, bài cần thử |
 | AI | [AI_START](docs/AI_START.md), [AI_CODEMAP](docs/AI_CODEMAP.md) | chỉ dành cho AI |
 
 ## Cài đặt và chạy (máy phát triển)
@@ -77,8 +79,8 @@ Mở `http://127.0.0.1:8000/`. Chưa có máy: Cài đặt → Kết nối → c
 ## Kiểm tra
 | Việc | Lệnh |
 |---|---|
-| Test máy chủ | trong `backend`, đã bật venv: `python -m pytest` |
-| Test giao diện | từ thư mục gốc, truyền **đường dẫn từng tệp** (PowerShell không hiểu `{a,b}`): `node --test frontend/tests/chart.test.mjs frontend/tests/gcode.test.mjs frontend/tests/imageprep.test.mjs frontend/tests/locales.test.mjs frontend/tests/notify.test.mjs frontend/tests/paper.test.mjs frontend/tests/preview.test.mjs frontend/tests/subject.test.mjs` |
+| Test máy chủ | trong `backend`, đã bật venv: `python -m pytest` (769 bài; 8 bài Tab Beta tự bỏ qua nếu thiếu PyMuPDF) |
+| Test giao diện | PowerShell ở thư mục gốc: `Get-ChildItem frontend\tests\*.mjs \| ForEach-Object { node --test $_.FullName }` (76 bài trên 11 tệp: `beta`, `chart`, `gcode`, `imageprep`, `locales`, `notify`, `odometer`, `paper`, `preview`, `subject`, `suggest`) |
 | Thử API bằng tay | `http://127.0.0.1:8000/docs` |
 
 - `python -m pytest` chạy cả bộ; `test_old_logs_are_pruned` (`backend/tests/test_joblog.py:76`) đôi khi hết giờ khi chạy chung — chạy riêng thì qua: `python -m pytest tests/test_joblog.py -k pruned`.
@@ -94,15 +96,19 @@ Máy có động cơ thật: một lệnh sai có thể đâm bút xuống bàn,
 
 ## Thư mục
 ```
-backend/app/{api,services,links}   HTTP mỏng → logic → kết nối máy (USB thật / máy giả)
+backend/app/{api,services,links}   HTTP mỏng → logic → kết nối máy (USB / Wi-Fi telnet / ESP32-S3 / SimLink)
 backend/app/services/drawing/      dây chuyền tab Tạo bản vẽ
+backend/app/services/beta_pdf/     đọc PDF, font chữ viết tay nét đơn & dấu tiếng Việt (Tab Beta)
 backend/tests/                     pytest (draw_test/ cho tab vẽ)
-frontend/                          index.html, css, js, locales, tests
-launcher/  Cap nhat.bat            bản mang đi Windows
-tools/                             export_context.py (xuất mã cho AI, sinh AI_CODEMAP) · dong_goi.ps1 · make_test_gcode.py
-                                   ink_sim.py (mô phỏng mực) · ink_real.py (đo tông trên ảnh thật) · tone_read.py · log_read.py · style_preview.py
-docs/                              tài liệu (bảng trên)
-data/                              (không lên Git) bản thảo, macro, sao lưu, hồ sơ, PIN
+frontend/                          index.html, css, js/{core,lib,stores,views}, locales, tests
+firmware/esp/                      firmware cầu nối ESP32-S3 (`esp.ino`, `platformio.ini`, chứng chỉ gốc công khai)
+firmware/mks-webui/                fork ESP3D-WEBUI dự phòng nạp flash MKS (overlay `zz-extruxy.css`)
+launcher/  Cap nhat.bat            bản mang đi Windows, cài máy mới (`Cai may moi.bat`), giám sát Cloudflare Tunnel
+tools/                             `xuat_ngu_canh.py` (xuất mã cho AI, sinh AI_CODEMAP) · `dong_goi.ps1` · `tao_gcode_thu.py`
+                                   `mo_phong_muc.py` · `do_muc_that.py` · `do_thoi_gian.py` · `do_duong_truyen.py` · `mo_phong_gui_lenh.py` · `doc_thang_tong.py` · `doc_log_chay.py` · `xem_thu_kieu_ve.py` · `kiem_tra_vpype.py`
+docs/                              tài liệu 01–11 (bảng trên) + AI_START, AI_CODEMAP
+worklogs/                          phiếu giao việc và lịch sử làm (P00–P10)
+data/                              (không lên Git) bản thảo, macro, nhật ký chạy, sao lưu, hồ sơ, PIN, chứng thực tunnel/ESP
 ```
 
 ## Ghi công: ý tưởng, thư viện, giấy phép
@@ -123,7 +129,9 @@ data/                              (không lên Git) bản thảo, macro, sao l�
 | pyserial | BSD | nói chuyện với cổng USB |
 | PyYAML | MIT | đọc / ghi cấu hình FluidNC |
 | python-multipart | Apache-2.0 | nhận tệp tải lên |
+| PyMuPDF *(tùy chọn, Tab Beta)* | AGPL-3.0 | đọc chữ / vector / ảnh từ PDF (`beta_pdf/`, dùng nội bộ; phân phối lại cần lưu ý AGPL-3.0) |
 
+**Firmware ESP32-S3 (`firmware/esp/platformio.ini`):** lõi Arduino `espressif32`, **WebSocketsClient** (Links2004, LGPL-2.1), **ArduinoJson** (MIT).
 **Phần giao diện không dùng thư viện ngoài** (JS thuần, không CDN) → không có giấy phép bên thứ ba nào trong trình duyệt.
 
 Phụ thuộc kéo theo, mã dự án **không gọi trực tiếp**: `networkx`, `svgelements`, `svgwrite`, `imageio`, `websockets`, `asteval`, `multiprocess`, `pyphen`, `pnoise`… (do vpype / FastAPI kéo vào). ⚠ `pyphen` (GPL-2.1+ / LGPL-2.1+ / MPL-1.1) và `pnoise` (LGPL-2.1) là hai gói ràng buộc mạnh nhất — dùng nội bộ thì không sao, **bán sản phẩm thì phải xem lại**.
@@ -137,7 +145,10 @@ Phụ thuộc kéo theo, mã dự án **không gọi trực tiếp**: `networkx`
 | CLAHE, Canny, hình thái học, Douglas–Peucker | OpenCV | `tone.py`, `edges.py`, `trace.py` |
 | XDoG / FDoG (DoG có ngưỡng mềm + trung bình dọc hướng nét) | ý tưởng từ tài liệu công khai, **tự viết** | `edges.py` |
 | Nối chuỗi điểm thành cung `G2/G3` | **tự viết**, sai lệch ≤ 0,02 mm | `arcs.py` |
-| 5 kiểu tô, thang tông, vòng sửa sai, khoanh vùng chủ thể | **tự viết**, số đo ở tài liệu 06 | `styles.py`, `tone.py`, `hatch.py` |
+| 5 kiểu tô, thang tông, vòng sửa sai, khoanh vùng chủ thể | **tự viết** (đường dòng theo ý tưởng Jobard–Lefer), số đo ở tài liệu 06 | `styles.py`, `flow.py`, `tone.py`, `hatch.py`, `refine.py` |
+| Tách mực theo bộ bút (`kdn`, `rybk`, `cmyk`, tự chọn) | quy đổi mật độ quang học (subtractive ink separation), **tự viết** | `palette.py` |
+| Gợi ý bộ thông số theo ảnh (offline JS) | phân tích sáng/tương phản/màu da/bão hòa trên trình duyệt, **tự viết** | `frontend/js/lib/suggest.js` |
+| Chữ viết tay nét đơn từ PDF (kèm ghép dấu tiếng Việt) | bộ chữ Hershey công cộng + bộ ghép dấu tiếng Việt **tự viết** | `beta_pdf/` |
 | Ước tính thời gian vẽ (gia tốc, qua góc, nhấc bút) | **tự viết**; cách đối chiếu với phần mềm AxiDraw học từ SVGroom | `gcode.py` |
 
 ## Git

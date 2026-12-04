@@ -114,7 +114,7 @@ Ba quy tắc rút ra từ sơ đồ:
 | Nơi | Hàm | Kiểm gì |
 |---|---|---|
 | Trình duyệt, lúc nạp | `lib/gcode.js` `parseGcode`, `cleanLine` | đọc tệp thành các đoạn để vẽ khung 2D; báo trước dòng bị cấm (`BLOCKED_G`), ra ngoài vùng máy (`outOfRange`), chưa Home |
-| Máy chủ, lúc chạy | `services/job.py` `clean_gcode` | bỏ chú thích `( )` và `;`, bỏ dòng trống; **từ chối** dòng `$…` (cài đặt, Home, jog), ký tự tức thời `? ! ~`, ký tự lạ, dòng > 200 ký tự, và các lệnh `G10, G28, G30, G38, G53, G55–G59, G92` (đổi gốc / chạy tới chỗ máy tự chọn). Báo một lần tối đa 5 dòng lỗi kèm số dòng. Tối đa 200 000 dòng |
+| Máy chủ, lúc chạy | `services/job.py` `clean_gcode` | bỏ chú thích `( )` và `;`, bỏ dòng trống; **từ chối** dòng `$…` (cài đặt, Home, jog), ký tự tức thời `? ! ~`, ký tự lạ, dòng > 200 ký tự, và các lệnh `G10, G28, G30, G38, G53, G55–G59, G92` (đổi gốc / chạy tới chỗ máy tự chọn). Báo một lần tối đa 5 dòng lỗi kèm số dòng. Tối đa **500 000 dòng** (`MAX_LINES`, nâng từ 200 000 ngày 03/12/2026) |
 
 Hai nơi giữ **cùng một danh sách**. Trình duyệt báo sớm cho tiện; máy chủ kiểm lại vì không tin dữ liệu từ trình duyệt.
 
@@ -130,7 +130,7 @@ với mỗi dòng:
 hết dòng: chờ 2 báo cáo Idle MỚI liên tiếp → xong
 ```
 
-**Vì sao gửi từng dòng mà máy vẫn chạy liền:** FluidNC trả `ok` ngay khi dòng **vào hàng đợi chuyển động** (planner, 16 khối), chưa phải khi chạy xong. Hàng đợi đầy thì `ok` bị giữ lại. Vậy hàng đợi luôn đầy mà không cần đếm ký tự bộ đệm. Thử 1500 dòng ở F3000: không nhảy Run / Idle. Chỉ khi đoạn nét **rất ngắn** ở tốc độ rất cao mới có thể "đói lệnh". Muốn biết chắc thì cần ghi số liệu `Bf:` theo thời gian (việc cần làm, [P00-viec-can-lam.md](../scripts/P00-viec-can-lam.md)).
+**Vì sao gửi từng dòng mà máy vẫn chạy liền:** FluidNC trả `ok` ngay khi dòng **vào hàng đợi chuyển động** (planner, 16 khối), chưa phải khi chạy xong. Hàng đợi đầy thì `ok` bị giữ lại. Vậy hàng đợi luôn đầy mà không cần đếm ký tự bộ đệm. Thử 1500 dòng ở F3000: không nhảy Run / Idle. Chỉ khi đoạn nét **rất ngắn** ở tốc độ rất cao mới có thể "đói lệnh". Muốn biết chắc thì cần ghi số liệu `Bf:` theo thời gian (việc cần làm, [P00-viec-can-lam.md](../worklogs/P00-viec-can-lam.md)).
 
 **Vì sao cần 2 báo cáo Idle mới:** một báo cáo Idle đơn lẻ có thể được tạo ngay trước khi khối cuối bắt đầu chạy.
 
@@ -180,7 +180,8 @@ Bút hạ bằng trọng lực, quên nâng mà bấm Home thì bút kéo một 
 ### 6.3 Tiếp tục từ điểm dừng (`services/resume.py`)
 Khi tác vụ kết thúc không trọn (hủy, lỗi, mất kết nối), `JobRunner` ghi vào `data/resume.json`: tệp đã làm sạch, số dòng máy đã nhận, gốc làm việc (WCO) lúc đó. Chạy trọn thì xóa.
 
-Bấm **Tiếp tục**:
+Bấm **Tiếp tục** (hỗ trợ cả khi máy đang `Idle` hoặc đứng yên ở `Hold:0` từ 04/12/2026; vẫn từ chối `Alarm`):
+0. Nếu máy đang `Hold` (`_clear_hold_for_resume`, `machine.py:710-748`): chờ `Hold:0` rồi máy chủ **tự gửi Reset (`0x18`) → chờ `Idle`** rồi mới chạy tiếp (với ESP, `resume_job()` gọi thêm `begin_job()` để đặt lại đếm dòng; nếu người dùng bấm `Reset` tay khi tác vụ đang chạy, `_send_realtime` chốt `abort` trước khi gửi `0x18` để giữ số dòng đã chạy vào `resume.json`).
 1. Lùi **64 dòng** so với dòng đã nhận (`RESUME_MARGIN`), vì `ok` chỉ có nghĩa "đã vào hàng đợi", dừng gấp làm mất phần đang chờ.
 2. Lùi tiếp tới dòng gần nhất mà **bút đang nhấc** (đầu một nét).
 3. Đọc lại phần đã chạy để biết đơn vị, tốc độ F, vị trí; dựng vài dòng mở đầu: `G90 G21`, nâng bút, `G0` tới đầu nét, đặt lại `F`.

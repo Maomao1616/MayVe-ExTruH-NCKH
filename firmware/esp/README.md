@@ -1,6 +1,6 @@
-# esp/ — ESP32-S3 làm cầu nối máy chủ ↔ mạch MKS
+# firmware/esp/ — ESP32-S3 làm cầu nối máy chủ ↔ mạch MKS
 
-**Tình trạng (03/12/2026):** ~~mã đã viết, biên dịch được 28/11; chưa nạp, chưa thử trên chip thật; 10 bài ESP giả~~ → **đã nạp và chạy trên chip thật 29–30/11** (fw 0.2/0.3: hai lõi, ngưỡng nới, tối đa 3 Wi-Fi + 3 NVS, chỉ hỏi `?` khi được dùng; xác minh chứng chỉ máy chủ). Đã vẽ hết tệp 1348 dòng qua Wi-Fi nhà (29/11) và 2 bài ~1 giờ qua Wi-Fi trường (30/11); tắt máy chủ giữa bài → ESP tự `!` (đèn tím) ✅. Bản sửa ngày 30/11 lọc byte rác từ MKS → `?` ở `esp.ino:255` (tránh lỗi `Invalid UTF-8`, mã 1007): **đã commit mã, chưa biên dịch, chưa nạp lại chip**. Phía máy chủ: **17 bài** ESP giả (`backend/tests/test_esp_link.py`). Biên dịch: PlatformIO (`pio run -d esp`, 43 s; lõi Arduino ESP32 2.0.17, WebSockets 2.7.3, ArduinoJson 7.4.3; RAM 47 176 B = 14,4 %, flash 877 017 B = 13,4 % của 6,25 MB; kho 5000 dòng xin PSRAM lúc chạy nên không tính vào RAM ở đây). Thiết kế và lý do: [scripts/P01-esp32-s3-cau-noi-27-11.md](../scripts/P01-esp32-s3-cau-noi-27-11.md) mục 3.
+**Tình trạng (04/12/2026):** ~~mã đã viết, biên dịch được 28/11; chưa nạp, chưa thử trên chip thật; 10 bài ESP giả~~ → **đã nạp và chạy trên chip thật 29–30/11** (`fw 0.2/0.3`: hai lõi, ngưỡng nới, tối đa 3 Wi-Fi + 3 NVS, cổng cài Wi-Fi đã thử thật, chỉ hỏi `?` khi được dùng; xác minh chứng chỉ máy chủ). Bản sửa ngày 30/11 (lọc byte rác ở `esp.ino:255`) và đợt sửa ngày 04/12 (`MKS_RX_BYTES = 80`, `jobDone = 0` trong `clearAll()`) hợp thành **`fw 0.4-2026-12-04`: đã có mã nguồn, chưa biên dịch, chưa nạp lại chip**. Phía máy chủ: **19 bài** ESP giả (`backend/tests/test_esp_link.py`). Biên dịch: PlatformIO (`pio run -d firmware/esp`, 43 s; lõi Arduino ESP32 2.0.17, WebSockets 2.7.3, ArduinoJson 7.4.3; RAM 47 176 B = 14,4 %, flash 877 017 B = 13,4 % của 6,25 MB; kho 5000 dòng xin PSRAM lúc chạy nên không tính vào RAM ở đây). Thiết kế và lý do: [worklogs/P01-esp32-s3-cau-noi-27-11.md](../../worklogs/P01-esp32-s3-cau-noi-27-11.md) mục 3 và [P10](../../worklogs/P10-on-dinh-esp-va-tiep-tuc-tu-hold-04-12.md).
 
 ## ESP làm gì (lời thường)
 Giống một người trực máy ở cạnh máy vẽ:
@@ -34,22 +34,22 @@ Phía máy chủ: `backend/app/links/esp_link.py` (kiểu kết nối `esp`), `b
 
 | Bước | Lệnh (ở thư mục dự án) | Kết quả |
 |---|---|---|
-| A. Tạo chìa khóa | `powershell -ExecutionPolicy Bypass -File esp\build.ps1 -NewKey` rồi điền Wi-Fi / tên miền vào `esp\bi_mat.h` | như bước 2–3 dưới |
-| B. Biên dịch | `pio run -d esp` | lần đầu tự tải nền tảng ESP32 + 2 thư viện (vài trăm MB); xong báo `SUCCESS` |
-| C. Nạp ESP | `pio run -d esp -t upload --upload-port COM7` | chỉ nạp ESP, **không đụng MKS** |
-| D. Xem log | `pio device monitor -d esp -p COM7` | `[esp] store 5000 lines, PSRAM yes`, `[ws] connected` |
+| A. Tạo chìa khóa | `powershell -ExecutionPolicy Bypass -File firmware\esp\build.ps1 -NewKey` rồi điền Wi-Fi / tên miền vào `firmware\esp\bi_mat.h` | như bước 2–3 dưới |
+| B. Biên dịch | `pio run -d firmware/esp` | lần đầu tự tải nền tảng ESP32 + 2 thư viện (vài trăm MB); xong báo `SUCCESS` |
+| C. Nạp ESP | `pio run -d firmware/esp -t upload --upload-port COM7` | chỉ nạp ESP, **không đụng MKS** |
+| D. Xem log | `pio device monitor -d firmware/esp -p COM7` | `[esp] store 5000 lines, PSRAM yes`, `[ws] connected` |
 
-Cấu hình bo trong `esp/platformio.ini` (bo `esp32-s3-devkitc-1`, PSRAM octal, flash 16 MB; số phiên bản chưa kiểm).
+Cấu hình bo trong `firmware/esp/platformio.ini` (bo `esp32-s3-devkitc-1`, PSRAM octal, flash 16 MB; số phiên bản chưa kiểm).
 
 Cách cũ bằng arduino-cli (chỉ khi không dùng PlatformIO). Mở PowerShell ở thư mục dự án:
 
 | Bước | Lệnh | Kết quả |
 |---|---|---|
-| 1. Cài công cụ (một lần, tải ~1 GB) | `powershell -ExecutionPolicy Bypass -File esp\build.ps1 -Setup` | `arduino-cli` vào `%USERPROFILE%\arduino-cli`, lõi esp32 3.0.7, thư viện WebSockets 2.6.1 + ArduinoJson 7.2.0 |
-| 2. Tạo chìa khóa | `powershell -ExecutionPolicy Bypass -File esp\build.ps1 -NewKey` | `data\esp_key.txt` và `esp\bi_mat.h` cùng một chìa khóa (không in ra màn hình) |
-| 3. Điền bí mật | mở `esp\bi_mat.h`, sửa `WIFI_SSID`, `WIFI_PASS`, `SERVER_HOST` | Wi-Fi 2,4 GHz (vd điểm phát điện thoại), tên miền máy chủ |
-| 4. Biên dịch thử | `powershell -ExecutionPolicy Bypass -File esp\build.ps1` | báo `Compiled`; lỗi thì gửi ảnh cho AI |
-| 5. Nạp xuống ESP | cắm ESP vào USB, xem cổng COM mới trong Device Manager, rồi `... esp\build.ps1 -Port COM7` | chỉ nạp ESP, **không đụng MKS** |
+| 1. Cài công cụ (một lần, tải ~1 GB) | `powershell -ExecutionPolicy Bypass -File firmware\esp\build.ps1 -Setup` | `arduino-cli` vào `%USERPROFILE%\arduino-cli`, lõi esp32 3.0.7, thư viện WebSockets 2.6.1 + ArduinoJson 7.2.0 |
+| 2. Tạo chìa khóa | `powershell -ExecutionPolicy Bypass -File firmware\esp\build.ps1 -NewKey` | `data\esp_key.txt` và `firmware\esp\bi_mat.h` cùng một chìa khóa (không in ra màn hình) |
+| 3. Điền bí mật | mở `firmware\esp\bi_mat.h`, sửa `WIFI_SSID`, `WIFI_PASS`, `SERVER_HOST` | Wi-Fi 2,4 GHz (vd điểm phát điện thoại), tên miền máy chủ |
+| 4. Biên dịch thử | `powershell -ExecutionPolicy Bypass -File firmware\esp\build.ps1` | báo `Compiled`; lỗi thì gửi ảnh cho AI |
+| 5. Nạp xuống ESP | cắm ESP vào USB, xem cổng COM mới trong Device Manager, rồi `... firmware\esp\build.ps1 -Port COM7` | chỉ nạp ESP, **không đụng MKS** |
 | 6. Xem log | `%USERPROFILE%\arduino-cli\arduino-cli.exe monitor -p COM7 -c baudrate=115200` | `[esp] store 5000 lines, PSRAM yes`, rồi `[ws] connected` |
 
 Nếu bước 1 báo không có phiên bản: bỏ phần `@3.0.7` / `@2.6.1` / `@7.2.0` trong `build.ps1` (số phiên bản AI chọn theo trí nhớ, **chưa kiểm**).
@@ -60,7 +60,7 @@ Nếu bước 4 báo sai tùy chọn bo: chạy `arduino-cli board details -b es
 **PC (làm một lần):** Power → Sleep = Never, tắt Hibernate; cắm dây mạng nếu được; launcher tự chạy khi đăng nhập (đặt **lối tắt** `launcher\start.vbs` vào `shell:startup`, bật đường ống trong cấu hình mạng của launcher); Windows Update đặt giờ hoạt động để không tự khởi động lại; BIOS "Restore on AC power loss = On" nếu muốn mất điện có lại tự bật (khi đó Windows phải tự đăng nhập, nếu không launcher không chạy).
 **Đỡ tốn điện mà vẫn trực:** PC **không được ngủ** (ngủ là mất phần mềm + đường ống); thay vào đó tắt màn hình sau 1 phút (hoặc tắt hẳn nút nguồn màn hình), gói điện Balanced, Processor minimum state 5 %, tắt đèn RGB, rút thiết bị USB thừa, đóng trình duyệt / ứng dụng trên PC; card mạng bỏ tích "Allow the computer to turn off this device to save power" (nếu không mạng tự tắt). Đo bằng ổ cắm đo điện; số W máy để bàn lúc rảnh **chưa đo**.
 **ESP (làm một lần):** khai trong `bi_mat.h` các mạng ở nơi đặt máy (`WIFI_SSID2/3`). Wi-Fi trường có trang đăng nhập (captive portal) hoặc kiểu doanh nghiệp (WPA2-Enterprise, đăng nhập bằng tài khoản) thì ESP **không vào được** (mã chưa hỗ trợ) → dùng điểm phát điện thoại (4G đo 29/11: rớt ~1 lần/phút) hoặc bộ phát riêng. Nguồn ESP từ XL4005 5 V, chung GND với MKS.
-**Giám sát đường ống (29/11):** `launcher\giam_sat.ps1` chạy ẩn, mỗi 30 s kiểm `cloudflared`; chết thì bật lại, ghi `data\tunnel-giam-sat.txt`. Bật cùng launcher (bấm icon, hoặc lối tắt Startup sau khi khởi động PC; bấm icon lần nữa không sinh thêm bản thứ hai). `stop.vbs` tắt nó trước. Log lần trước giữ ở `data\server-loi.truoc.txt` và `data\tunnel-loi.truoc.txt`. Backend sập thì **không** tự dậy. Vòng bật lại đã thử thật 29/11 (kết thúc cloudflared bằng Task Manager, ~5 s sau lần kiểm có `da bat lai`); xem `scripts/P07` mục 3.
+**Giám sát đường ống (29/11):** `launcher\giam_sat.ps1` chạy ẩn, mỗi 30 s kiểm `cloudflared`; chết thì bật lại, ghi `data\tunnel-giam-sat.txt`. Bật cùng launcher (bấm icon, hoặc lối tắt Startup sau khi khởi động PC; bấm icon lần nữa không sinh thêm bản thứ hai). `stop.vbs` tắt nó trước. Log lần trước giữ ở `data\server-loi.truoc.txt` và `data\tunnel-loi.truoc.txt`. Backend sập thì **không** tự dậy. Vòng bật lại đã thử thật 29/11 (kết thúc cloudflared bằng Task Manager, ~5 s sau lần kiểm có `da bat lai`); xem `worklogs/P07` mục 3.
 **Trang cài Wi-Fi (đã thử thật 29/11):** mục "Khai sẵn trong mã" liệt kê tên mạng trong `bi_mat.h` (tối đa 3); mục "Đã lưu qua trang này" là mạng thêm bằng trang (lưu NVS, tối đa 3 ô; mạng thứ 4 đè ô cũ nhất, lưu lại đúng tên cũ chỉ đổi mật khẩu). ESP thử cả hai nhóm, tức tối đa 6 mạng. Lưu xong ESP tự khởi động lại và vào mạng đó. Dòng log `nvs_get_str ... NOT_FOUND` là ô trống, không phải lỗi.
 **Mỗi ngày:** bật máy vẽ → đợi đèn ESP xanh → điện thoại mở tên miền → đăng nhập quản lý → Cài đặt → Kết nối → "Máy thật (qua ESP32-S3)" → Kết nối. Máy chủ **không tự kết nối** khi khởi động; ESP rớt quá 25 s lúc máy rảnh, hoặc rớt khi đang vẽ, thì bấm Kết nối lại.
 
@@ -87,7 +87,7 @@ Nếu bước 4 báo sai tùy chọn bo: chạy `arduino-cli board details -b es
 
 **Thứ tự khi mạng chết hẳn lúc đang vẽ** (từ lần tin cuối): 2 s web khóa → 6 s ESP tự `!` → 8 s máy chủ báo mất và hủy tác vụ (nếu chưa thấy WebSocket đóng) → ~8–16 s ESP đóng WebSocket và thử nối lại mỗi 2 s. Máy rảnh thì máy chủ chờ thêm tới 25 s. Thứ tự cố ý: báo người dùng trước, dừng máy, rồi mới bỏ cuộc. Số 6 s và 8 s chọn theo log 4G 29/11 (khoảng lặng thường 0,5–2,7 s, có lúc 4–10 s); chưa có số đo dài ngày.
 
-## Đọc log (`pio device monitor -d esp -p COM6`, fw 0.2)
+## Đọc log (`pio device monitor -d firmware/esp -p COM6`, fw 0.2+)
 | Dòng / trường | Nghĩa | Bình thường |
 |---|---|---|
 | `[esp] fw ..., store 5000 lines, PSRAM yes` | khởi động: bản mã, cỡ kho, có PSRAM | `PSRAM yes` (NO = chọn sai bo, kho chỉ 200 dòng) |
@@ -116,9 +116,9 @@ Nếu bước 4 báo sai tùy chọn bo: chạy `arduino-cli board details -b es
 | `server lost -> feed hold age=...ms` | đang vẽ, mất máy chủ, ESP tự `!` |
 | `portal on ssid= ip=` / `portal off` / `wifi saved via portal` | cổng cài Wi-Fi bật / tắt / có người lưu mạng mới |
 
-Chỉ gửi được lên khi ESP nối được máy chủ. Nếu ESP **không nối được mạng nào cả** thì sự kiện nằm trong RAM chờ tới lần nối sau; **mất điện là mất** (20 sự kiện cuối chỉ ở RAM). Muốn xem trực tiếp thì cắm USB vào ESP: `pio device monitor -d esp -p COMx -f time -f log2file` (có `[ev]` cùng nội dung).
+Chỉ gửi được lên khi ESP nối được máy chủ. Nếu ESP **không nối được mạng nào cả** thì sự kiện nằm trong RAM chờ tới lần nối sau; **mất điện là mất** (20 sự kiện cuối chỉ ở RAM). Muốn xem trực tiếp thì cắm USB vào ESP: `pio device monitor -d firmware/esp -p COMx -f time -f log2file` (có `[ev]` cùng nội dung).
 
-**Đổi Wi-Fi mà không nạp lại:** thêm `#define PORTAL_PASS "..."` (>= 8 ký tự, tự đặt) vào `esp\bi_mat.h` rồi nạp **một lần**. Sau đó, khi ESP không vào được Wi-Fi nào quá 60 s (đèn xanh dương), trên điện thoại chọn Wi-Fi tên `DEVICE_ID` (mặc định `esp32s3-mayve`), nhập `PORTAL_PASS`, mở `http://192.168.4.1`, nhập tên + mật khẩu Wi-Fi 2,4 GHz mới, bấm Lưu; ESP khởi động lại và thử vào. Lưu tối đa 3 mạng (NVS) cộng các mạng khai sẵn trong `bi_mat.h`; nút "Xóa mạng đã lưu" xóa phần NVS. Wi-Fi có trang đăng nhập (captive portal) vẫn không dùng được. Lưu ý: khi cổng này đang bật, ESP không quét Wi-Fi lúc có người đang cài (để khỏi rớt kết nối của điện thoại).
+**Đổi Wi-Fi mà không nạp lại:** thêm `#define PORTAL_PASS "..."` (>= 8 ký tự, tự đặt) vào `firmware\esp\bi_mat.h` rồi nạp **một lần**. Sau đó, khi ESP không vào được Wi-Fi nào quá 60 s (đèn xanh dương), trên điện thoại chọn Wi-Fi tên `DEVICE_ID` (mặc định `esp32s3-mayve`), nhập `PORTAL_PASS`, mở `http://192.168.4.1`, nhập tên + mật khẩu Wi-Fi 2,4 GHz mới, bấm Lưu; ESP khởi động lại và thử vào. Lưu tối đa 3 mạng (NVS) cộng các mạng khai sẵn trong `bi_mat.h`; nút "Xóa mạng đã lưu" xóa phần NVS. Wi-Fi có trang đăng nhập (captive portal) vẫn không dùng được. Lưu ý: khi cổng này đang bật, ESP không quét Wi-Fi lúc có người đang cài (để khỏi rớt kết nối của điện thoại).
 
 ## Đèn trên ESP (nếu bo có đèn RGB)
 | Màu | Nghĩa |
@@ -136,11 +136,11 @@ Chỉ gửi được lên khi ESP nối được máy chủ. Nếu ESP **không 
 3. Kết nối lại: tab Điều khiển có trạng thái, vị trí. Gõ `$I` ở terminal.
 4. Jog nhỏ, Home, rồi một tệp vuông ngắn.
 5. Rút Wi-Fi điện thoại giữa bài: máy phải tự tạm dừng trong ~~~2 s~~ **6 s** (đèn tím; `SERVER_LOST_MS` 2 → 6 s, 29/11).
-6. Bài dài (vài nghìn dòng) xem có khựng không (Biểu đồ + `tools/log_read.py`).
+6. Bài dài (vài nghìn dòng) xem có khựng không (Biểu đồ + `tools/doc_log_chay.py`).
 
 ## Chứng chỉ (ESP xác minh máy chủ, thêm 28/11)
 ESP chỉ nối khi máy chủ đưa ra chứng chỉ **đúng tên miền** và chuỗi chứng chỉ dẫn về một **gốc** trong `chung_chi.h`. Nhờ vậy kẻ giả làm máy chủ không lấy được chìa khóa thiết bị.
-- `chung_chi.h` là chứng chỉ gốc **công khai** (không bí mật, lên Git), sinh bằng `esp\build.ps1 -Certs` từ kho gốc của Windows: ISRG Root X1, ISRG Root X2 (Let's Encrypt), SSL.com RSA, SSL.com ECC.
+- `chung_chi.h` là chứng chỉ gốc **công khai** (không bí mật, lên Git), sinh bằng `firmware\esp\build.ps1 -Certs` từ kho gốc của Windows: ISRG Root X1, ISRG Root X2 (Let's Encrypt), SSL.com RSA, SSL.com ECC.
 - Kiểm 28/11 bằng `openssl s_client -CAfile`: tên miền thật → `Verify return code: 0 (ok)`; giả tên miền khác → `62 (hostname mismatch)`. Chuỗi Cloudflare gửi: tên miền → YE2 → Root YE → ISRG Root X2 (X1 ký chéo).
 - **Rủi ro:** Cloudflare có thể đổi hãng cấp chứng chỉ (Let's Encrypt / Google Trust Services / SSL.com). Đổi sang **Google Trust Services** thì ESP từ chối nối (gốc GTS không có trong kho Windows máy này nên chưa thêm được). Dấu hiệu: log `[ws] disconnected` lặp mãi dù Wi-Fi tốt. Cách sửa: thêm gốc GTS vào `chung_chi.h` rồi nạp lại ESP.
 
@@ -160,7 +160,7 @@ ESP chỉ nối khi máy chủ đưa ra chứng chỉ **đúng tên miền** và
 - **Rớt tự nhiên lúc máy rảnh (server-loi.txt 16:06:30, Wi-Fi nhà):** tin từ ESP ngừng tới máy chủ ~6 s rồi WebSocket đóng `code=1005` (đóng không mã); ESP nối lại sau **9 s** (16:06:39) nhưng máy chủ đã báo mất lúc 16:06:32 vì đếm 8 s từ tin cuối. Sửa: máy rảnh thì chờ ESP nối lại **25 s tính từ lúc rớt** (`RECONNECT_GRACE_S`). Nguyên nhân ngừng tin ~6 s vẫn chưa rõ.
 
 ## Rủi ro đã biết, chưa xử lý
-- **Cỡ bộ đệm nhận của MKS ở cổng UART phụ chưa kiểm**: ESP dùng 128 byte cho an toàn (`MKS_RX_BYTES`). Đo rồi tăng nếu thấy chậm.
-- **Cài Wi-Fi bằng điện thoại (fw 0.3, 29/11, chưa thử trên chip):** xem mục "Chạy ở nơi khác". Không khai `PORTAL_PASS` thì tính năng tắt và đổi Wi-Fi phải sửa `bi_mat.h` rồi nạp lại. Từ 29/11 khai được **tối đa 3 mạng** (`WIFI_SSID2/3`, `WIFI_PASS2/3`, xem `bi_mat.example.h`): ESP dùng `WiFiMulti`, quét rồi vào mạng sóng mạnh nhất; **đang nối thì không tự đổi** sang mạng mạnh hơn, chỉ chọn lại khi mất mạng. Log in `[wifi] ssid=...` để biết đang ở mạng nào.
+- **Cỡ bộ đệm nhận của MKS ở cổng UART phụ chưa kiểm**: từ fw `0.4-2026-12-04` hạ `MKS_RX_BYTES` 128 → **80 byte** cho an toàn (chừa biên 48 byte).
+- **Cài Wi-Fi bằng điện thoại (fw 0.3, đã thử trên chip):** xem mục "Chạy ở nơi khác". Không khai `PORTAL_PASS` thì tính năng tắt và đổi Wi-Fi phải sửa `bi_mat.h` rồi nạp lại. Từ 29/11 khai được **tối đa 3 mạng** (`WIFI_SSID2/3`, `WIFI_PASS2/3`, xem `bi_mat.example.h`): ESP dùng `WiFiMulti`, quét rồi vào mạng sóng mạnh nhất; **đang nối thì không tự đổi** sang mạng mạnh hơn, chỉ chọn lại khi mất mạng. Log in `[wifi] ssid=...` để biết đang ở mạng nào.
 - Tiến độ và "Tiếp tục từ điểm dừng" dùng số dòng ESP báo đã chạy (không phải số dòng đã gửi). Thử thật ở bước 5.
 - Máy chủ gửi `ok` sớm cho các dòng đã vào kho ESP, nên chỉ biết dòng nào lỗi khi ESP báo lại (`err`).

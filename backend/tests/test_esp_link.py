@@ -1,4 +1,4 @@
-"""Cầu nối ESP32-S3 (links/esp_link.py, api/device.py) thử với ESP GIẢ: một luồng làm đúng việc của esp/esp.ino
+"""Cầu nối ESP32-S3 (links/esp_link.py, api/device.py) thử với ESP GIẢ: một luồng làm đúng việc của firmware/esp/esp.ino
 (kho dòng, đếm ký tự xuống MKS, tự hỏi `?`, báo ack / err) và máy giả SimLink đóng vai mạch MKS."""
 import queue
 import threading

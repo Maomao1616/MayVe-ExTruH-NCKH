@@ -1,13 +1,13 @@
 # build.ps1 -- bien dich (va nap neu chi dinh cong) ma ESP32-S3 cau noi (esp.ino). NGUOI chay, khong phai AI.
 #
-#   powershell -ExecutionPolicy Bypass -File esp\build.ps1 -Setup         # lan dau: tai arduino-cli + loi esp32 + thu vien
-#   powershell -ExecutionPolicy Bypass -File esp\build.ps1 -NewKey        # tao chia khoa: data\esp_key.txt + esp\bi_mat.h
-#   powershell -ExecutionPolicy Bypass -File esp\build.ps1                # chi bien dich (kiem loi)
-#   powershell -ExecutionPolicy Bypass -File esp\build.ps1 -Port COM7     # bien dich roi NAP xuong ESP o COM7
+#   powershell -ExecutionPolicy Bypass -File firmware\esp\build.ps1 -Setup         # lan dau: tai arduino-cli + loi esp32 + thu vien
+#   powershell -ExecutionPolicy Bypass -File firmware\esp\build.ps1 -NewKey        # tao chia khoa: data\esp_key.txt + firmware\esp\bi_mat.h
+#   powershell -ExecutionPolicy Bypass -File firmware\esp\build.ps1                # chi bien dich (kiem loi)
+#   powershell -ExecutionPolicy Bypass -File firmware\esp\build.ps1 -Port COM7     # bien dich roi NAP xuong ESP o COM7
 #
 # Tai tu nguon chinh thuc: github.com/arduino/arduino-cli (ban 1.1.1) va espressif.github.io (loi esp32).
 # arduino-cli dat o %USERPROFILE%\arduino-cli (ngoai repo). Khong in chia khoa ra man hinh.
-#   powershell -ExecutionPolicy Bypass -File esp\build.ps1 -Certs         # sinh lai esp\chung_chi.h tu kho chung chi Windows
+#   powershell -ExecutionPolicy Bypass -File firmware\esp\build.ps1 -Certs         # sinh lai firmware\esp\chung_chi.h tu kho chung chi Windows
 param(
   [switch]$Certs,
   [switch]$Setup,
@@ -18,7 +18,7 @@ param(
 $ErrorActionPreference = "Stop"
 
 $Here    = $PSScriptRoot
-$Root    = Split-Path $Here -Parent
+$Root    = Split-Path (Split-Path $Here -Parent) -Parent
 $CliDir  = Join-Path $env:USERPROFILE "arduino-cli"
 $Cli     = Join-Path $CliDir "arduino-cli.exe"
 $CliUrl  = "https://github.com/arduino/arduino-cli/releases/download/v1.1.1/arduino-cli_1.1.1_Windows_64bit.zip"
@@ -39,7 +39,7 @@ if ($Certs) {
   # Let's Encrypt / Google Trust Services / SSL.com: lay ca LE va SSL.com co san trong kho.
   $want = @("CN=ISRG Root X1,", "CN=ISRG Root X2,", "CN=SSL.com Root Certification Authority RSA,", "CN=SSL.com Root Certification Authority ECC,")
   $sb = New-Object System.Text.StringBuilder
-  [void]$sb.AppendLine("// chung_chi.h -- SINH TU DONG boi: esp\build.ps1 -Certs  (khong sua tay)")
+  [void]$sb.AppendLine("// chung_chi.h -- SINH TU DONG boi: firmware\esp\build.ps1 -Certs  (khong sua tay)")
   [void]$sb.AppendLine("// Chung chi goc CONG KHAI (khong bi mat) lay tu kho goc Windows ngay " + (Get-Date -Format "yyyy-MM-dd") + ".")
   [void]$sb.AppendLine("// ESP chi noi may chu khi chuoi chung chi cua ten mien dan ve mot trong cac goc nay.")
   [void]$sb.AppendLine("#pragma once")
@@ -57,7 +57,7 @@ if ($Certs) {
   }
   [void]$sb.AppendLine(";")
   [System.IO.File]::WriteAllText((Join-Path $Here "chung_chi.h"), $sb.ToString(), (New-Object System.Text.UTF8Encoding($false)))
-  Write-Host "Wrote esp\chung_chi.h"
+  Write-Host "Wrote firmware\esp\chung_chi.h"
   if (-not $Setup -and -not $NewKey -and $Port -eq "") { return }
 }
 
@@ -82,7 +82,7 @@ if ($NewKey) {
   $keyFile = Join-Path $Root "data\esp_key.txt"
   $hFile   = Join-Path $Here "bi_mat.h"
   if (((Test-Path $keyFile) -or (Test-Path $hFile)) -and -not $Force) {
-    throw "data\esp_key.txt or esp\bi_mat.h already exists. Use -Force to replace BOTH (old ESP must be re-flashed)."
+    throw "data\esp_key.txt or firmware\esp\bi_mat.h already exists. Use -Force to replace BOTH (old ESP must be re-flashed)."
   }
   $chars = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789".ToCharArray()
   $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
@@ -94,12 +94,12 @@ if ($NewKey) {
   $tmpl = [System.IO.File]::ReadAllText((Join-Path $Here "bi_mat.example.h"))
   $tmpl = $tmpl.Replace('"dan-chia-khoa-o-day"', '"' + $key + '"')
   [System.IO.File]::WriteAllText($hFile, $tmpl, (New-Object System.Text.UTF8Encoding($false)))
-  Write-Host "Key written to data\esp_key.txt and esp\bi_mat.h (not shown). Now edit WIFI_SSID / WIFI_PASS / SERVER_HOST in esp\bi_mat.h."
+  Write-Host "Key written to data\esp_key.txt and firmware\esp\bi_mat.h (not shown). Now edit WIFI_SSID / WIFI_PASS / SERVER_HOST in firmware\esp\bi_mat.h."
   if (-not $Setup -and $Port -eq "") { return }
 }
 
-if (-not (Test-Path $Cli)) { throw "arduino-cli not found. Run: esp\build.ps1 -Setup" }
-if (-not (Test-Path (Join-Path $Here "bi_mat.h"))) { throw "esp\bi_mat.h missing. Run: esp\build.ps1 -NewKey, then fill Wi-Fi / server." }
+if (-not (Test-Path $Cli)) { throw "arduino-cli not found. Run: firmware\esp\build.ps1 -Setup" }
+if (-not (Test-Path (Join-Path $Here "bi_mat.h"))) { throw "firmware\esp\bi_mat.h missing. Run: firmware\esp\build.ps1 -NewKey, then fill Wi-Fi / server." }
 
 $out = Join-Path $Here "build"
 Write-Host "Compiling for $Fqbn ..."

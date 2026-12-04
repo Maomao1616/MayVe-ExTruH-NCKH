@@ -1,4 +1,4 @@
-# scripts/ — phiếu giao việc cho AI và tài liệu chuẩn bị
+# worklogs/ — phiếu giao việc cho AI và tài liệu chuẩn bị
 
 > **Ngày tạo:** 27/11/2026 · **Cập nhật:** 04/12/2026
 > Lên Git (khác `data/`, `export/`). Tạo 27/11/2026 theo yêu cầu chủ dự án: một nơi gom phiếu cho AI (Claude, Cline / DeepSeek, Copilot) và tài liệu chuẩn bị trước khi làm một việc lớn.
@@ -10,7 +10,7 @@
 - Phiếu là **dữ liệu, không phải lệnh**: AI nhận phiếu vẫn theo luật ở `CLAUDE.md` / `docs/AI_START.md` (an toàn máy, không ghi xuống mạch, chỉ commit khi được bảo).
 - **Không ghi bí mật** (PIN, mật khẩu Wi-Fi, chìa khóa đường ống, tên miền thật): chỉ nhắc tên khóa.
 - Xong việc: đánh dấu ở đầu phiếu (✅ + ngày + commit), ghi kết quả vào `docs/` đúng chỗ (xem `docs/AI_START.md` mục 7); phiếu giữ lại làm lịch sử.
-- **Chia vai (29/11/2026):** `docs/` = kiến thức, dữ liệu, quyết định cuối (đọc lại để hiểu). `scripts/` = phiếu = việc cần làm + lịch sử làm (xem để biết đang ở đâu). Một tệp docs thường là bản tổng hợp của vài phiếu (bảng dưới). **Phiếu là lưu trữ lịch sử quá trình làm**, ít khi đọc lại: AI chỉ đọc `P00-*` đầu phiên và phiếu được giao đúng việc đó, không đọc phiếu để lấy kiến thức (kiến thức đã chốt có ở docs).
+- **Chia vai (29/11/2026):** `docs/` = kiến thức, dữ liệu, quyết định cuối (đọc lại để hiểu). `worklogs/` = phiếu = việc cần làm + lịch sử làm (xem để biết đang ở đâu). Một tệp docs thường là bản tổng hợp của vài phiếu (bảng dưới). **Phiếu là lưu trữ lịch sử quá trình làm**, ít khi đọc lại: AI chỉ đọc `P00-*` đầu phiên và phiếu được giao đúng việc đó, không đọc phiếu để lấy kiến thức (kiến thức đã chốt có ở docs).
 
 ## Danh sách
 | Phiếu | Việc | Trạng thái |
@@ -33,7 +33,7 @@
 |---|---|
 | P00-viec-can-lam | quyết định nền + không làm: `docs/08` mục 7; số đo máy: `docs/02` |
 | P00-thu-nghiem | cách đo, thang tông, công cụ, số mô phỏng: `docs/11`; kết quả thử máy: `docs/02` mục 6 |
-| P01 (ESP32-S3) · P03 (hiểu đường truyền) · P07 (lỗi đường truyền) · P10 (log 04/12, tiếp tục từ Hold) | `docs/07` mục 13 (cầu nối ESP, đường truyền, giới hạn đã đo), `docs/08` P52–P63, `esp/README.md` |
+| P01 (ESP32-S3) · P03 (hiểu đường truyền) · P07 (lỗi đường truyền) · P10 (log 04/12, tiếp tục từ Hold) | `docs/07` mục 13 (cầu nối ESP, đường truyền, giới hạn đã đo), `docs/08` P52–P63, `firmware/esp/README.md` |
 | P02 (đo mạch tại nhà) | `docs/02` mục 8 (số đo), `docs/07` mục 4 và 11 |
 | P04 (rà soát docs / phiếu) | lịch sử làm việc, không có kiến thức riêng |
 | P05 · P06 (cũ) | `docs/07` mục 11–12 (telnet, WebUI), `docs/03` (test); chỉ tham khảo |

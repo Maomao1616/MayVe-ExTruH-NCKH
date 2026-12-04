@@ -151,7 +151,7 @@ def test_tool_wrapper_and_backend_share_the_same_generators():
     import importlib.util
     from pathlib import Path
     root = Path(__file__).resolve().parents[3]
-    spec = importlib.util.spec_from_file_location("make_test_gcode", root / "tools" / "make_test_gcode.py")
+    spec = importlib.util.spec_from_file_location("tao_gcode_thu", root / "tools" / "tao_gcode_thu.py")
     tool = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(tool)
     assert tool.build_all(3.0, 0.0, 3000.0, 5000.0, 2000.0) == testgcode.build_all(3.0, 0.0, 3000.0, 5000.0, 2000.0)

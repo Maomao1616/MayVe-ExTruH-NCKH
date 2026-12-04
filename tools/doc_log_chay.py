@@ -1,6 +1,6 @@
 r"""Đọc nhật ký chạy máy data/job_logs/<id>.csv (services/joblog.py): hàng đợi cạn lúc nào, tốc độ thật, từng vùng.
 
-    cd backend && .venv\Scripts\python.exe ..\tools\log_read.py ..\data\job_logs\<id>.csv [--split-x 5]
+    cd backend && .venv\Scripts\python.exe ..\tools\doc_log_chay.py ..\data\job_logs\<id>.csv [--split-x 5]
 
 - "Cạn" = bf_planner bằng số khối trống lớn nhất từng thấy (không còn lệnh nào trong máy). Cần `$10=3` mới có Bf.
 - Tốc độ thật tính bằng quãng đường X/Y giữa hai mẫu ÷ thời gian, KHÔNG dùng cột feed (`FS:`): máy CoreXY báo cao hơn

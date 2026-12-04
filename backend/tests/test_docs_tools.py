@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def load_tool():
-    spec = importlib.util.spec_from_file_location("export_context", ROOT / "tools" / "export_context.py")
+    spec = importlib.util.spec_from_file_location("xuat_ngu_canh", ROOT / "tools" / "xuat_ngu_canh.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module

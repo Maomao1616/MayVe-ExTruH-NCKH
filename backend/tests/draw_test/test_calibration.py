@@ -154,7 +154,7 @@ def test_tone_sheet_marks_and_f_survive_the_hatch_filter():
     js = (Path(__file__).resolve().parents[3] / "frontend" / "js" / "views" / "drawing.js").read_text(encoding="utf-8")
     mark = float(re.search(r"TOP = \d+, MARK = (\d+), GRID", js).group(1))       # hằng số trong loadToneRamp
     bar = float(re.search(r"const bar = ([\d.]+);", js).group(1))                # nét chữ F
-    assert mark == calibration.TONE_MARK                    # tone_read đọc TONE_MARK: hai nơi phải bằng nhau
+    assert mark == calibration.TONE_MARK                    # doc_thang_tong.py đọc TONE_MARK: hai nơi phải bằng nhau
     assert mark * 1.41 > 1.5 * styles.HATCH_MIN_RUN_MM      # mốc phải "đặc", không chỉ còn vài sợi
     assert bar * 1.41 > styles.HATCH_MIN_RUN_MM             # nét chữ F phải còn nét
 

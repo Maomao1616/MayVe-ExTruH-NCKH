@@ -15,4 +15,4 @@
 - Máy thật đang chạy: vẽ 8000 mm/phút (10000 ở đoạn dài), gia tốc 2700, junction 0,02 (chốt 22/11/2026), Z3, chờ 0 (từ 13/11/2026), SpreadCycle; nét cong ghi bằng G2/G3.
 
 ## Xuất mã gọn cho AI khác (tiết kiệm token)
-`python tools/export_context.py --list` liệt kê các gói; ví dụ `python tools/export_context.py docs` (~12 000 token), `draw-backend --budget 35000`, `--files <tệp>`. Kết quả ở `export/` (gitignored). Đừng gửi cả `index.html` (~28 000 token): dùng `--html panel-<tab>`.
+`python tools/xuat_ngu_canh.py --list` liệt kê các gói; ví dụ `python tools/xuat_ngu_canh.py docs` (~12 000 token), `draw-backend --budget 35000`, `--files <tệp>`. Kết quả ở `export/` (gitignored). Đừng gửi cả `index.html` (~28 000 token): dùng `--html panel-<tab>`.

@@ -88,7 +88,7 @@ Khách (điện thoại)           Quản lý (laptop, có PIN)                 
  chọn ảnh + preset ──► bản thảo trên màn hình ──► in thử ra giấy ──► chụp ảnh + ghi số (11)
         ▲                                                                   │
         │                                                                   ▼
- ghi: việc xong / cần làm (12)  ◄── sửa hằng số 1 dòng + test ◄── AI đọc ảnh và số bằng tools/ (tone_read, ink_sim, ink_real, do_thoi_gian)
+ ghi: việc xong / cần làm (P00)  ◄── sửa hằng số 1 dòng + test ◄── AI đọc ảnh và số bằng tools/ (doc_thang_tong, mo_phong_muc, do_muc_that, do_thoi_gian)
  ghi: quyết định + lý do (08)
 ```
 
@@ -150,6 +150,6 @@ Tài liệu đánh số từ nhỏ đến lớn. Người đọc lần đầu đ
 | 09 | [09_HUONG_PHAT_TRIEN.md](09_HUONG_PHAT_TRIEN.md) | ý tưởng để dành: nguồn nét mới, nhiều người dùng, IoT, ESP32 | Hướng phát triển |
 | 10 | [10_TAB_BETA_PDF.md](10_TAB_BETA_PDF.md) | tab Beta in trang PDF: thuật toán chữ, thư viện, hằng số, cách gỡ, kế hoạch Soạn font | Văn bản Word → bản vẽ |
 | 11 | [11_THU_NGHIEM.md](11_THU_NGHIEM.md) | cách đo bề rộng nét / tông, thang tông, bảng công cụ đo, số mô phỏng, mẫu gửi kết quả (danh sách bài cần thử nằm ở phiếu P00) | Thực nghiệm |
-| — | [P00-viec-can-lam.md](../scripts/P00-viec-can-lam.md) và [P00-thu-nghiem.md](../scripts/P00-thu-nghiem.md) | **phiếu, không phải tài liệu**: việc cần làm, tình trạng, bài thử (lịch sử làm và việc tiếp nằm ở `scripts/`) | (sổ làm việc) |
+| — | [P00-viec-can-lam.md](../worklogs/P00-viec-can-lam.md) và [P00-thu-nghiem.md](../worklogs/P00-thu-nghiem.md) | **phiếu, không phải tài liệu**: việc cần làm, tình trạng, bài thử (lịch sử làm và việc tiếp nằm ở `worklogs/`) | (sổ làm việc) |
 
 Cài đặt và chạy phần mềm: [README.md](../README.md) ở thư mục gốc.

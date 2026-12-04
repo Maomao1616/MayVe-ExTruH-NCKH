@@ -1,4 +1,4 @@
-"""tools/make_test_gcode.py: các tệp bài thử tốc độ phải qua bộ làm sạch G-code của backend và nằm trong vùng máy."""
+"""tools/tao_gcode_thu.py: các tệp bài thử tốc độ phải qua bộ làm sạch G-code của backend và nằm trong vùng máy."""
 import importlib.util
 import re
 from pathlib import Path
@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def load_tool():
-    spec = importlib.util.spec_from_file_location("make_test_gcode", ROOT / "tools" / "make_test_gcode.py")
+    spec = importlib.util.spec_from_file_location("tao_gcode_thu", ROOT / "tools" / "tao_gcode_thu.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module

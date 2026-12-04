@@ -3,22 +3,22 @@
 1. **Đọc** tài liệu liên quan (bảng ở `00-bat-dau.md`). Đổi hành vi đã chốt: đọc `docs/08_QUYET_DINH_THIET_KE.md` trước.
 2. **Sửa mã và test cùng lúc.**
 3. **Chạy test:**
-   - Backend: `cd backend && python -m pytest` (số bài hiện hành xem `scripts/P00-viec-can-lam.md` mục 1). `test_old_logs_are_pruned` có thể hết giờ khi chạy chung; chạy riêng thì qua.
+   - Backend: `cd backend && python -m pytest` (số bài hiện hành xem `worklogs/P00-viec-can-lam.md` mục 1). `test_old_logs_are_pruned` có thể hết giờ khi chạy chung; chạy riêng thì qua.
    - Frontend: `node --test frontend/tests/<tên>.test.mjs ...` (Windows: truyền **đường dẫn từng tệp**, không truyền thư mục).
-4. **Đo thuật toán tô** bằng `python tools/ink_sim.py` (sai số tông, độ nhảy bậc, chiều dài, thời gian) và nêu số trước / sau. Mô phỏng chỉ để **so sánh**, không đoán độ đậm tuyệt đối trên giấy.
+4. **Đo thuật toán tô** bằng `python tools/mo_phong_muc.py` (sai số tông, độ nhảy bậc, chiều dài, thời gian) và nêu số trước / sau. Mô phỏng chỉ để **so sánh**, không đoán độ đậm tuyệt đối trên giấy.
 5. Đổi `layout.py` / `tone.py` / `raster_in.py`: sinh lại số chuẩn `python frontend/tests/fixtures/make_image_fixtures.py` và sửa bản JS tương ứng (`paper.js`, `imageprep.js`).
 6. **Cập nhật tài liệu đúng chỗ:**
 
 | Đã làm | Sửa |
 |---|---|
-| Xong một việc (chỉ từ khóa + hằng chốt) / việc cần chọn / làm tiếp | `scripts/P00-viec-can-lam.md` (kiến thức, số đo, quyết định chép sang `docs/` đúng chỗ) |
-| Việc cần thử trên giấy / máy / mạng | `scripts/P00-thu-nghiem.md` |
+| Xong một việc (chỉ từ khóa + hằng chốt) / việc cần chọn / làm tiếp | `worklogs/P00-viec-can-lam.md` (kiến thức, số đo, quyết định chép sang `docs/` đúng chỗ) |
+| Việc cần thử trên giấy / máy / mạng | `worklogs/P00-thu-nghiem.md` |
 | Đổi hành vi đã chốt | `docs/08_QUYET_DINH_THIET_KE.md` |
 | Đổi API tab vẽ | `docs/05_TAB_TAO_BAN_VE.md` mục 7 + `spec.py` |
 | Đổi con số / thuật toán | `docs/06_THUAT_TOAN_XU_LY_ANH.md` |
 | Số đo máy mới | `docs/02_PHAN_CUNG_MAY.md` |
-| Kết quả thử trên giấy đã chốt | sửa hằng trong mã + `docs/02_PHAN_CUNG_MAY.md` mục 6; đánh dấu xong ở `scripts/P00-thu-nghiem.md` |
-| Thêm / đổi / xóa tệp lớn | `python tools/export_context.py --map` (sinh lại `docs/AI_CODEMAP.md`, không sửa tay) |
+| Kết quả thử trên giấy đã chốt | sửa hằng trong mã + `docs/02_PHAN_CUNG_MAY.md` mục 6; đánh dấu xong ở `worklogs/P00-thu-nghiem.md` |
+| Thêm / đổi / xóa tệp lớn | `python tools/xuat_ngu_canh.py --map` (sinh lại `docs/AI_CODEMAP.md`, không sửa tay) |
 
 7. **Báo trung thực:** test fail, bước bỏ qua, điều chưa thử trên máy thật / giấy / Ubuntu. Điều chỉ thử bằng mô phỏng thì nói là "mới thử mô phỏng, chưa in".
 

@@ -2,7 +2,7 @@
 
 > Dành cho người đọc và người viết báo cáo (phần "hướng phát triển"). Chưa làm. Mọi thời gian là **ước lượng**, phải đo trên máy chủ thật.
 > Ký hiệu: ✅ chủ dự án đã đồng ý ý này · 💡 gợi ý · ⚠ chưa kiểm chứng.
-> Việc đã xếp lịch và câu hỏi chờ bạn chọn: [P00-viec-can-lam.md](../scripts/P00-viec-can-lam.md). Thư viện / thuật toán ảnh có thể thêm: [06](06_THUAT_TOAN_XU_LY_ANH.md) mục 17.
+> Việc đã xếp lịch và câu hỏi chờ bạn chọn: [P00-viec-can-lam.md](../worklogs/P00-viec-can-lam.md). Thư viện / thuật toán ảnh có thể thêm: [06](06_THUAT_TOAN_XU_LY_ANH.md) mục 17.
 
 Nguyên tắc chung: **không sửa firmware FluidNC.** Đóng góp của đề tài nằm ở cách ghép dây chuyền, tối ưu cho phần cứng yếu, phần cứng gắn thêm bên ngoài, và **số đo trước / sau**.
 
@@ -27,7 +27,7 @@ Phần "nét → G-code" dùng chung; mỗi tính năng mới chỉ là một ng
 | **Nhận dạng chữ (OCR)** cho PDF quét và chữ trong hình | 💡 ([10](10_TAB_BETA_PDF.md) mục 1) |
 | **Câu lệnh → AI tạo ảnh** (làm cuối) | 💡 không chạy tại chỗ (máy chủ không GPU); gọi dịch vụ ngoài thì cần Internet, tốn phí, phải giới hạn số lần |
 
-Giới hạn bảo vệ đã có: ảnh ≤ 40 MB, SVG ≤ 20 MB, PDF ≤ 40 MB / 500 trang, ảnh gốc ≤ 60 triệu điểm, ảnh làm việc 400–4000 điểm cạnh dài, mỗi lần xử lý ≤ 600 s, RAM tiến trình ≤ 4 GB (Linux), tổng điểm nét ≤ 2 triệu, 2-opt ≤ 15 000 nét, G-code ≤ 200 000 dòng.
+Giới hạn bảo vệ đã có: ảnh ≤ 40 MB, SVG ≤ 20 MB, PDF ≤ 40 MB / 500 trang, ảnh gốc ≤ 60 triệu điểm, ảnh làm việc 400–4000 điểm cạnh dài, mỗi lần xử lý ≤ 600 s, RAM tiến trình ≤ 4 GB (Linux), tổng điểm nét ≤ 2 triệu, 2-opt ≤ 15 000 nét, G-code ≤ **500 000 dòng** (`MAX_LINES`).
 
 ---
 
@@ -68,7 +68,7 @@ ESP32 dùng hạ áp 5 V riêng (servo giật dòng làm ESP32 khởi động l�
 | Driver | TMC2209 StealthChop (êm) và SpreadCycle (khỏe ở tốc độ cao); nguồn 24 V | `TMC2209 standalone SpreadCycle` |
 | Camera tự căn giấy | mã ArUco ở góc bàn → tự tìm vị trí giấy, tự đặt Zero; chụp tờ đã vẽ → so với xem trước bằng SSIM + OCR | `OpenCV ArUco homography` |
 | Thông báo | MQTT lên bảng theo dõi, bot Telegram báo "vẽ xong / lỗi" | `Telegram bot sendMessage` |
-| So đường truyền | độ trễ USB so với Wi-Fi telnet (mã đã có, chưa đo; tool `do_duong_truyen.py` chưa viết: [07](07_MANG_KET_NOI_TRIEN_KHAI.md) mục 11.6). Phần mềm điều khiển qua Wi-Fi vẫn chịu PIN và khóa; chỉ **WebUI của FluidNC** vượt khóa | `FluidNC telnet websocket` |
+| So đường truyền | độ trễ USB so với Wi-Fi telnet (công cụ `tools/do_duong_truyen.py` đã viết và đo mẫu 28/11: [07](07_MANG_KET_NOI_TRIEN_KHAI.md) mục 11.6). Phần mềm điều khiển qua Wi-Fi vẫn chịu PIN và khóa; chỉ **WebUI của FluidNC** vượt khóa | `FluidNC telnet websocket` |
 
 ### 3.4 Nối mạng và IoT từ xa (chốt hướng 27/11/2026, chưa làm; chi tiết [07](07_MANG_KET_NOI_TRIEN_KHAI.md) mục 11–13)
 | Hướng | Làm gì | Từ khóa |
@@ -82,7 +82,7 @@ ESP32 dùng hạ áp 5 V riêng (servo giật dòng làm ESP32 khởi động l�
 ---
 
 ## 4. Tính năng phần mềm nhỏ
-Thứ tự làm ở [P00](../scripts/P00-viec-can-lam.md) mục 4.2. Còn lại:
+Thứ tự làm ở [P00](../worklogs/P00-viec-can-lam.md) mục 4.2. Còn lại:
 - 💡 Vệt bút theo dòng G-code cho cả macro / tiếp tục tác vụ (hiện chỉ cho tệp đang chạy).
 - 💡 `.devcontainer/` cho GitHub Codespaces.
 - 💡 2-opt trong Web Worker, chỉ khi đo trên máy chủ thấy sắp xếp nét lâu.
