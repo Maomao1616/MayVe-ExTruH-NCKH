@@ -194,3 +194,24 @@ def test_image_kind_and_lineart_option_are_validated():
     assert options.parse({"image_kind": "lineart", "lineart_with_text": False}).lineart_with_text is False
     with pytest.raises(DrawError):
         options.parse({"image_kind": "magic"})
+
+
+def test_beta_lineart_fills_solid_block_via_linefill():
+    from types import SimpleNamespace
+    from app.services.beta_pdf import images
+
+    class SolidDoc:
+        def render_gray(self, index, bbox, dpi):
+            w = max(2, int((bbox[2] - bbox[0]) / 25.4 * dpi))
+            h = max(2, int((bbox[3] - bbox[1]) / 25.4 * dpi))
+            img = np.full((h, w), 255, np.uint8)
+            img[h // 4:3 * h // 4, w // 4:3 * w // 4] = 0        # khối vuông đen đặc 6 x 6 mm trong hộp 12 x 12 mm
+            return img
+
+    box = SimpleNamespace(x0=10.0, y0=20.0, x1=22.0, y1=32.0)
+    photos, lines, warnings = images.build(SolidDoc(), 0, [box], options.parse({"image_kind": "lineart", "pen_mm": 0.4}))
+    assert not photos and not warnings
+    assert len(lines) >= 3                                       # tô đặc nhiều vòng đồng tâm, không bị rỗng ruột
+    xs = [x for s in lines for x, _ in s]
+    ys = [y for s in lines for _, y in s]
+    assert min(xs) >= 12.5 and max(xs) <= 19.5 and min(ys) >= 22.5 and max(ys) <= 29.5

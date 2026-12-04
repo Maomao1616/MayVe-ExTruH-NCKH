@@ -20,7 +20,7 @@ import math
 
 import numpy as np
 
-from . import edges, hatch, refine, trace
+from . import edges, hatch, linefill, refine, trace
 from .hatch import Field
 from .registry import FILLERS
 from .shapes import Stroke
@@ -551,6 +551,18 @@ def outline(f: Field, style, pen_mm: float, ctx=None, angle: float | None = None
     return trace.to_strokes(skel, f.width_mm / f.w, f.height_mm / f.h, min_len_mm=max(OUTLINE_ONLY_MIN_LEN_MM if style.kind == "outline" else OUTLINE_MIN_LEN_MM, 3.0 * pen_mm))
 
 
+@FILLERS.register("linefill")
+def linefill_style(f: Field, style, pen_mm: float, ctx=None, angle: float | None = None) -> list[Stroke]:
+    """Nét + mảng (linefill.py): nét mảnh đi 1 đường giữa cắm khít biên mảng + mảng dày co w/2 tô đặc kín."""
+    color_mode = getattr(style, "linefill_color", "mono")
+    fill_mode = getattr(style, "linefill_fill", "concentric")
+    mask = linefill.build_mask(f.dark, f.rgb, color_mode)
+    if ctx:
+        ctx.check()
+    return linefill.mask_to_strokes(mask, f.width_mm, f.height_mm, pen_mm, fill_mode=fill_mode,
+                                    angle_deg=style.angle if angle is None else angle, ctx=ctx)
+
+
 # === Điểm vào cho raster.py ===============================================================================================
 # Kiểu có vòng sửa sai (refine.py). Không có: "outline" (không phải kiểu tô tông) và "flow" (đo 17/11/2026: nét dừng theo khoảng cách
 # nên đổi ảnh mục tiêu gần như không đổi mực, 4 lượt cũng vậy, mà mỗi lượt tốn 3–7 s trên ảnh A4).
@@ -576,7 +588,7 @@ def fill_groups(f: Field, style, pen_mm: float, ctx=None, angle: float | None = 
         groups = build(f)
     if overlay is None:
         overlay = style.outline_overlay
-    if overlay and style.kind != "outline":     # viền vẽ SAU cùng cho nét rõ
+    if overlay and style.kind not in ("outline", "linefill"):     # viền vẽ SAU cùng cho nét rõ
         if ctx:
             ctx.check()
         groups = groups + [outline(f, style, pen_mm, ctx)]

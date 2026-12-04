@@ -4,16 +4,17 @@
 // (tests/imageprep.test.mjs, số chuẩn sinh bằng tests/fixtures/make_image_fixtures.py).
 
 const OVERSAMPLE = 2.0;          // = raster_in.OVERSAMPLE
+export const OVERSAMPLE_LINEFILL = 4.5;  // = linefill.OVERSAMPLE_LINEFILL
 const MIN_SIDE = 400;
 const MAX_SIDE = 4000;
 const MAX_PIXELS = 150e6;        // quá lớn: đừng giải mã trong trình duyệt, để backend từ chối nhã nhặn
 
 // Cạnh dài (điểm ảnh) mà backend sẽ dùng để xử lý ảnh w × h nằm gọn trong khung refW × refH mm với bút pen mm.
-export function workSidePx({ refW, refH, width, height, pen, override = null }) {
+export function workSidePx({ refW, refH, width, height, pen, override = null, oversample = OVERSAMPLE }) {
     const s = Math.min(refW / width, refH / height);
     const longMm = Math.max(width * s, height * s);
     const cap = Math.max(width, height, 720);                       // 720 = raster_in.UPSCALE_TO_PX
-    const wanted = override || Math.min(MAX_SIDE, Math.max(MIN_SIDE, (longMm / pen) * OVERSAMPLE));
+    const wanted = override || Math.min(MAX_SIDE, Math.max(MIN_SIDE, (longMm / pen) * oversample));
     return Math.floor(Math.max(2, Math.min(cap, wanted)));
 }
 
@@ -26,10 +27,10 @@ export function scaledSize(width, height, side) {
 // Cỡ ảnh (cả ảnh, chưa cắt) để gửi đi, hoặc null nếu giữ nguyên tệp gốc. crop = { w, h } tỷ lệ 0..1 của vùng cắt:
 // backend cắt TRÊN ảnh nhận được rồi mới tính độ phân giải theo phần còn lại, nên thu nhỏ cả ảnh theo đúng
 // hệ số mà vùng cắt cần (cắt càng nhỏ thì càng giữ nhiều điểm ảnh). Không cắt: giống scaledSize(…, workSidePx).
-export function uploadTarget(width, height, { box, pen, override = null, crop = null }) {
+export function uploadTarget(width, height, { box, pen, override = null, crop = null, oversample = OVERSAMPLE }) {
     const cw = Math.max(2, width * (crop?.w ?? 1));
     const ch = Math.max(2, height * (crop?.h ?? 1));
-    const side = workSidePx({ refW: box.w, refH: box.h, width: cw, height: ch, pen, override });
+    const side = workSidePx({ refW: box.w, refH: box.h, width: cw, height: ch, pen, override, oversample });
     const k = side / Math.max(cw, ch);
     if (k >= 1) return null;
     return { width: Math.max(2, Math.round(width * k)), height: Math.max(2, Math.round(height * k)) };
@@ -91,13 +92,13 @@ export async function imageSize(file) {
 
 // Trả về tệp để gửi: ảnh đã thu nhỏ (PNG) nếu cần, ngược lại chính tệp gốc.
 // Chỉ thu nhỏ, không bao giờ phóng to; mọi lỗi → trả tệp gốc để backend tự lo.
-export async function prepareForUpload(file, { box, pen, override = null, crop = null }) {
+export async function prepareForUpload(file, { box, pen, override = null, crop = null, oversample = OVERSAMPLE }) {
     try {
         const image = await decode(file);
         const width = image.naturalWidth;
         const height = image.naturalHeight;
         if (!width || !height || width * height > MAX_PIXELS) return { file, scaled: false };
-        const target = uploadTarget(width, height, { box, pen, override, crop });
+        const target = uploadTarget(width, height, { box, pen, override, crop, oversample });
         if (!target) return { file, scaled: false };
 
         let source = image;

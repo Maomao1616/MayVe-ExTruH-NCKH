@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import time
 
-from . import hatch, optimize, palette, raster_in, spec, styles, tone
+from . import hatch, linefill, optimize, palette, raster_in, spec, styles, tone
 from .errors import DrawError
 from .hatch import Field
 from .layout import content_bounds, paper_size
@@ -46,6 +46,10 @@ def build_raster(data: bytes, name: str, opts: dict, ctx=None):
     if styles.is_unlimited(sp):                              # Bỏ giới hạn: không đơn giản hóa / bỏ nét ngắn thêm (styles.UNLIMITED_*)
         op = spec.Params({**op.as_dict(), "simplify_tolerance_mm": min(op.simplify_tolerance_mm, UNLIMITED_SIMPLIFY_MM),
                           "min_length_mm": min(op.min_length_mm, UNLIMITED_MIN_LENGTH_MM)})
+    if sp.kind == "linefill":                                # Nét + mảng: giữ góc sắc, giữ nét chữ/chấm nhỏ, không bắc cầu hay gộp nhầm chữ sát nhau
+        op = spec.Params({**op.as_dict(), "simplify_tolerance_mm": min(op.simplify_tolerance_mm, 0.02),
+                          "merge_tolerance_mm": min(op.merge_tolerance_mm, 0.05),
+                          "min_length_mm": min(op.min_length_mm, linefill.MIN_STROKE_MM), "bridge": False})
     if sp.kind not in styles.FILLERS.names() and sp.kind not in styles.DETAIL_ALIASES:
         raise DrawError("unsupported_style", f"Kiểu tô '{sp.kind}' chưa có.")
 
@@ -74,18 +78,22 @@ def build_raster(data: bytes, name: str, opts: dict, ctx=None):
         if thin < rp.pen_width_mm:                            # độ phân giải xử lý theo bút MẢNH nhất, bút dày dùng chung
             rp = spec.Params({**rp.as_dict(), "pen_width_mm": thin})
     multi = pp.mode in ("multi", "inks")
-    if multi and sp.kind == "outline":                       # viền đơn sắc: không chia màu
+    if multi and sp.kind in ("outline", "linefill"):         # Chặng 1: viền và Nét + mảng chạy 1 bút (đa màu để Chặng 2)
         multi = False
         warnings.append({"code": "palette_ignored", "count": 1})
 
-    # Viền cần ảnh màu để thấy ranh giới hai mảng khác màu cùng độ sáng (đỏ cạnh xanh lá)
-    wants_outline = sp.kind == "outline" or sp.outline_overlay
+    # Viền cần ảnh màu để thấy ranh giới hai mảng khác màu cùng độ sáng; Nét + mảng (ảnh màu -> 1 bút) cũng cần RGB
+    wants_outline = sp.kind == "outline" or (sp.kind != "linefill" and sp.outline_overlay)
+    wants_linefill_rgb = sp.kind == "linefill" and sp.linefill_color == "color_mono"
+    wants_rgb = wants_outline or wants_linefill_rgb
+    oversample = linefill.OVERSAMPLE_LINEFILL if sp.kind == "linefill" else raster_in.OVERSAMPLE
     step("read", 0.05, "Đọc ảnh")
-    img = raster_in.load(data, rp, ref_w, ref_h, ctx, color=multi or wants_outline or rp.subject_shape == "auto")
+    img = raster_in.load(data, rp, ref_w, ref_h, ctx, color=multi or wants_rgb or rp.subject_shape == "auto",
+                         oversample=oversample)
     step("tone", 0.2, "Chỉnh sắc độ")
     dark = tone.apply_subject(tone.darkness(img.gray, rp, sp, ctx, img.width_mm / img.gray.shape[1]), rp, img.rgb, warnings)
     step("style", 0.3, "Tạo nét")
-    field = Field(dark, img.width_mm, img.height_mm, img.rgb if wants_outline else None)
+    field = Field(dark, img.width_mm, img.height_mm, img.rgb if wants_rgb else None)
     colors: dict[str, str] = {}
     refine_reports: list[dict] = []                              # số đo vòng sửa sai (mỗi màu / ảnh một báo cáo)
     raw_layers: list[Layer] = []
@@ -138,7 +146,7 @@ def build_raster(data: bytes, name: str, opts: dict, ctx=None):
             groups_of["1"] = groups
     # nối nét gần: chỉ ảnh đơn sắc có tô (nhiều màu thì đoạn nối có thể lấn sang mảng màu khác; viền thì kẻ ngang mép)
     bridge_dark = (hatch.blur(field, styles.LINE_WIDTH_RATIO * rp.pen_width_mm * 2)
-                   if op.bridge and not multi and sp.kind != "outline" else None)
+                   if op.bridge and not multi and sp.kind not in ("outline", "linefill") else None)
     del dark, field
     if not raw_layers:
         raise DrawError("empty_drawing", "Không có vùng nào đủ đậm để vẽ (ảnh quá sáng — thử hạ mức trắng hoặc tăng gamma).")

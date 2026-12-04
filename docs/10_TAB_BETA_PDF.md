@@ -136,7 +136,7 @@ Mỗi khung ảnh (≥ 3 mm mỗi cạnh) được **nhận diện** rồi đi m
 
 | Loại ảnh | Nhận diện (`classify`, thử ở 100 dpi) | Cách vẽ | Lớp |
 |---|---|---|---|
-| **Hình vẽ nét**: sơ đồ khối, mạch điện, đồ thị, công thức hoặc ký hiệu Hy Lạp lưu dạng ảnh | ≥ **70 %** điểm ảnh gần trắng (> 200) **và** ≤ **20 %** điểm xám trung gian (64–192) | lấy **đường giữa nét** như chữ: kết xuất khung ở `skeleton_dpi` → làm mịn Gauss 0,25 mm → nhị phân → skeleton → dò nét (`text.skeleton_strokes`) | cùng bút và cùng tệp G-code với chữ (`lineart_with_text` = bật); tắt thì thành lớp ảnh |
+| **Hình vẽ nét**: sơ đồ khối, mạch điện, đồ thị, công thức hoặc ký hiệu Hy Lạp lưu dạng ảnh | ≥ **70 %** điểm ảnh gần trắng (> 200) **và** ≤ **20 %** điểm xám trung gian (64–192) | kết xuất khung ở `skeleton_dpi` → làm mịn Gauss `0,25 mm` → nhị phân → **`drawing.linefill.mask_to_strokes`** (`concentric`, 04/12/2026: giữ nét mảnh + tô kín khối đặc thay vì rỗng ruột như `skeleton_strokes`) | cùng bút và cùng tệp G-code với chữ (`lineart_with_text` = bật); tắt thì thành lớp ảnh |
 | **Ảnh chụp, ảnh nhiều tông** | còn lại | cắt từ trang ở `image_dpi` (150), chạy `drawing.raster.build_raster` với kiểu Đan chéo (hoặc kiểu đã chọn), bút ảnh, trong đúng khung; nét tịnh tiến về vị trí trên trang | lớp ảnh riêng (bút tô, tệp G-code riêng) |
 
 **Vì sao phải nhận diện:** lần đầu thử PDF thật 32 trang, **sơ đồ và mạch điện gần như mất hết** (kiểu tô theo độ tối, mà hình nét đen trên nền trắng gần như không có vùng tối), trang 7 ảnh mất 10 s. Có đường lấy nét: hiện đủ, < 1 s. Ngưỡng đo trên PDF này: sơ đồ trắng 0,82–0,96 / xám 0,03–0,11; ký hiệu 6 mm trắng 0,75–0,84 / xám 0,11–0,16. Ép kiểu bằng `image_kind` (`lineart`, `crosshatch`, `flow`, `wave_am`, `spiral`, `outline`) khi nhận diện sai.

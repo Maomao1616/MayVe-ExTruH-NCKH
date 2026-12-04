@@ -71,6 +71,8 @@ const FIELDS = [
     ["style-amplitude", "style", "amplitude_mm", "optnum"],
     ["style-outline-detail", "style", "outline_detail", "str"],
     ["style-xdog", "style", "outline_xdog", "bool"],
+    ["style-linefill-fill", "style", "linefill_fill", "str"],
+    ["style-linefill-color", "style", "linefill_color", "str"],
     ["palette-mode", "palette", "mode", "str"],
     ["palette-colors", "palette", "colors", "int"],
     ["palette-ink-set", "palette", "ink_set", "str"], ["palette-ink-boost", "palette", "ink_boost", "num"],
@@ -251,19 +253,23 @@ export function syncVisibility() {
     const kind = $("style-kind")?.value;
     const amp = $("style-amplitude")?.closest("label");
     if (amp) amp.hidden = kind !== "wave";                        // biên độ chỉ dùng cho kiểu Sóng
-    // Nét viền không gạch tô: ẩn số mức / góc / khoảng cách; ô chi tiết viền chỉ hiện khi có viền
+    // Nét viền và Nét + mảng không gạch theo mức: ẩn số mức / khoảng cách / sửa sai; Nét + mảng giữ góc nếu chọn gạch kín
     const outlineOnly = kind === "outline";
-    for (const id of ["style-levels", "style-angle", "style-spacing"]) {
+    const linefillOnly = kind === "linefill";
+    const fillMethod = $("style-linefill-fill")?.value;
+    for (const id of ["style-levels", "style-spacing"]) {
         const label = $(id)?.closest("label");
-        if (label) label.hidden = outlineOnly;
+        if (label) label.hidden = outlineOnly || linefillOnly;
     }
+    const angleLabel = $("style-angle")?.closest("label");
+    if (angleLabel) angleLabel.hidden = outlineOnly || (linefillOnly && fillMethod !== "hatch");
     const refine = $("style-refine")?.closest("label");
-    if (refine) refine.hidden = outlineOnly || kind === "flow";       // vòng sửa sai không áp cho Nét viền và Theo dáng ảnh (backend styles.REFINE_KINDS)
+    if (refine) refine.hidden = outlineOnly || linefillOnly || kind === "flow";   // vòng sửa sai không áp cho Nét viền, Nét + mảng và Theo dáng ảnh (backend styles.REFINE_KINDS)
     // Sóng biến thiên và Theo dáng ảnh không chia mức: ẩn số mức và ô chuyển mức mềm
     const unlimitedLabel = $("style-unlimited")?.closest("label");
-    if (unlimitedLabel) unlimitedLabel.hidden = !["crosshatch", "flow", "wave_am"].includes(kind);   // Nét viền và Xoắn ốc chỉ có một chế độ
+    if (unlimitedLabel) unlimitedLabel.hidden = !["crosshatch", "flow", "wave_am"].includes(kind);   // Nét viền, Nét + mảng và Xoắn ốc chỉ có một chế độ
     const unlimited = Boolean($("style-unlimited")?.checked) && !unlimitedLabel?.hidden;
-    const levelless = outlineOnly || kind === "wave_am" || kind === "flow" || unlimited;                  // Bỏ giới hạn luôn dùng 8 mức
+    const levelless = outlineOnly || linefillOnly || kind === "wave_am" || kind === "flow" || unlimited; // Bỏ giới hạn luôn dùng 8 mức
     const levels = $("style-levels")?.closest("label");
     if (levels) levels.hidden = levelless;
     const soft = $("style-soft")?.closest("label");
@@ -272,8 +278,14 @@ export function syncVisibility() {
     if (amFill) amFill.hidden = kind !== "wave_am";                    // chỉ sóng biến thiên bớt đường ở vùng sáng
     const xdog = $("style-xdog")?.closest("label");
     if (xdog) xdog.hidden = !outlineOnly;                         // lớp viền phủ lên kiểu tô luôn dùng XDoG (backend)
+    const overlay = $("style-outline")?.closest("label");
+    if (overlay) overlay.hidden = outlineOnly || linefillOnly;
     const detail = $("style-outline-detail")?.closest("label");
-    if (detail) detail.hidden = !(outlineOnly || $("style-outline")?.checked);
+    if (detail) detail.hidden = linefillOnly || !(outlineOnly || $("style-outline")?.checked);
+    for (const id of ["style-linefill-fill", "style-linefill-color"]) {
+        const lf = $(id)?.closest("label");
+        if (lf) lf.hidden = !linefillOnly;
+    }
     const paletteMode = $("palette-mode")?.value;
     const colors = $("palette-colors")?.closest("label");
     if (colors) colors.hidden = paletteMode !== "multi";

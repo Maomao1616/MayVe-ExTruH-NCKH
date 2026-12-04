@@ -17,7 +17,7 @@ import { loadIntoControl, refreshDrafts } from "../stores/draftstore.js";
 import { buildPath, createCanvas } from "./drawing/canvas.js";
 import * as params from "./drawing/params.js";
 import { presetValues } from "./drawing/presets.js";
-import { forget as forgetImage, imageSize, prepareForUpload } from "../lib/imageprep.js";
+import { forget as forgetImage, imageSize, OVERSAMPLE_LINEFILL, prepareForUpload } from "../lib/imageprep.js";
 import { analyzeRgba, sampleImageRgba } from "../lib/suggest.js";
 import * as crop from "./drawing/crop.js";
 import * as subject from "./drawing/subject.js";
@@ -250,17 +250,18 @@ async function startImport(quality, { fresh = false, box = null } = {}) {
     let job;
     try {
         const frameBox = box ?? params.innerBox();
+        const options = params.importOptions(quality, frameBox);
         let upload = S.file;
         const isSvg = S.file.name.toLowerCase().endsWith(".svg");
         if (!isSvg) {
             // Thu nhỏ ảnh ngay trong trình duyệt tới đúng cỡ backend cần: gửi nhẹ hơn, MiniPC khỏi giải mã ảnh lớn.
             setStatus("drawing.progress.prepare");
+            const oversample = options.style.kind === "linefill" ? OVERSAMPLE_LINEFILL : undefined;
             upload = (await prepareForUpload(S.file, {
-                box: frameBox, pen: params.penWidthMm(), override: params.maxSideOverride(), crop: crop.current()
+                box: frameBox, pen: params.penWidthMm(), override: params.maxSideOverride(), crop: crop.current(), oversample
             })).file;
             if (seq !== S.importSeq) return;
         }
-        const options = params.importOptions(quality, frameBox);
         if (!isSvg) Object.assign(options.raster, crop.payload(), subject.payload());
         job = await api.drawImport(upload, options);
     } catch (error) {

@@ -851,6 +851,7 @@
                       <option value="landscape" data-i18n="drawing.preset.landscape">Ảnh phong cảnh</option>
                       <option value="flat2d" data-i18n="drawing.preset.flat2d">Tranh vẽ 2D / hoạt hình</option>
                       <option value="schematic" data-i18n="drawing.preset.schematic">Bản vẽ kỹ thuật / sơ đồ</option>
+                      <option value="linefill" data-i18n="drawing.preset.linefill">Nét + mảng (sơ đồ / line-art)</option>
                       <option value="detail" data-i18n="drawing.preset.detail">Chi tiết tối đa (vẽ rất lâu)</option>
                     </select>
                   </label>
@@ -925,6 +926,7 @@
                       <option data-i18n="drawing.style.waveAm" value="wave_am">Sóng lượn mượt</option>
                       <option data-i18n="drawing.style.spiral" value="spiral">Xoắn ốc (1 nét liền)</option>
                       <option data-i18n="drawing.style.outline" value="outline">Chỉ vẽ nét viền</option>
+                      <option data-i18n="drawing.style.linefill" value="linefill">Nét + mảng (kỹ thuật)</option>
                     </select>
                   </label>
                   <label for="palette-mode" data-i18n="[title]drawing.hint.paletteMode">
@@ -1066,6 +1068,20 @@
                       <option data-i18n="drawing.style.detailLow" value="low">Ít (chỉ nét chính)</option>
                       <option data-i18n="drawing.style.detailMedium" selected="" value="medium">Vừa</option>
                       <option data-i18n="drawing.style.detailHigh" value="high">Nhiều (lấy cả nét mảnh)</option>
+                    </select>
+                  </label>
+                  <label for="style-linefill-fill" data-i18n="[title]drawing.hint.linefillFill">
+                    <span data-i18n="drawing.style.linefillFill">Cách tô mảng đặc</span>
+                    <select id="style-linefill-fill">
+                      <option data-i18n="drawing.style.linefillConcentric" selected="" value="concentric">Vòng đồng tâm (khuyên dùng)</option>
+                      <option data-i18n="drawing.style.linefillHatch" value="hatch">Gạch song song kín</option>
+                    </select>
+                  </label>
+                  <label for="style-linefill-color" data-i18n="[title]drawing.hint.linefillColor">
+                    <span data-i18n="drawing.style.linefillColor">Loại ảnh đầu vào</span>
+                    <select id="style-linefill-color">
+                      <option data-i18n="drawing.style.linefillMono" selected="" value="mono">Đen–trắng / đơn sắc</option>
+                      <option data-i18n="drawing.style.linefillColorMono" value="color_mono">Ảnh màu → 1 bút đen</option>
                     </select>
                   </label>
                 </div>

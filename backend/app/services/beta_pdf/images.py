@@ -11,7 +11,7 @@ Giới hạn: chạy ngay trong tiến trình hiện tại (không tách tiến 
 """
 from __future__ import annotations
 
-from ..drawing import raster
+from ..drawing import linefill, raster
 from ..drawing.errors import DrawError
 from . import pathing, text
 
@@ -48,9 +48,19 @@ def build(doc, page_index: int, boxes, o):
         if kind == "auto":
             kind = classify(doc.render_gray(page_index, bbox, PROBE_DPI))
         if kind == "lineart":
-            found = text.skeleton_strokes(doc, page_index, bbox, o.skeleton_dpi, o.skeleton_threshold, LINEART_BLUR_MM)
+            import cv2
+            k = 25.4 / o.skeleton_dpi
+            gray = doc.render_gray(page_index, bbox, o.skeleton_dpi)
+            thr = o.skeleton_threshold
+            if LINEART_BLUR_MM > 0 and k > 0:
+                gray = cv2.GaussianBlur(gray, (0, 0), LINEART_BLUR_MM / k)
+                thr -= text.BLUR_THRESHOLD_DROP
+            mask = gray < thr
+            pen_mm = o.pen_mm if o.lineart_with_text else o.image_pen_mm
+            found = linefill.mask_to_strokes(mask, w, h, pen_mm, fill_mode="concentric") if mask.any() else []
             if found:
-                lines += pathing.order_nearest(found, (box.x0, box.y0))
+                translated = [[(box.x0 + x, box.y0 + y) for x, y in s] for s in found]
+                lines += pathing.order_nearest(translated, (box.x0, box.y0))
             else:
                 warnings.append({"code": "beta_image_skipped", "count": 1, "detail": "empty"})
             continue

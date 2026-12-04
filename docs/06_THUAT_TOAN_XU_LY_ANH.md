@@ -488,6 +488,13 @@ Vì sao không dò đường bao (`findContours`, potrace): dò bao cho **hai đ
 | 5 | Bớt điểm | `cv2.approxPolyDP` (thuật toán Douglas–Peucker, dung sai 0,6 điểm ảnh ≈ 0,18 mm): bỏ điểm thừa trên đoạn gần thẳng |
 | 6 | Đổi sang mm | `(điểm + 0,5) × mm mỗi điểm ảnh`; bỏ nét ngắn (6 mm / 2,5 mm, xem trên) |
 
+### 9.2 Kiểu Nét + mảng (`linefill.py`, 04/12/2026)
+Dùng cho bản vẽ kỹ thuật, sơ đồ, logo, blueprint có cả nét mảnh và mảng đen đặc (thay cho `outline` vốn chỉ vẽ viền/xương nên mảng dày bị rỗng ruột; chi tiết quá trình làm ở [P11](../worklogs/P11-che-do-net-va-mang-04-12.md)):
+1. **Độ phân giải riêng:** `OVERSAMPLE_LINEFILL = 4,5` điểm ảnh trên mỗi bề rộng bút (cả trình duyệt `imageprep.js` lẫn backend `raster_in.py`; trần `MAX_SIDE_PX = 4000`).
+2. **Dựng mặt nạ (`build_mask`):** Otsu có chặn `[64, 192]` trên `dark` (kèm nút **Đảo ngược sáng/tối** cho blueprint nền xanh/đen); chế độ `color_mono` (ảnh màu → 1 bút đen) ước lượng median màu nền CIE Lab ở viền ảnh và lấy thêm điểm khác nền $\Delta E \ge 18,0$.
+3. **Tách & tô mảng dày (`fill_solid_geometry`):** Morphological Opening đĩa bán kính `OPEN_RADIUS_PEN = 0,78 × bút` giữ vùng dày hơn ~1,56× bút; dựng đa giác `shapely` giữ nguyên lỗ thủng (`RETR_CCOMP`), **co biên vào trong `0,5 × bút`** (`INSET_PEN`) để mực không tràn lấp khe trắng, rồi tô đặc bằng **vòng đồng tâm** (`CONCENTRIC_STEP_PEN = 0,80`) hoặc **gạch song song kín** (`HATCH_STEP_PEN = 0,80`).
+4. **Nét mảnh cắm khít biên mảng (`mask_to_strokes`):** rút xương `skeletonize` trên mặt nạ gốc rồi cắt bỏ lõi mảng dày đã ăn mòn `CORE_ERODE_PEN = 0,42 × bút`, tỉa râu `SPUR_PEN = 0,45` (kèm `radius` từ `distanceTransform` để bảo vệ nhánh chữ nhỏ), dò vector `approxPolyDP` `APPROX_EPS_MM = 0,025 mm`, giữ nét ngắn tới `MIN_STROKE_MM = 0,15 mm`, tắt `bridge` và siết `merge_tolerance_mm <= 0,05 mm` (chống nối nhầm chữ sát nhau). **Chưa in giấy thật** để chốt bước vòng đồng tâm.
+
 ---
 
 ## 10. Nhiều màu (`palette.py`)
@@ -663,7 +670,7 @@ Các gói khác trong `requirements.txt` (`networkx`, `svgelements`, `pnoise`, `
 
 ## 17. Còn có thể thêm
 
-Việc lớn (Soạn font, IoT, tự hiệu chỉnh bằng ArUco) ở [09](09_HUONG_PHAT_TRIEN.md) và [P00](../worklogs/P00-viec-can-lam.md). Thuật toán vẽ ảnh **đã chốt** (5 kiểu + Bỏ giới hạn + tách mực), chỉ chỉnh hằng số theo kết quả in. Từ khóa tiếng Anh để tự tra:
+Việc lớn (Soạn font, IoT, tự hiệu chỉnh bằng ArUco) ở [09](09_HUONG_PHAT_TRIEN.md) và [P00](../worklogs/P00-viec-can-lam.md). Thuật toán vẽ ảnh **đã chốt** (6 kiểu gồm `linefill` + Bỏ giới hạn + tách mực), chỉ chỉnh hằng số theo kết quả in. Từ khóa tiếng Anh để tự tra:
 
 | Hướng | Thư viện / cách | Được gì | Từ khóa |
 |---|---|---|---|
@@ -730,7 +737,7 @@ Hằng số là chữ HOA ở đầu tệp, có chú thích tiếng Việt. Đ�
 
 | Việc | DrawingBotV3 bản miễn phí | Dự án này |
 |---|---|---|
-| Kiểu vẽ | ~8 nhóm: Sketch, Scribble / Spiral, Streamlines, Hatch, Adaptive, LBG, Voronoi / Mosaic, Contours | 5 kiểu (mục 8, 9) + ô Bỏ giới hạn |
+| Kiểu vẽ | ~8 nhóm: Sketch, Scribble / Spiral, Streamlines, Hatch, Adaptive, LBG, Voronoi / Mosaic, Contours | 6 kiểu (mục 8, 9, gồm `linefill`) + ô Bỏ giới hạn |
 | Độ đậm thành nét | khoảng cách theo mức phủ, tẩy sáng ảo, chập sai số | chia mức + mặt nạ + đường quét; đường cong tông đo trên giấy (8.12); vòng sửa sai bằng ảnh mực mô phỏng (8.13) |
 | Nhiều bút | 3–5 bút sắc độ hoặc CMYK | tách mực theo bộ bút `kdn`, `rybk`, `cmyk`, hoặc tự chọn 2–4 màu (10.1) |
 | Độ phân giải | không nêu hạ cỡ trước lọc | thu nhỏ theo khung ÷ bút × 2,0 trước mọi phép lọc (4.1) |

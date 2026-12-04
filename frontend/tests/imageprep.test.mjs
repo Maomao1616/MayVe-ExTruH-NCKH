@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
-import { fitWithin, grayFromRgba, halvingSteps, scaledSize, toneMap, uploadTarget, workSidePx } from "../js/lib/imageprep.js";
+import { fitWithin, grayFromRgba, halvingSteps, OVERSAMPLE_LINEFILL, scaledSize, toneMap, uploadTarget, workSidePx } from "../js/lib/imageprep.js";
 
 const fixture = (name) => JSON.parse(fs.readFileSync(new URL(`./fixtures/${name}`, import.meta.url), "utf8"));
 
@@ -69,4 +69,11 @@ test("fitWithin (ảnh khách gửi): vừa trong hình vuông, giữ tỉ lệ,
     assert.deepEqual(fitWithin(800, 600, 1600), { width: 800, height: 600 });          // đã nhỏ: giữ nguyên
     assert.deepEqual(fitWithin(5000, 1, 1600), { width: 1600, height: 1 });             // không bao giờ ra 0
     assert.deepEqual(halvingSteps(4000, 3000, fitWithin(4000, 3000, 1600)).at(-1), { width: 1600, height: 1200 });
+});
+
+test("uploadTarget với OVERSAMPLE_LINEFILL giữ độ phân giải cao hơn mặc định 2.0", () => {
+    const opts = { box: { w: 200, h: 287 }, pen: 0.4 };
+    const normal = uploadTarget(3000, 2000, opts);
+    const high = uploadTarget(3000, 2000, { ...opts, oversample: OVERSAMPLE_LINEFILL });
+    assert.ok(high === null || high.width > normal.width * 1.8);
 });

@@ -46,17 +46,19 @@ class Raster:
     rgb: np.ndarray | None = None   # uint8 (h, w, 3), chỉ có khi load(color=True)
 
 
-def work_side_px(ref_long_mm: float, pen_mm: float, quality: str, override: int | None, cap: int) -> int:
-    """Cạnh dài (điểm ảnh) cần xử lý: khung ÷ bút × 2,0, không vượt `cap`."""
+def work_side_px(ref_long_mm: float, pen_mm: float, quality: str, override: int | None, cap: int,
+                 oversample: float = OVERSAMPLE) -> int:
+    """Cạnh dài (điểm ảnh) cần xử lý: khung ÷ bút × oversample, không vượt `cap`."""
     if override:
         side = override
     else:
-        side = ref_long_mm / pen_mm * OVERSAMPLE * (DRAFT_FACTOR if quality == "draft" else 1.0)
+        side = ref_long_mm / pen_mm * oversample * (DRAFT_FACTOR if quality == "draft" else 1.0)
         side = max(MIN_SIDE_PX, min(MAX_SIDE_PX, side))
     return int(max(2, min(cap, side)))
 
 
-def load(data: bytes, p, ref_w_mm: float, ref_h_mm: float, ctx=None, color: bool = False) -> Raster:
+def load(data: bytes, p, ref_w_mm: float, ref_h_mm: float, ctx=None, color: bool = False,
+         oversample: float = OVERSAMPLE) -> Raster:
     """`p` = tham số nhóm raster; (ref_w_mm, ref_h_mm) = hộp tham chiếu mà ảnh phải nằm gọn trong."""
     try:
         im = Image.open(io.BytesIO(data), formats=FORMATS)
@@ -87,7 +89,7 @@ def load(data: bytes, p, ref_w_mm: float, ref_h_mm: float, ctx=None, color: bool
     s = min(ref_w_mm / crop_px_w, ref_h_mm / crop_px_h)
     width_mm, height_mm = crop_px_w * s, crop_px_h * s
     side = work_side_px(max(width_mm, height_mm), p.pen_width_mm, p.quality, p.max_side_px,
-                        max(crop_px_w, crop_px_h, UPSCALE_TO_PX))
+                        max(crop_px_w, crop_px_h, UPSCALE_TO_PX), oversample=oversample)
 
     try:
         if im.format == "JPEG":                           # giải mã nhỏ ngay từ đầu, rẻ RAM
