@@ -14,11 +14,49 @@ function makeCanvas(w, h, fillFn) {
     return data;
 }
 
-test("ảnh scan nền trắng nét đen ra schematic", () => {
+test("ảnh nét đen nền trắng sạch ra linefill (Nét + mảng)", () => {
     const data = makeCanvas(80, 80, (x, y) => (x % 12 === 0 || y % 12 === 0 ? [20, 20, 20] : [250, 250, 250]));
+    const res = analyzeRgba(data, 80, 80);
+    assert.equal(res.kind, "linefill");
+    assert.equal(res.preset, "linefill");
+    assert.equal(res.values["style-kind"], "linefill");
+    assert.equal(res.values["style-linefill-color"], "mono");
+});
+
+test("ảnh scan nền xám bẩn nhiều xám trung gian ra schematic (outline)", () => {
+    const data = makeCanvas(80, 80, (x, y) => (x % 12 === 0 ? [30, 30, 30] : (x + y) % 5 === 0 ? [185, 185, 185] : [245, 245, 245]));
     const res = analyzeRgba(data, 80, 80);
     assert.equal(res.kind, "schematic");
     assert.equal(res.values["style-kind"], "outline");
+});
+
+test("ảnh blueprint nền xanh vân tổ ong nét trắng ra blueprint (tự đảo màu + cắt nền)", () => {
+    const data = makeCanvas(100, 100, (x, y) => {
+        if (x === 25 || y === 40 || (x >= 10 && x <= 30 && y >= 10 && y <= 18)) return [245, 245, 245];
+        return (x + y) % 8 === 0 ? [35, 75, 130] : [20, 62, 118];
+    });
+    const res = analyzeRgba(data, 100, 100);
+    assert.equal(res.kind, "blueprint");
+    assert.equal(res.preset, "linefill");
+    assert.equal(res.values["style-kind"], "linefill");
+    assert.equal(res.values["style-invert"], true);
+    assert.equal(res.values["image-clahe"], false);
+    assert.equal(res.values["image-auto-levels"], false);
+    const bp = Number(res.values["image-black-point"]);
+    assert.ok(bp >= 75 && bp <= 115, `black_point=${bp}`);
+});
+
+test("sơ đồ nhiều màu trên nền trắng sạch ra linefillColor (ảnh màu -> 1 bút)", () => {
+    const data = makeCanvas(100, 100, (x, y) => {
+        if (x % 15 === 0) return [220, 40, 40];
+        if (y % 15 === 0) return [30, 130, 220];
+        return [252, 252, 252];
+    });
+    const res = analyzeRgba(data, 100, 100);
+    assert.equal(res.kind, "linefillColor");
+    assert.equal(res.preset, "linefill");
+    assert.equal(res.values["style-kind"], "linefill");
+    assert.equal(res.values["style-linefill-color"], "color_mono");
 });
 
 test("ảnh 2D mảng phẳng nhiều màu (đỏ + vàng + xanh lá) ra flat2d và gợi ý RYBK", () => {

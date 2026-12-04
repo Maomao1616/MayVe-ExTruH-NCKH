@@ -5,7 +5,8 @@ const BASE_SUGGEST = {
     "image-auto-levels": true, "image-clahe": false, "image-denoise": false,
     "image-black-point": "0", "image-white-point": "255", "image-gamma": "1", "image-contrast": "1", "image-sharpen": "0",
     "style-levels": "5", "style-angle": "45", "style-spacing": "", "style-amplitude": "",
-    "style-outline": false, "style-outline-detail": "medium", "style-xdog": false, "style-invert": false,
+    "style-outline": false, "style-outline-detail": "medium", "style-xdog": false,
+    "style-linefill-fill": "concentric", "style-linefill-color": "mono", "style-invert": false,
     "style-soft": true, "style-am-fill": false, "style-unlimited": false,
     "palette-mode": "mono", "palette-ink-set": "kdn", "palette-ink-boost": 0.5
 };
@@ -80,7 +81,7 @@ export function analyzeRgba(rgba, width, height) {
     const hist = new Uint32Array(256);
     const bins = new Uint32Array(4096);
     const buckets = { red: 0, warm: 0, green: 0, cyan: 0, blue: 0, magenta: 0 };
-    let whiteCount = 0, darkCount = 0, midCount = 0;
+    let whiteCount = 0, darkCount = 0, midCount = 0, brightCount = 0;
     let vividCount = 0, skinCount = 0, centerSkinCount = 0, centerTotal = 0;
     let flatPairs = 0, pairTotal = 0;
 
@@ -98,6 +99,7 @@ export function analyzeRgba(rgba, width, height) {
             if (lum >= 230) whiteCount++;
             else if (lum <= 60) darkCount++;
             if (lum > 60 && lum < 220) midCount++;
+            if (lum >= 160) brightCount++;
 
             bins[((r >> 4) << 8) | ((g >> 4) << 4) | (b >> 4)]++;
 
@@ -137,29 +139,61 @@ export function analyzeRgba(rgba, width, height) {
     const whiteRatio = whiteCount / total;
     const darkRatio = darkCount / total;
     const midRatio = midCount / total;
+    const brightRatio = brightCount / total;
     const vividRatio = vividCount / total;
     const skinRatio = skinCount / total;
     const centerSkinRatio = centerTotal > 0 ? centerSkinCount / centerTotal : 0;
     const flatRatio = pairTotal > 0 ? flatPairs / pairTotal : 0;
-    const spread = percentileFromHist(hist, total, 0.90) - percentileFromHist(hist, total, 0.10);
+    const p10 = percentileFromHist(hist, total, 0.10);
+    const p75 = percentileFromHist(hist, total, 0.75);
+    const p90 = percentileFromHist(hist, total, 0.90);
+    const p99 = percentileFromHist(hist, total, 0.99);
+    const spread = p90 - p10;
     let quantColors = 0;
     const minBin = Math.max(1, total * 0.005);
     for (let i = 0; i < 4096; i++) if (bins[i] >= minBin) quantColors++;
 
-    const stats = { whiteRatio, darkRatio, midRatio, vividRatio, skinRatio, centerSkinRatio, flatRatio, quantColors, spread };
+    const stats = { whiteRatio, darkRatio, midRatio, brightRatio, vividRatio, skinRatio, centerSkinRatio, flatRatio, quantColors, spread, p10, p75, p99 };
     const colorSet = pickColorSet(buckets, vividCount);
+    const isBlueprint = p75 <= 105 && (p75 - p10) <= 50 && (p99 - p75) >= 85 && p99 >= 140 && brightRatio >= 0.004 && brightRatio <= 0.38 && skinRatio < 0.06;
     let kind = "landscape";
-    if (whiteRatio >= 0.58 && vividRatio < 0.08 && midRatio < 0.28) kind = "schematic";
+    if (isBlueprint) kind = "blueprint";
+    else if (whiteRatio >= 0.58 && vividRatio < 0.08 && midRatio < 0.14) kind = "linefill";
+    else if (whiteRatio >= 0.68 && vividRatio >= 0.08 && vividRatio < 0.30 && skinRatio < 0.05) kind = "linefillColor";
+    else if (whiteRatio >= 0.58 && vividRatio < 0.08 && midRatio < 0.28) kind = "schematic";
     else if (flatRatio >= 0.72 && quantColors <= 14 && (vividRatio >= 0.15 || whiteRatio >= 0.35)) kind = "flat2d";
     else if (centerSkinRatio >= 0.10 || skinRatio >= 0.12) kind = "portrait";
 
-    const darkBg = darkRatio >= (kind === "portrait" ? 0.38 : 0.42);
-    const lowContrast = spread < 100;
+    const lineartKind = kind === "blueprint" || kind === "linefill" || kind === "linefillColor";
+    const darkBg = !lineartKind && darkRatio >= (kind === "portrait" ? 0.38 : 0.42);
+    const lowContrast = !lineartKind && spread < 100;
 
     let values;
     let altColor = null;
 
-    if (kind === "schematic") {
+    if (kind === "blueprint") {
+        const bp = Math.min(180, Math.max(20, p75 + 22));
+        values = {
+            ...BASE_SUGGEST,
+            "image-auto-levels": false, "image-clahe": false, "image-denoise": false,
+            "image-black-point": String(bp), "image-white-point": "240",
+            "image-gamma": "1", "image-contrast": "1.2", "image-sharpen": "0",
+            "style-kind": "linefill", "style-linefill-fill": "concentric", "style-linefill-color": "mono",
+            "style-invert": true
+        };
+    } else if (kind === "linefill") {
+        values = {
+            ...BASE_SUGGEST,
+            "image-auto-levels": true, "image-clahe": false, "image-denoise": false,
+            "style-kind": "linefill", "style-linefill-fill": "concentric", "style-linefill-color": "mono"
+        };
+    } else if (kind === "linefillColor") {
+        values = {
+            ...BASE_SUGGEST,
+            "image-auto-levels": false, "image-clahe": false, "image-denoise": false,
+            "style-kind": "linefill", "style-linefill-fill": "concentric", "style-linefill-color": "color_mono"
+        };
+    } else if (kind === "schematic") {
         values = {
             ...BASE_SUGGEST,
             "image-black-point": "60", "image-white-point": "200",
@@ -220,7 +254,8 @@ export function analyzeRgba(rgba, width, height) {
         }
     }
 
-    return { kind, preset: kind, darkBg, lowContrast, vividRatio, values, altColor, stats };
+    const preset = lineartKind ? "linefill" : kind;
+    return { kind, preset, darkBg, lowContrast, vividRatio, values, altColor, stats };
 }
 
 // Lấy mẫu pixel từ <img> (theo vùng cắt nếu có), tối đa maxSide px cho nhanh.

@@ -89,7 +89,7 @@ Tách hoàn toàn khỏi giao diện và khỏi `raster.py` để cả **Tab T�
 | `backend/app/services/drawing/linefill.py` | Tệp lõi hình học `Nét + mảng` dùng chung (chi tiết ở trên). |
 | `backend/app/services/drawing/styles.py`, `spec.py` | Thêm kiểu `linefill` vào `STYLES`, `UI_STYLES`, đăng ký `@FILLERS.register("linefill")`, thêm tham số `linefill_fill` (`concentric`/`hatch`) và `linefill_color` (`mono`/`color_mono`); `fill_groups` không phủ `outline_overlay` lên `linefill`. |
 | `backend/app/services/drawing/raster_in.py`, `raster.py` | Hỗ trợ `oversample=linefill.OVERSAMPLE_LINEFILL` (`4,5`), truyền RGB khi `color_mono`, tắt `optimize.bridge`, giữ dung sai `simplify <= 0,02 mm`, `merge <= 0,05 mm`, `min_length <= 0,15 mm` (chống nối/nuốt chữ nhỏ), cảnh báo `palette_ignored` ở Chặng 1. |
-| `frontend/index.html`, `params.js`, `presets.js`, `locales/{vi,en}.json`, `lib/imageprep.js`, `views/drawing.js` | Thêm preset & kiểu vẽ **"Nét + mảng"**, 2 ô chọn *Cách tô mảng đặc* + *Loại ảnh đầu vào* kèm tooltip song ngữ, tự ẩn/hiện ô phụ thuộc; `prepareForUpload` truyền `OVERSAMPLE_LINEFILL = 4,5` để không bị nén xuống `2,0` trước khi gửi lên backend. |
+| `frontend/index.html`, `params.js`, `presets.js`, `locales/{vi,en}.json`, `lib/imageprep.js`, `lib/suggest.js`, `views/drawing.js` | Thêm preset & kiểu vẽ **"Nét + mảng"**, 2 ô chọn *Cách tô mảng đặc* + *Loại ảnh đầu vào* kèm tooltip song ngữ; `prepareForUpload` truyền `OVERSAMPLE_LINEFILL = 4,5`; nâng cấp **Gợi ý theo ảnh** (`suggest.js`) nhận diện thêm `linefill` (đen–trắng), `linefillColor` (ảnh màu nền trắng → 1 bút), và `blueprint` (nền xanh/tối nét sáng → tự bật `Đảo ngược sáng/tối` + tự tính `Độ tối vùng đen` cắt vân nền). |
 | `backend/tests/draw_test/test_linefill.py` | 7 test kiểm nét đơn mảnh, vuông đặc + lỗ trắng không tràn $w/2$, gạch kín, nét mảnh chạm biên mảng đặc không hở, chữ nhỏ `~2,5 mm` giữ gạch giữa & dấu chấm, `color_mono`, và `build_raster` (thường + blueprint `invert` + cảnh báo đa màu). |
 
 #### Chặng 1B — Tận dụng cho Tab Beta PDF (✅ đã làm nhánh `lineart` 04/12/2026)
@@ -124,7 +124,7 @@ Tách hoàn toàn khỏi giao diện và khỏi `raster.py` để cả **Tab T�
 
 ## Kiểm chứng (04/12/2026)
 - **Backend (`cd backend; .\.venv\Scripts\python.exe -m pytest -q`):** **777 passed** (0 fail, 0 skip; gồm 7 bài mới ở `tests/draw_test/test_linefill.py` và 1 bài mới `test_beta_lineart_fills_solid_block_via_linefill` ở `tests/beta_pdf/test_layout_pieces.py`).
-- **Frontend (`node --test` trên 11 tệp `frontend/tests/*.mjs`):** **77/77 passed** (gồm test `OVERSAMPLE_LINEFILL` trong `imageprep.test.mjs` và `locales.test.mjs`).
+- **Frontend (`node --test` trên 11 tệp `frontend/tests/*.mjs`):** **80/80 passed** (gồm test `OVERSAMPLE_LINEFILL` trong `imageprep.test.mjs`, 4 test mới trong `suggest.test.mjs`, và `locales.test.mjs`).
 - **Đo ảnh mẫu Aventador (`media_1796392236302_cefaa473.jpg`):** kích thước thật `723 × 1024 px` JPEG (bản xem trước có chữ ký `SAMPLE`, trong đó các dòng 2–6 mục *Engine and Performance* và *Dimensions and Weight* đã bị người bán làm mờ sẵn và chỉ đạt `~0,28 mm/px` trên A4). Với ảnh vector/PNG nét độ phân giải cao (`2000–4000 px`), bộ chỉnh mới bảo toàn đầy đủ gạch chữ & dấu chấm.
 - **Chưa làm trên máy / giấy thật:** thử in một vùng nhỏ bằng bút `0,4 mm` để chốt `CONCENTRIC_STEP_PEN` (`0,75–0,85`) và `OPEN_RADIUS_PEN`.
 
