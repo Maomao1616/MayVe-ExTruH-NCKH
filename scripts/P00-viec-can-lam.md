@@ -1,6 +1,6 @@
 # P00 — Việc cần làm và tình trạng (sổ làm việc)
 
-> **Ngày tạo:** 29/11/2026 (chuyển từ docs/12) · **Cập nhật:** 03/12/2026
+> **Ngày tạo:** 29/11/2026 (chuyển từ docs/12) · **Cập nhật:** 04/12/2026
 > Phiếu gốc, số 0 = mở đầu tiên mỗi phiên. **Chuyển từ `docs/12` ngày 29/11/2026** theo yêu cầu chủ dự án: docs giữ kiến thức, dữ liệu, quyết định cuối; phiếu giữ **việc cần làm và lịch sử làm**. Bài thử trên giấy / máy: [P00-thu-nghiem.md](P00-thu-nghiem.md). Quyết định nền (đã chốt, không làm): [docs/08](../docs/08_QUYET_DINH_THIET_KE.md) mục 7. Lý do từng quyết định: [08](../docs/08_QUYET_DINH_THIET_KE.md). Ý tưởng để dành: [09](../docs/09_HUONG_PHAT_TRIEN.md).
 > Cỡ việc: **S** vài giờ · **M** nửa đến một ngày · **L** nhiều ngày. Cập nhật 29/11/2026.
 > **Quy ước:** việc xong thì tick ✅ + ngày ở đây, rồi chép **kiến thức / số đo / quyết định** sang `docs/` đúng chỗ (xem [README](README.md)). Mục 3 chỉ giữ từ khóa + hằng đã chốt (lịch sử chi tiết nằm ở Git).
@@ -9,10 +9,10 @@
 | Khi nào | Việc | Ai | Chi tiết ở |
 |---|---|---|---|
 | **Kế tiếp (in thử + đo bút 03/12)** | In thử vùng nhỏ trên giấy (`OVERSAMPLE = 2,0`, preset `flat2d → flow`, bộ màu `RYBK` / tự chọn, `Gợi ý theo ảnh`); đo bề rộng nét thật cho bút mới (Pentel 0,2, Marvy 0,2, bút ~0,3, vàng 0,4) → cập nhật `docs/02` | chủ dự án | [P00-thu-nghiem](P00-thu-nghiem.md) mục A, [02](../docs/02_PHAN_CUNG_MAY.md) mục 2 |
-| **Kỹ thuật còn mở (ESP & 502)** | (1) biên dịch + nạp `esp.ino` (bản lọc byte rác dòng 255, commit `093f00b`, chưa biên dịch); (2) tách nguồn `HTTP 502` khi Tải cấu hình qua ESP (bấm 3 lần liên tiếp + thử `localhost:8000`); (3) gửi `data\server-loi.txt` (`ESP event`) nếu gặp bất thường | chủ dự án + AI | [docs/07](../docs/07_MANG_KET_NOI_TRIEN_KHAI.md) mục 13.6, [P07](P07-loi-duong-truyen-29-11.md) mục 5 |
+| **Kỹ thuật còn mở (ESP 04/12 & 502)** | (1) đi thêm dây **GND trực tiếp từ `OUT-` Mini560 → ESP32-S3** (giữ dây GND cặp tín hiệu TX/RX sang MKS) để trị `brownout` + lỗi UART1; (2) biên dịch + nạp `esp.ino` **`fw 0.4-2026-12-04`** (lọc byte rác + `MKS_RX_BYTES = 80` + `jobDone = 0` khi Reset); (3) thử bấm **▶ Tiếp tục** thẳng từ `Hold` sau đợt sửa P10; (4) tách nguồn `HTTP 502` khi Tải cấu hình qua ESP (bấm 3 lần liên tiếp + thử `localhost:8000`) | chủ dự án + AI | [P10](P10-on-dinh-esp-va-tiep-tuc-tu-hold-04-12.md), [docs/07](../docs/07_MANG_KET_NOI_TRIEN_KHAI.md) mục 13.6, [P07](P07-loi-duong-truyen-29-11.md) mục 5 |
 | Còn mở (đường truyền ESP) | nút dừng cứng (J11 IO34); bài C12 tiếp tục sau tự dừng (cần máy vẽ); nguyên nhân rớt Wi-Fi nhà; báo lỗi chặng 1 lên web; gửi `log` có xác nhận; chết nhanh 5 lần liền của giám sát cloudflared; thêm gốc Google Trust Services nếu Cloudflare đổi CA | xem cột bên | [P07](P07-loi-duong-truyen-29-11.md) mục 4, [P01](P01-esp32-s3-cau-noi-27-11.md) |
 | Còn mở (in giấy) | A1–A9 | chủ dự án | [P00-thu-nghiem](P00-thu-nghiem.md) mục A |
-| Chờ lệnh chủ dự án | `commit` (cây làm việc có nhiều thay đổi 03/12 chưa commit) | chủ dự án → AI | — |
+| Chờ lệnh chủ dự án | `commit` (khi xác nhận chạy ổn thay đổi 04/12 ở [P10](P10-on-dinh-esp-va-tiep-tuc-tu-hold-04-12.md)) và `git push` | chủ dự án → AI | — |
 
 ## 1. Tình trạng chung
 

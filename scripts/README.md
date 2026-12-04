@@ -1,6 +1,6 @@
 # scripts/ — phiếu giao việc cho AI và tài liệu chuẩn bị
 
-> **Ngày tạo:** 27/11/2026 · **Cập nhật:** 03/12/2026
+> **Ngày tạo:** 27/11/2026 · **Cập nhật:** 04/12/2026
 > Lên Git (khác `data/`, `export/`). Tạo 27/11/2026 theo yêu cầu chủ dự án: một nơi gom phiếu cho AI (Claude, Cline / DeepSeek, Copilot) và tài liệu chuẩn bị trước khi làm một việc lớn.
 
 ## Quy ước
@@ -18,7 +18,8 @@
 | [P00-viec-can-lam.md](P00-viec-can-lam.md) | **Sổ việc** (chuyển từ `docs/12`, 29/11): mục 0 = việc kế tiếp / ngày mai; tình trạng, đã xong (từ khóa), việc của chủ dự án, việc AI làm được | 🟢 mở đầu tiên mỗi phiên |
 | [P00-thu-nghiem.md](P00-thu-nghiem.md) | **Bài cần thử** trên giấy / máy / mạng / ESP (chuyển từ `docs/11`, 29/11): A in giấy, B máy, C người dùng + mạng + ESP, D bản mang đi | 🟡 A1–A9 chưa in; C12 chờ máy vẽ |
 | [P08-ra-soat-md-sau-khi-tach-29-11.md](P08-ra-soat-md-sau-khi-tach-29-11.md) | **Prompt giao Cline / DeepSeek**: soát nốt `.md` sau khi tách docs / phiếu (kiến thức → docs, việc → P00, số khớp mã, kiểm liên kết + bí mật) | ⏳ 29/11 chờ giao |
-| [P09-tong-hop-docs-sau-dot-sua-03-12.md](P09-tong-hop-docs-sau-dot-sua-03-12.md) | **Prompt giao Cline / DeepSeek**: tổng hợp `docs/` sau đợt sửa 03/12 (500 000 dòng, kho 1 GB, `OVERSAMPLE` 2,0, `multiply`, bộ màu, Ctrl+V, Gợi ý theo ảnh) và các điều tìm ra (key ESP, đổi máy treo, flow không áp đường cong, nghi vấn chưa kiểm) | ✅ 03/12 đã tổng hợp xong vào `docs/` & `P00` (chưa commit) |
+| [P09-tong-hop-docs-sau-dot-sua-03-12.md](P09-tong-hop-docs-sau-dot-sua-03-12.md) | **Prompt giao Cline / DeepSeek**: tổng hợp `docs/` sau đợt sửa 03/12 (500 000 dòng, kho 1 GB, `OVERSAMPLE` 2,0, `multiply`, bộ màu, Ctrl+V, Gợi ý theo ảnh) và các điều tìm ra (key ESP, đổi máy treo, flow không áp đường cong, nghi vấn chưa kiểm) | ✅ 03/12 đã tổng hợp xong vào `docs/` & `P00` (đã commit `ca85583`) |
+| [P10-on-dinh-esp-va-tiep-tuc-tu-hold-04-12.md](P10-on-dinh-esp-va-tiep-tuc-tu-hold-04-12.md) | **Phân tích log 04/12 + vá Tiếp tục từ `Hold` & ESP**: tự Reset khi tiếp tục từ `Hold:0`, `resume_job()` gọi `begin_job()`, bảo toàn `acked` khi `Reset`, hạ `MKS_RX_BYTES` 128 → 80 (`fw 0.4`), hướng dẫn nối thẳng GND Mini560 ↔ ESP32-S3 | 🟡 04/12 đã xong phần mềm + mã nguồn firmware; chờ nối dây GND + nạp ESP + thử mạch thật |
 | [P01-esp32-s3-cau-noi-27-11.md](P01-esp32-s3-cau-noi-27-11.md) | ESP32-S3 N16R8 làm cầu nối máy chủ ↔ MKS qua UART: chân, dây, cấu hình, kiến trúc kho lệnh, các gói việc | 🟡 **29/11/2026: đã nạp, chạy trên chip thật** (fw 0.2); còn nút dừng cứng, trang cài Wi-Fi |
 | [P03-hieu-duong-truyen-28-11.md](P03-hieu-duong-truyen-28-11.md) | **Phiếu chỉ dẫn cho chủ dự án** (hỏi đáp 28/11): Cloudflare và đường ống, ai gọi ai, HTTP / SSE / WebSocket, chuông SSE, chứng chỉ, số đo trễ, luật FluidNC, Arduino / ESP-IDF / PlatformIO | 📘 tra cứu; ngưỡng đã đối chiếu mã 29/11 |
 | [P04-ra-soat-docs-va-phieu-29-11.md](P04-ra-soat-docs-va-phieu-29-11.md) | **Prompt giao AI**: kiến thức đã chốt trong phiếu → `docs/` (thống nhất, không xóa), phiếu giữ tick / kết quả / thông số / việc; đề xuất chuyển danh sách việc sang `P00` (chờ duyệt) | 🟡 29/11: Pha A (kiểm kê) xong, Pha B–C đang làm; Pha D chờ duyệt |
@@ -32,7 +33,7 @@
 |---|---|
 | P00-viec-can-lam | quyết định nền + không làm: `docs/08` mục 7; số đo máy: `docs/02` |
 | P00-thu-nghiem | cách đo, thang tông, công cụ, số mô phỏng: `docs/11`; kết quả thử máy: `docs/02` mục 6 |
-| P01 (ESP32-S3) · P03 (hiểu đường truyền) · P07 (lỗi đường truyền) | `docs/07` mục 13 (cầu nối ESP, đường truyền, giới hạn đã đo), `docs/08` P52–P63, `esp/README.md` |
+| P01 (ESP32-S3) · P03 (hiểu đường truyền) · P07 (lỗi đường truyền) · P10 (log 04/12, tiếp tục từ Hold) | `docs/07` mục 13 (cầu nối ESP, đường truyền, giới hạn đã đo), `docs/08` P52–P63, `esp/README.md` |
 | P02 (đo mạch tại nhà) | `docs/02` mục 8 (số đo), `docs/07` mục 4 và 11 |
 | P04 (rà soát docs / phiếu) | lịch sử làm việc, không có kiến thức riêng |
 | P05 · P06 (cũ) | `docs/07` mục 11–12 (telnet, WebUI), `docs/03` (test); chỉ tham khảo |
