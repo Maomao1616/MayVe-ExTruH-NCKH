@@ -73,6 +73,7 @@ const FIELDS = [
     ["style-xdog", "style", "outline_xdog", "bool"],
     ["style-linefill-fill", "style", "linefill_fill", "str"],
     ["style-linefill-color", "style", "linefill_color", "str"],
+    ["style-linefill-color-style", "style", "linefill_color_style", "str"],
     ["style-linefill-degrid", "style", "linefill_degrid", "bool"],
     ["style-linefill-shade", "style", "linefill_shade", "bool"],
     ["palette-mode", "palette", "mode", "str"],
@@ -289,6 +290,8 @@ export function syncVisibility() {
         if (lf) lf.hidden = !linefillOnly;
     }
     const paletteMode = $("palette-mode")?.value;
+    const lfColorStyle = $("style-linefill-color-style")?.closest("label");
+    if (lfColorStyle) lfColorStyle.hidden = !(linefillOnly && paletteMode !== "mono");
     const colors = $("palette-colors")?.closest("label");
     if (colors) colors.hidden = paletteMode !== "multi";
     const inkSet = $("palette-ink-set")?.closest("label");

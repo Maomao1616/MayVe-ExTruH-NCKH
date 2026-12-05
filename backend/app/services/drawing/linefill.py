@@ -46,6 +46,11 @@ SPUR_PEN = 0.45                  # chỉ tỉa râu cụt rất ngắn ở ngã 
 OTSU_MIN_THR = 64                # chặn dưới ngưỡng Otsu (0..255) để ảnh sáng phẳng không biến nền thành mực
 OTSU_MAX_THR = 192               # chặn trên ngưỡng Otsu (0..255)
 MAX_CONCENTRIC_RINGS = 200       # giới hạn vòng lặp co vào trong chống kẹt với kích thước lớn
+# --- 05/12/2026 (P14): Nét + mảng nhiều màu (tách viền đen + lấp nền cho lớp màu) ---
+LINE_L_MAX = 35.0                # độ sáng CIE L* tối đa (0..100) để nhận điểm viền đen trong chế độ nhiều màu
+LINE_CHROMA_MAX = 12.0           # độ bão hòa Lab sqrt(a*² + b*²) tối đa của viền đen (hạ 20 -> 12 để giữ tóc xanh đen ở lớp màu)
+LINE_DARK_GRAY_MIN = 0.75        # ngưỡng độ đậm tối thiểu coi là viền đen khi ảnh không có RGB
+LINE_INPAINT_RADIUS_PX = 2       # bán kính (điểm ảnh) lấp viền đen bằng vùng màu xung quanh trước khi tách lớp màu
 
 
 def remove_grid(dark: np.ndarray, len_px: int, thick_px: int) -> tuple[np.ndarray, np.ndarray]:
@@ -106,6 +111,36 @@ def build_mask(dark: np.ndarray, rgb: np.ndarray | None = None, color_mode: str 
             color &= ~grid
         return color | dark_mask
     return dark_mask
+
+
+def line_mask(rgb: np.ndarray | None, dark: np.ndarray, grid: np.ndarray | None = None) -> np.ndarray:
+    """Mặt nạ viền đen mảnh/đặc trong chế độ Nét + mảng nhiều màu: điểm gần đen và ít màu trong Lab."""
+    if dark.size == 0:
+        return np.zeros(dark.shape, dtype=bool)
+    if rgb is not None and rgb.shape[:2] == dark.shape:
+        lab = cv2.cvtColor(np.ascontiguousarray(rgb), cv2.COLOR_RGB2LAB).astype(np.float32)
+        light = lab[..., 0] * (100.0 / 255.0)
+        chroma = np.hypot(lab[..., 1] - 128.0, lab[..., 2] - 128.0)
+        mask = (light <= LINE_L_MAX) & (chroma <= LINE_CHROMA_MAX)
+    else:
+        mask = dark >= LINE_DARK_GRAY_MIN
+    if grid is not None:
+        mask &= ~grid
+    return mask
+
+
+def inpaint_lines(dark: np.ndarray, rgb: np.ndarray | None,
+                  mask: np.ndarray) -> tuple[np.ndarray, np.ndarray | None]:
+    """Lấp điểm viền đen bằng màu / độ đậm vùng quanh nó để lớp màu không tô đè viền và không hở khe trắng."""
+    if dark.size == 0 or not mask.any():
+        return dark, rgb
+    m8 = mask.astype(np.uint8) * 255
+    d8 = np.clip(dark * 255.0, 0, 255).astype(np.uint8)
+    filled_dark = (cv2.inpaint(d8, m8, LINE_INPAINT_RADIUS_PX, cv2.INPAINT_TELEA).astype(np.float32) / 255.0)
+    filled_rgb = rgb
+    if rgb is not None and rgb.shape[:2] == dark.shape:
+        filled_rgb = cv2.inpaint(np.ascontiguousarray(rgb), m8, LINE_INPAINT_RADIUS_PX, cv2.INPAINT_TELEA)
+    return filled_dark.astype(dark.dtype, copy=False), filled_rgb
 
 
 def _remove_small_components(mask: np.ndarray, min_pixels: int) -> np.ndarray:

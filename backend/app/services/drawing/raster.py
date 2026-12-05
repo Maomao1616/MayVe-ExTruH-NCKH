@@ -78,8 +78,9 @@ def build_raster(data: bytes, name: str, opts: dict, ctx=None):
         if thin < rp.pen_width_mm:                            # độ phân giải xử lý theo bút MẢNH nhất, bút dày dùng chung
             rp = spec.Params({**rp.as_dict(), "pen_width_mm": thin})
     multi = pp.mode in ("multi", "inks")
-    if multi and sp.kind in ("outline", "linefill"):         # Chặng 1: viền và Nét + mảng chạy 1 bút (đa màu để Chặng 2)
+    if multi and sp.kind == "outline":                      # kiểu viền luôn chạy 1 bút (Nét + mảng đã hỗ trợ nhiều bút)
         multi = False
+        inks = False
         warnings.append({"code": "palette_ignored", "count": 1})
 
     # Viền cần ảnh màu để thấy ranh giới hai mảng khác màu cùng độ sáng; Nét + mảng (ảnh màu -> 1 bút) cũng cần RGB
@@ -90,7 +91,7 @@ def build_raster(data: bytes, name: str, opts: dict, ctx=None):
     step("read", 0.05, "Đọc ảnh")
     img = raster_in.load(data, rp, ref_w, ref_h, ctx, color=multi or wants_rgb or rp.subject_shape == "auto",
                          oversample=oversample,
-                         upscale_to=linefill.UPSCALE_MAX_PX if sp.kind == "linefill" else raster_in.UPSCALE_TO_PX)
+                         upscale_to=linefill.UPSCALE_MAX_PX if sp.kind in ("linefill", "outline") else raster_in.UPSCALE_TO_PX)
     step("tone", 0.2, "Chỉnh sắc độ")
     dark = tone.apply_subject(tone.darkness(img.gray, rp, sp, ctx, img.width_mm / img.gray.shape[1]), rp, img.rgb, warnings)
     step("style", 0.3, "Tạo nét")
@@ -99,40 +100,62 @@ def build_raster(data: bytes, name: str, opts: dict, ctx=None):
     refine_reports: list[dict] = []                              # số đo vòng sửa sai (mỗi màu / ảnh một báo cáo)
     raw_layers: list[Layer] = []
     groups_of: dict[str, list[list]] = {}                       # mã lớp -> các nhóm nét theo mức đậm nhạt (xem styles.fill_groups)
+    is_lf_multi = multi and sp.kind == "linefill"
+    color_dark, color_rgb, lmask = dark, img.rgb, None
+    color_sp = sp
+    if is_lf_multi:
+        lmask, color_dark, color_rgb = _linefill_color_prep(img, dark, sp, oversample)
+        color_sp = spec.Params({**sp.as_dict(), "kind": sp.linefill_color_style})
     if inks:                                                       # tách mực: mỗi bút một lớp, độ đậm theo phần mực của bút đó
         last_width = ink_widths[-1]
-        for i, (color, offset, density) in enumerate(palette.separate_inks(img.rgb, dark, pp.ink_set, pp.ink_boost, resolved_inks)):
+        black_idx = next((i for i, item in enumerate(resolved_inks) if item[0] == "black"), None)
+        black_layer_idx: int | None = None
+        for i, (color, offset, density) in enumerate(palette.separate_inks(color_rgb, color_dark, pp.ink_set, pp.ink_boost, resolved_inks)):
             step("style", 0.3 + 0.4 * i / len(resolved_inks), f"Tạo nét bút {i + 1}/{len(resolved_inks)}")
             f = Field(density, img.width_mm, img.height_mm)
             report: dict = {}
-            groups = styles.fill_groups(f, sp, ink_widths[i], ctx, (sp.angle + offset) % 180.0, overlay=False, report=report)
+            groups = styles.fill_groups(f, color_sp, ink_widths[i], ctx, (sp.angle + offset) % 180.0, overlay=False, report=report)
             if report:
                 refine_reports.append(report)
             if groups:
+                if i == black_idx:
+                    black_layer_idx = len(raw_layers)
                 raw_layers.append(Layer(str(len(raw_layers) + 1), [s for g in groups for s in g]))
                 groups_of[raw_layers[-1].id] = groups
                 colors[raw_layers[-1].id] = color
                 last_width = ink_widths[i]
-        if raw_layers and sp.outline_overlay:
+        if is_lf_multi and lmask is not None and lmask.any():
+            black_pen = ink_widths[black_idx] if black_idx is not None else rp.pen_width_mm
+            line_strokes = linefill.mask_to_strokes(lmask, img.width_mm, img.height_mm, black_pen,
+                                                    fill_mode=sp.linefill_fill, angle_deg=sp.angle, ctx=ctx)
+            black_hex = resolved_inks[black_idx][1] if black_idx is not None else palette.INK_COLORS["black"]
+            _append_line_layer(raw_layers, groups_of, colors, line_strokes, black_hex, black_layer_idx)
+            if line_strokes and black_idx is None:
+                warnings.append({"code": "linefill_no_black_ink", "count": 1})
+        elif raw_layers and sp.outline_overlay:
             edge = styles.outline(field, sp, last_width, ctx)
             raw_layers[-1].strokes += edge                          # viền vẽ bằng bút cuối = bút đen
             if edge:
                 groups_of[raw_layers[-1].id].append(edge)
     elif multi:
-        regions = palette.split(img.rgb, pp.colors, pp.skip_background, ctx)
+        regions = palette.split(color_rgb, pp.colors, pp.skip_background, ctx)
         for i, region in enumerate(regions):
             step("style", 0.3 + 0.4 * i / max(1, len(regions)), f"Tạo nét màu {i + 1}/{len(regions)}")
-            f = Field(palette.density(dark, region), img.width_mm, img.height_mm)
+            f = Field(palette.density(color_dark, region), img.width_mm, img.height_mm)
             angle = (sp.angle + i * 180.0 / len(regions)) % 180.0       # mỗi màu một góc để dễ phân biệt
             report: dict = {}
-            groups = styles.fill_groups(f, sp, rp.pen_width_mm, ctx, angle, overlay=False, report=report)
+            groups = styles.fill_groups(f, color_sp, rp.pen_width_mm, ctx, angle, overlay=False, report=report)
             if report:
                 refine_reports.append(report)
             if groups:
                 raw_layers.append(Layer(str(len(raw_layers) + 1), [s for g in groups for s in g]))
                 groups_of[raw_layers[-1].id] = groups
                 colors[raw_layers[-1].id] = region.color
-        if raw_layers and sp.outline_overlay:                         # viền vẽ bằng bút đậm nhất (lớp 1)
+        if is_lf_multi and lmask is not None and lmask.any():
+            line_strokes = linefill.mask_to_strokes(lmask, img.width_mm, img.height_mm, rp.pen_width_mm,
+                                                    fill_mode=sp.linefill_fill, angle_deg=sp.angle, ctx=ctx)
+            _append_line_layer(raw_layers, groups_of, colors, line_strokes, "#000000")
+        elif raw_layers and sp.outline_overlay:                         # viền vẽ bằng bút đậm nhất (lớp 1)
             edge = styles.outline(field, sp, rp.pen_width_mm, ctx)
             raw_layers[0].strokes += edge
             if edge:
@@ -191,6 +214,45 @@ def build_raster(data: bytes, name: str, opts: dict, ctx=None):
     info["timings"] = {k: round(v, 3) for k, v in timings.items()}
     info["timings"]["total"] = round(sum(timings.values()), 3)
     return layers, frame, info, warnings
+
+
+def _linefill_color_prep(img, dark, sp, oversample: float):
+    """Tách mặt nạ viền đen, lấp vùng viền bằng nền xung quanh và thu về ~2,0 điểm/bút để tô màu nhanh."""
+    import cv2
+
+    px_mm = img.width_mm / img.gray.shape[1]
+    work_dark, grid = dark, None
+    if sp.linefill_degrid:
+        work_dark, grid = linefill.remove_grid(
+            dark, int(round(linefill.GRID_MIN_LEN_MM / px_mm)),
+            int(round(linefill.GRID_MAX_WIDTH_MM / px_mm)),
+        )
+    lmask = linefill.line_mask(img.rgb, work_dark, grid=grid)
+    color_dark, color_rgb = linefill.inpaint_lines(work_dark, img.rgb, lmask)
+    scale = min(1.0, raster_in.OVERSAMPLE / oversample)
+    if scale < 0.99:
+        cw = max(1, int(round(color_dark.shape[1] * scale)))
+        ch = max(1, int(round(color_dark.shape[0] * scale)))
+        color_dark = cv2.resize(color_dark, (cw, ch), interpolation=cv2.INTER_AREA)
+        if color_rgb is not None:
+            color_rgb = cv2.resize(color_rgb, (cw, ch), interpolation=cv2.INTER_AREA)
+    return lmask, color_dark, color_rgb
+
+
+def _append_line_layer(raw_layers: list[Layer], groups_of: dict[str, list[list]], colors: dict[str, str],
+                       line_strokes: list, color_hex: str, black_layer_idx: int | None = None) -> None:
+    """Cộng nét viền đen vào lớp đen hiện có hoặc tạo lớp mới ở cuối."""
+    if not line_strokes:
+        return
+    if black_layer_idx is not None:
+        layer = raw_layers[black_layer_idx]
+        layer.strokes += line_strokes
+        groups_of[layer.id].append(line_strokes)
+        return
+    lid = str(len(raw_layers) + 1)
+    raw_layers.append(Layer(lid, list(line_strokes)))
+    groups_of[lid] = [list(line_strokes)]
+    colors[lid] = color_hex
 
 
 def _refine_summary(reports: list[dict]) -> dict | None:

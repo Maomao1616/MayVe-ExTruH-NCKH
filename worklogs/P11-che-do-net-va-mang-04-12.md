@@ -1,7 +1,7 @@
 # P11 — Chế độ "Nét + mảng" (`linefill`) cho ảnh kỹ thuật, blueprint và Tab Beta PDF (04/12/2026)
 
 > **Ngày tạo:** 04/12/2026 · **Cập nhật:** 05/12/2026
-> Trạng thái: 🟡 **Chặng 1A + 1B đã viết mã và test tự động xong** (đã commit `b47daa6`, `a2f1388`, bổ sung 05/12 `c98c8de`); chờ chủ dự án chạy thử bằng ảnh thật / in giấy chốt hệ số tô; Chặng 2 (2–4 bút màu) để giai đoạn sau.
+> Trạng thái: 🟡 **Chặng 1A + 1B đã viết mã và test tự động xong** (đã commit `b47daa6`, `a2f1388`, bổ sung 05/12 `c98c8de`); **Chặng 2 (nhiều màu)** đã tách sang thực hiện tại [P14](P14-net-mang-nhieu-mau-va-phong-anh-net-vien-05-12.md) (05/12); chờ chủ dự án chạy thử bằng ảnh thật / in giấy chốt hệ số tô.
 
 ## Mục tiêu
 1. Xây dựng một **lõi hình học dùng chung** (`backend/app/services/drawing/linefill.py`) cho bản vẽ nét đen-trắng / line-art / sơ đồ / logo / bản vẽ kỹ thuật theo **bề rộng vật lý của đầu bút** (chuẩn `0,4 mm`, tự co giãn theo ô "Bút vẽ"):

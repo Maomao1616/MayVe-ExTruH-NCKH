@@ -120,18 +120,18 @@ def test_build_raster_end_to_end_normal_blueprint_and_palette_warning():
     assert info["work_px"]["w"] > 1200  # linefill (OVERSAMPLE_LINEFILL = 4,5) giữ nhiều chi tiết hơn mức 2,0 (~690 px)
     assert not warnings
 
-    # Blueprint nền đen nét trắng (invert=True) + gửi palette=multi -> cảnh báo palette_ignored
+    # Blueprint nền đen nét trắng (invert=True) chạy 1 bút sạch cảnh báo
     bp = io.BytesIO()
     Image.fromarray(255 - arr).save(bp, format="PNG")
     opts_bp = {
         "raster": {"pen_width_mm": 0.4},
         "style": {"kind": "linefill", "invert": True},
-        "palette": {"mode": "multi"},
+        "palette": {"mode": "mono"},
         "layout": {"paper": "a5", "margin_mm": 5.0},
     }
     layers_bp, _, _, warnings_bp = raster.build_raster(bp.getvalue(), "bp.png", opts_bp)
     assert len(layers_bp) == 1 and len(layers_bp[0].strokes) >= 3
-    assert any(w["code"] == "palette_ignored" for w in warnings_bp)
+    assert not warnings_bp
 
 
 def test_small_text_keeps_short_bars_and_dots():
@@ -226,7 +226,86 @@ def test_small_image_is_upscaled_for_linefill_but_not_for_other_styles():
     layout = {"paper": "a4", "margin_mm": 5.0}
     _, _, info_lf, _ = raster.build_raster(buf.getvalue(), "small.png",
                                            {"raster": {"pen_width_mm": 0.4}, "style": {"kind": "linefill"}, "layout": layout})
+    _, _, info_ol, _ = raster.build_raster(buf.getvalue(), "small.png",
+                                           {"raster": {"pen_width_mm": 0.4}, "style": {"kind": "outline"}, "layout": layout})
     _, _, info_ch, _ = raster.build_raster(buf.getvalue(), "small.png",
                                            {"raster": {"pen_width_mm": 0.4}, "style": {"kind": "crosshatch"}, "layout": layout})
     assert info_lf["work_px"]["h"] > 2000                 # ~287 mm ÷ 0,4 × 4,5 ≈ 3200, phóng từ 600
+    assert info_ol["work_px"]["h"] > 1000                 # Việc A (05/12): Nét viền tự phóng tới ~287 ÷ 0,4 × 2,0 ≈ 1435 px
     assert info_ch["work_px"]["h"] <= 720                 # kiểu khác giữ giới hạn phóng cũ (UPSCALE_TO_PX)
+
+
+def _synthetic_colored_blueprint() -> tuple[bytes, dict, float, float]:
+    """Ảnh tổng hợp nền trắng (100 × 70 mm): chữ nhật đỏ 40×25 mm + chữ nhật xám đậm 30×20 mm có viền đen 0,5 mm + đường đen 0,25 mm."""
+    w_mm, h_mm, scale = 100.0, 70.0, 12
+    arr = np.full((round(h_mm * scale), round(w_mm * scale), 3), 255, dtype=np.uint8)
+    P = lambda v: int(round(v * scale))
+    bw = max(2, round(0.5 * scale))
+    # Hình chữ nhật đỏ phẳng 40 x 25 mm (x=10..50, y=10..35) viền đen 0,5 mm
+    arr[P(10):P(35), P(10):P(50)] = (210, 40, 40)
+    cv2.rectangle(arr, (P(10), P(10)), (P(50), P(35)), (0, 0, 0), bw)
+    # Hình chữ nhật xám đậm 30 x 20 mm (x=60..90, y=12..32) viền đen 0,5 mm
+    arr[P(12):P(32), P(60):P(90)] = (95, 95, 95)
+    cv2.rectangle(arr, (P(60), P(12)), (P(90), P(32)), (0, 0, 0), bw)
+    # Đường đen mảnh 0,25 mm
+    arr[P(52):P(52) + max(2, round(0.25 * scale)), P(15):P(85)] = (0, 0, 0)
+    buf = io.BytesIO()
+    Image.fromarray(arr).save(buf, format="PNG")
+    layout = {"paper": "custom", "paper_width_mm": w_mm + 10.0, "paper_height_mm": h_mm + 10.0,
+              "margin_mm": 5.0, "width_mm": w_mm, "height_mm": h_mm}
+    return buf.getvalue(), layout, w_mm, h_mm
+
+
+def test_multicolor_inks_separates_red_grey_and_black_outline():
+    data, layout, w_mm, h_mm = _synthetic_colored_blueprint()
+    opts = {
+        "raster": {"pen_width_mm": 0.4},
+        "style": {"kind": "linefill", "linefill_color_style": "crosshatch"},
+        "palette": {"mode": "inks", "ink_set": "kdn"},
+        "layout": layout,
+    }
+    layers, _, info, warnings = raster.build_raster(data, "multi.png", opts)
+    assert not any(w["code"] == "palette_ignored" for w in warnings)
+    assert len(layers) >= 2
+    by_color = {m["color"]: l.strokes for m, l in zip(info["layers"], layers)}
+    assert "#c8283c" in by_color and "#141414" in by_color
+    assert info["layers"][-1]["color"] == "#141414"    # lớp đen vẽ sau cùng
+
+    red_ink = _ink_canvas(by_color["#c8283c"], w_mm, h_mm, 0.4)
+    blk_ink = _ink_canvas(by_color["#141414"], w_mm, h_mm, 0.4)
+    # Lớp đỏ có nét tô bên trong hình đỏ; lớp đen phủ < 5 % diện tích ruột hình đỏ
+    interior = (slice(12 * 20, 33 * 20), slice(12 * 20, 48 * 20))
+    assert red_ink[interior].mean() > 0.05
+    assert blk_ink[interior].mean() < 0.05
+    # Lớp đen có nét dọc cả 4 cạnh viền hình đỏ và đường mảnh y = 52 mm
+    assert blk_ink[10 * 20 - 6:10 * 20 + 6, 15 * 20:45 * 20].any(axis=0).mean() > 0.9
+    assert blk_ink[35 * 20 - 6:35 * 20 + 6, 15 * 20:45 * 20].any(axis=0).mean() > 0.9
+    assert blk_ink[15 * 20:30 * 20, 10 * 20 - 6:10 * 20 + 6].any(axis=1).mean() > 0.9
+    assert blk_ink[15 * 20:30 * 20, 50 * 20 - 6:50 * 20 + 6].any(axis=1).mean() > 0.9
+    assert blk_ink[52 * 20 - 6:52 * 20 + 8, 20 * 20:80 * 20].any(axis=0).mean() > 0.9
+
+
+def test_multicolor_inks_without_black_warns_and_appends_black_layer():
+    data, layout, _, _ = _synthetic_colored_blueprint()
+    opts = {
+        "raster": {"pen_width_mm": 0.4},
+        "style": {"kind": "linefill"},
+        "palette": {"mode": "inks", "ink_set": "custom", "ink_c1": "red", "ink_c2": "blue", "ink_c3": "", "ink_c4": ""},
+        "layout": layout,
+    }
+    layers, _, info, warnings = raster.build_raster(data, "noblack.png", opts)
+    assert any(w["code"] == "linefill_no_black_ink" for w in warnings)
+    assert len(layers) >= 2 and info["layers"][-1]["color"] == "#141414"
+
+
+def test_multicolor_split_mode_appends_black_outline_layer():
+    data, layout, _, _ = _synthetic_colored_blueprint()
+    opts = {
+        "raster": {"pen_width_mm": 0.4},
+        "style": {"kind": "linefill", "linefill_color_style": "flow"},
+        "palette": {"mode": "multi", "colors": 3, "skip_background": True},
+        "layout": layout,
+    }
+    layers, _, info, warnings = raster.build_raster(data, "split.png", opts)
+    assert not any(w["code"] == "palette_ignored" for w in warnings)
+    assert len(layers) >= 2 and info["layers"][-1]["color"] == "#000000"
