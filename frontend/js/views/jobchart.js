@@ -172,7 +172,8 @@ function runLabel(log) {
     const when = log.started_at ? new Date(log.started_at * 1000).toLocaleString() : "?";
     const took = Number.isFinite(log.elapsed_s) ? formatDuration(log.elapsed_s) : "…";
     const live = log.live ? "● " : "";
-    return `${live}${when} · ${log.name || "?"} · ${t(`chart.state.${log.state}`) !== `chart.state.${log.state}` ? t(`chart.state.${log.state}`) : log.state} · ${took}`;
+    const err = log.error ? ` (${log.error.text || log.error.code}${log.error.line ? ` @${log.error.line}` : ""})` : "";   // vd "(error:20 @4573)"
+    return `${live}${when} · ${log.name || "?"} · ${t(`chart.state.${log.state}`) !== `chart.state.${log.state}` ? t(`chart.state.${log.state}`) : log.state}${err} · ${took}`;
 }
 
 function fillSelects() {

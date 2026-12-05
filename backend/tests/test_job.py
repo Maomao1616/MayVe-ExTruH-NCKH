@@ -99,6 +99,7 @@ def test_job_stops_on_device_error_and_reports_line(svc):
     job = svc.snapshot()["job"]
     assert job["error"]["code"] == "device_error" and job["error"]["line"] == 3
     assert job["error"]["device_code"] == 33 and job["acked"] == 3
+    assert job["error"]["gcode"] == "G2 X50 Y0 R1"          # 05/12: kèm nguyên văn dòng bị từ chối (vào nhật ký job)
 
 
 def test_arcs_are_accepted_by_sim(svc):

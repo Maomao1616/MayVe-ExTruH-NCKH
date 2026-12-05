@@ -171,6 +171,7 @@ class JobLog:
         if job is not None:
             meta["state"] = job.get("state") or "done"
             meta["acked"] = job.get("acked", meta.get("acked"))
+            meta["error"] = job.get("error")           # 05/12/2026: mã lỗi / ALARM / dòng G-code bị từ chối (P10: 10 job hỏng không rõ lỗi)
             meta["finished_at"] = job.get("finished_at") or time.time()
         else:
             meta["state"] = reason or "aborted"
@@ -401,7 +402,7 @@ def list_logs(current: str | None = None) -> list[dict]:
         out.append({
             "id": meta.get("id", path.stem), "name": meta.get("name"), "started_at": meta.get("started_at"),
             "state": meta.get("state"), "elapsed_s": meta.get("elapsed_s"), "total": meta.get("total"),
-            "acked": meta.get("acked"), "est_seconds": (meta.get("client") or {}).get("est_seconds"),
+            "acked": meta.get("acked"), "error": meta.get("error"), "est_seconds": (meta.get("client") or {}).get("est_seconds"),
             "has_bf": meta.get("has_bf"), "live": path.stem == current,
             "size": csv_file.stat().st_size if csv_file.exists() else 0,
         })

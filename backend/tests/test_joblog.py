@@ -242,3 +242,17 @@ def test_speed_counts_path_length_not_straight_line():
         joblog._set_speed(entry)
     speeds = [r["speed"] for r in entry["rows"] if r["speed"] is not None]
     assert speeds and min(speeds) > 5000                  # 10 mm / 0,1 s = 6000 mm/phút; đường thẳng đầu-cuối sẽ ra 0
+
+
+def test_failed_job_error_is_kept_in_meta_and_list():
+    # 05/12/2026 (P10): 10 job hỏng ngày 04/12 không biết MKS báo lỗi gì -> nhật ký job phải giữ mã lỗi + dòng G-code
+    log = joblog.JobLog()
+    job = {"id": 1, "name": "loi", "state": "running", "total": 9, "sent": 0, "acked": 0, "started_at": time.time() - 10}
+    for _ in range(4):
+        log.observe(job, {"state": "Run", "wpos": [1, 2, 0], "feed": 100.0, "planner_free": 15, "rx_free": 128})
+    error = {"code": "device_error", "text": "error:20", "line": 7, "device_code": 20, "gcode": "G1 X5 Y5"}
+    log.observe({**job, "state": "failed", "acked": 6, "error": error, "finished_at": time.time()}, None)
+    assert wait_for(lambda: bool(joblog.list_logs()) and joblog.list_logs()[0]["state"] == "failed", timeout=5)
+    row = joblog.list_logs()[0]
+    assert row["error"] == error
+    assert joblog.get_meta(row["id"])["error"]["gcode"] == "G1 X5 Y5"

@@ -189,6 +189,7 @@ def test_device_error_fails_job_at_right_line(svc, esp):
     assert wait_for(lambda: job_state(svc) == "failed", timeout=5)
     error = svc.snapshot()["job"]["error"]
     assert error["code"] == "device_error" and error["line"] == 3 and error["device_code"] == 33
+    assert error["gcode"] == "G2 X50 Y0 R1"
 
 
 def test_esp_resume_after_device_error_auto_resets_from_hold_and_calls_begin(svc, esp):

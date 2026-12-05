@@ -153,6 +153,8 @@ Giao diện vẽ ba biểu đồ dùng chung trục thời gian: **tốc độ t
 
 **Cần `$10=3`:** máy thật đang để `$10=1` nên không gửi `Bf:`; khi đó biểu đồ hàng đợi trống và có lời nhắc. Mở khóa chuyển động, gõ `$10=3` trong terminal (`$10` để xem), rồi chạy lại. Máy giả mặc định `$10=3`; gõ `$10=1` để giống máy thật.
 
+**Lỗi của lần chạy (05/12/2026):** lần chạy hỏng ghi thêm `error` vào `data/job_logs/<id>.json` và danh sách `GET /api/joblogs`: `code` (`device_error` / `alarm` / `link_error` / `status_lost` / `reset`…), `text` (vd `error:20`, `ALARM:3`), `line` (dòng thứ mấy của lần chạy), `device_code`, và `gcode` = nguyên văn dòng bị MKS từ chối (`job.py` `_fail`). Ô chọn lần chạy ở Biểu đồ hiện kèm, vd `Lỗi (error:20 @4573)`. Lý do: 10 job hỏng ngày 04/12 không biết MKS báo lỗi gì ([P10](../worklogs/P10-on-dinh-esp-va-tiep-tuc-tu-hold-04-12.md)). Mất kết nối giữa chừng (`link_lost`) thì nhật ký khép trước khi có lỗi, nên không có `error`.
+
 Số liệu kèm từ giao diện khi bấm Chạy: ước tính thời gian, quãng vẽ / di chuyển, số đoạn G0 (`client` trong `POST /api/jobs`). API: `GET /api/joblogs`, `GET /api/joblogs/{id}`, `GET /api/joblogs/{id}/csv`, `DELETE /api/joblogs/{id}` (đều cần quản lý). Mỗi lần chạy tự lưu trên **máy chủ** (kể cả lần bị ngắt kết nối giữa chừng, trạng thái "ngắt kết nối" / "mất kết nối"); lần chạy dưới 3 mẫu (bấm Chạy rồi ngắt ngay) bị bỏ. **Tải CSV** chỉ chép một bản về máy đang dùng (thư mục Tải xuống của trình duyệt), bản gốc vẫn ở `data/job_logs/`; **So với** là so sánh hai lần chạy trên màn hình; **Xóa** xóa hẳn khỏi máy chủ, có hộp xác nhận riêng của app. Lỗi ghi đĩa chỉ tắt nhật ký của lần chạy đó, không bao giờ làm hỏng việc gửi lệnh.
 
 ### 5.4 Khung 2D bám theo bút (`views/preview.js`, `lib/gcode.js` `trackProgress`)

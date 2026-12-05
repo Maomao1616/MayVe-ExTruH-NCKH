@@ -261,6 +261,9 @@ class JobRunner:
               device_code: int | None = None) -> None:
         self._info["error"] = {"code": code, "text": text, "line": line,
                                "device_code": device_code}
+        # 05/12/2026: kèm nguyên văn dòng G-code bị lỗi để nhật ký job (joblog) biết MKS từ chối lệnh gì (P10)
+        if line and self._lines and 1 <= line <= len(self._lines):
+            self._info["error"]["gcode"] = self._lines[line - 1][:200]
         self._finish("failed")
 
     def _live(self, job_id: int) -> bool:
