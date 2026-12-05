@@ -50,6 +50,10 @@ MAX_CONCENTRIC_RINGS = 200       # giới hạn vòng lặp co vào trong chốn
 LINE_L_MAX = 35.0                # độ sáng CIE L* tối đa (0..100) để nhận điểm viền đen trong chế độ nhiều màu
 LINE_CHROMA_MAX = 12.0           # độ bão hòa Lab sqrt(a*² + b*²) tối đa của viền đen (hạ 20 -> 12 để giữ tóc xanh đen ở lớp màu)
 LINE_DARK_GRAY_MIN = 0.75        # ngưỡng độ đậm tối thiểu coi là viền đen khi ảnh không có RGB
+LINE_L_WEAK = 55.0               # 05/12 ngưỡng 2 mức: điểm xám đậm (L* tới mức này, bão hòa tới LINE_CHROMA_WEAK) MẢNH và liền với
+LINE_CHROMA_WEAK = 20.0          #   điểm viền đen thật thì cũng là viền -> viền mảnh bị làm mờ mép không còn đứt quãng
+LINE_DARK_WEAK = 0.55            # như trên cho ảnh không có RGB (độ đậm)
+LINE_WEAK_MAX_WIDTH_MM = 0.6     # phần xám đậm rộng hơn chừng này (lốp, bóng đổ) không nối vào viền, để lớp màu / bút xám tô
 LINE_INPAINT_RADIUS_PX = 2       # bán kính (điểm ảnh) lấp viền đen bằng vùng màu xung quanh trước khi tách lớp màu
 
 
@@ -113,8 +117,10 @@ def build_mask(dark: np.ndarray, rgb: np.ndarray | None = None, color_mode: str 
     return dark_mask
 
 
-def line_mask(rgb: np.ndarray | None, dark: np.ndarray, grid: np.ndarray | None = None) -> np.ndarray:
-    """Mặt nạ viền đen mảnh/đặc trong chế độ Nét + mảng nhiều màu: điểm gần đen và ít màu trong Lab."""
+def line_mask(rgb: np.ndarray | None, dark: np.ndarray, grid: np.ndarray | None = None,
+              px_mm: float = 0.0) -> np.ndarray:
+    """Mặt nạ viền đen mảnh/đặc trong chế độ Nét + mảng nhiều màu: điểm gần đen và ít màu trong Lab.
+    px_mm > 0: thêm ngưỡng 2 mức — điểm xám đậm mảnh (<= LINE_WEAK_MAX_WIDTH_MM) liền với điểm đen thật cũng là viền."""
     if dark.size == 0:
         return np.zeros(dark.shape, dtype=bool)
     if rgb is not None and rgb.shape[:2] == dark.shape:
@@ -122,10 +128,23 @@ def line_mask(rgb: np.ndarray | None, dark: np.ndarray, grid: np.ndarray | None 
         light = lab[..., 0] * (100.0 / 255.0)
         chroma = np.hypot(lab[..., 1] - 128.0, lab[..., 2] - 128.0)
         mask = (light <= LINE_L_MAX) & (chroma <= LINE_CHROMA_MAX)
+        weak = (light <= LINE_L_WEAK) & (chroma <= LINE_CHROMA_WEAK)
     else:
         mask = dark >= LINE_DARK_GRAY_MIN
+        weak = dark >= LINE_DARK_WEAK
     if grid is not None:
         mask &= ~grid
+        weak &= ~grid
+    if px_mm > 0 and mask.any():
+        r = max(1, int(round(LINE_WEAK_MAX_WIDTH_MM / 2.0 / px_mm)))
+        disk = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1))
+        wide = cv2.morphologyEx(weak.astype(np.uint8), cv2.MORPH_OPEN, disk) > 0
+        cand = (weak & ~wide) | mask
+        n, lab_id = cv2.connectedComponents(cand.astype(np.uint8), connectivity=8)
+        keep = np.zeros(n, dtype=bool)
+        keep[np.unique(lab_id[mask])] = True
+        keep[0] = False
+        mask = keep[lab_id]
     return mask
 
 

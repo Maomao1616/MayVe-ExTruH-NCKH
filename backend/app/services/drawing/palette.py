@@ -113,6 +113,8 @@ INK_EPS = 1e-3                   # OD nhỏ hơn mức này coi là giấy trắ
 # "Độ nổi màu" (0..1, 22/11/2026): bút đen có OD lớn nhất nên lấn át; ba hệ số dưới đây cùng tăng theo độ nổi
 BOOST_CHROMA = 1.2               # độ rực (a, b trong Lab) nhân thêm tối đa +120 % khi boost = 1: màu nhạt vẫn đủ sức gọi bút màu
 BOOST_COST_CUT = 0.8             # phạt bút màu giảm tối đa 80 %
+GRAY_MAX_AMOUNT = 1.0            # 05/12/2026: bút xám phủ tối đa 100 % (không "chồng" xám thành đen); tối hơn bút xám mới cần bút đen
+BLACK_COST_WITH_GRAY = 0.02      # 05/12/2026: bộ có bút xám thì bút đen chịu phạt nhỏ này, để xám nhạt đi bút xám (trước: cùng phạt 0, gần như luôn ra đen)
 BOOST_BLACK_CUT = 0.6            # trọng số bút đen giảm tối đa 60 % ở chỗ có bút màu (chỗ chỉ có đen thì không đổi vì chuẩn hóa)
 
 
@@ -165,6 +167,10 @@ def separate_inks(rgb: np.ndarray, dark: np.ndarray, ink_set: str, boost: float 
     pen = np.stack([_od(np.array(_rgb(c), np.float32)) for _, c, _, _ in inks])    # (k, 3)
     pen_lum = pen.mean(axis=1)                                           # độ tối của bút ở phủ 100 %
     cost = np.array([p for *_, p in inks], np.float32) * (1.0 - BOOST_COST_CUT * boost)
+    names = [name for name, *_ in inks]
+    gray_i = names.index("gray") if "gray" in names else None
+    if gray_i is not None and "black" in names:                          # xám và đen cùng hướng mực: không phạt thì đen thắng
+        cost[names.index("black")] += BLACK_COST_WITH_GRAY
     k = len(inks)
     best = np.full(len(od), np.inf, np.float32)
     amount = np.zeros((len(od), k), np.float32)
@@ -176,6 +182,8 @@ def separate_inks(rgb: np.ndarray, dark: np.ndarray, ink_set: str, boost: float 
         rhs = od @ a.T - 0.5 * cost[idx][None, :]                         # (N, m)
         sol = np.linalg.solve(ata, rhs.T).T                              # (N, m)
         ok = (sol >= 0).all(axis=1)
+        if gray_i is not None and gray_i in idx:
+            ok &= sol[:, idx.index(gray_i)] <= GRAY_MAX_AMOUNT
         res = ((od - sol @ a) ** 2).sum(axis=1) + (sol * cost[idx][None, :]).sum(axis=1)
         better = ok & (res < best)
         best = np.where(better, res, best)
@@ -183,7 +191,7 @@ def separate_inks(rgb: np.ndarray, dark: np.ndarray, ink_set: str, boost: float 
         for j, i in enumerate(idx):
             amount[better, i] = sol[better, j]
     lum = pen_lum.copy()
-    lum[np.array([p == 0.0 for *_, p in inks])] *= 1.0 - BOOST_BLACK_CUT * boost      # bút đen (phạt 0) bớt lấn
+    lum[np.array([n in ("black", "gray") for n in names])] *= 1.0 - BOOST_BLACK_CUT * boost   # bút đen / xám bớt lấn (05/12: theo tên, đen nay có phạt nhỏ)
     weight = amount * lum[None, :]                                       # mực bút i góp vào độ tối
     total = weight.sum(axis=1, keepdims=True)
     share = np.where(total > INK_EPS, weight / np.maximum(total, 1e-6), 0.0)

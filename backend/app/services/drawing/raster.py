@@ -227,7 +227,7 @@ def _linefill_color_prep(img, dark, sp, oversample: float):
             dark, int(round(linefill.GRID_MIN_LEN_MM / px_mm)),
             int(round(linefill.GRID_MAX_WIDTH_MM / px_mm)),
         )
-    lmask = linefill.line_mask(img.rgb, work_dark, grid=grid)
+    lmask = linefill.line_mask(img.rgb, work_dark, grid=grid, px_mm=px_mm)
     color_dark, color_rgb = linefill.inpaint_lines(work_dark, img.rgb, lmask)
     scale = min(1.0, raster_in.OVERSAMPLE / oversample)
     if scale < 0.99:

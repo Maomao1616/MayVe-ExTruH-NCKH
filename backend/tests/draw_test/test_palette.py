@@ -150,3 +150,16 @@ def test_inks_outline_overlay_uses_last_pen_width_not_thinnest_pen(monkeypatch):
         "layout": {"paper": "a5"},
     })
     assert seen_pen_mm == [0.5]
+
+
+def test_gray_pen_takes_light_grey_and_black_only_what_gray_cannot_reach():
+    # 05/12/2026: trước đây xám và đen cùng phạt 0 -> mảng xám blueprint đi hết bút đen, lớp xám rỗng
+    inks = palette.resolve_inks("custom", ["red", "gray", "black"])
+    def share(rgb):
+        arr = np.full((20, 20, 3), rgb, np.uint8)
+        dark = np.full((20, 20), 0.8, np.float32)
+        return {c: float(d.mean()) for c, _, d in palette.separate_inks(arr, dark, "custom", 0.0, inks)}
+    light = share((185, 185, 185))                         # xám nhạt hơn bút xám (#6e6e6e)
+    assert light["#6e6e6e"] > 0.7 and light["#141414"] < 0.1
+    deep = share((40, 40, 40))                             # tối hơn bút xám: phải có bút đen
+    assert deep["#141414"] > 0.3

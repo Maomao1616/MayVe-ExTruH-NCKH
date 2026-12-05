@@ -309,3 +309,17 @@ def test_multicolor_split_mode_appends_black_outline_layer():
     layers, _, info, warnings = raster.build_raster(data, "split.png", opts)
     assert not any(w["code"] == "palette_ignored" for w in warnings)
     assert len(layers) >= 2 and info["layers"][-1]["color"] == "#000000"
+
+
+def test_line_mask_hysteresis_joins_soft_grey_line_but_not_wide_grey_area():
+    # 05/12/2026: viền mảnh bị làm mờ mép (xám đậm) liền với điểm đen thật thì vẫn là viền; mảng xám đậm rộng (lốp) thì không
+    rgb = np.full((200, 300, 3), 255, np.uint8)
+    rgb[100:103, 20:120] = 10                              # đoạn viền đen thật
+    rgb[100:103, 120:280] = 100                            # nối tiếp: viền xám đậm (L* ~ 42), mảnh 3 px
+    rgb[20:80, 150:280] = 100                              # mảng xám đậm rộng, chạm viền đen ở góc
+    rgb[78:103, 148:152] = 10                              # vạch đen nối mảng rộng với viền
+    dark = 1.0 - rgb[..., 0].astype(np.float32) / 255.0
+    strict = linefill.line_mask(rgb, dark)
+    joined = linefill.line_mask(rgb, dark, px_mm=0.1)      # 0,1 mm/px: viền 0,3 mm là mảnh, mảng 6 mm là rộng
+    assert not strict[101, 200] and joined[101, 200]       # viền xám mảnh nay liền với viền đen
+    assert not joined[50, 220]                             # mảng xám rộng không thành viền
