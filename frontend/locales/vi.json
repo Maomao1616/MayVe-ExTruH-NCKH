@@ -389,7 +389,7 @@
   "drawing.preset.portrait": "Ảnh chân dung",
   "drawing.preset.landscape": "Ảnh phong cảnh",
   "drawing.hint.preset": "Thuật ngữ: Preset. Chọn loại ảnh mẫu để tự điền sẵn các ô chỉnh ảnh và kiểu vẽ rồi tạo lại nét. Sửa tay bất kỳ ô nào thì tự chuyển về Tùy chỉnh.",
-  "drawing.preprocess.help": "Độ phân giải được tính tự động từ kích thước khung vẽ và độ rộng bút (cạnh dài khung ÷ độ rộng bút × 2,0; riêng Nét + mảng dùng × 4,5, tối đa 4000 px). Ảnh SVG bỏ qua mục này.",
+  "drawing.preprocess.help": "Độ phân giải được tính tự động từ kích thước khung vẽ và độ rộng bút (cạnh dài khung ÷ độ rộng bút × 2,0; riêng Nét + mảng dùng × 4,5, tối đa 4000 px, ảnh nhỏ hơn mức này được tự phóng mượt cho nét chữ khỏi méo). Ảnh SVG bỏ qua mục này.",
   "drawing.suggest.button": "Gợi ý theo ảnh",
   "drawing.suggest.apply": "Áp dụng gợi ý",
   "drawing.suggest.applyColor": "Áp dụng bản màu",

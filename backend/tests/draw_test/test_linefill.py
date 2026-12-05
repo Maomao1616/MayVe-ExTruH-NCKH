@@ -215,3 +215,18 @@ def test_thick_line_drawn_as_parallel_strands_covering_its_width():
     ink = _ink_canvas(strokes, 40.0, 20.0, 0.4)
     col = ink[:, 20 * 20]
     assert 0.7 <= col.sum() / 20 <= 1.0
+
+
+def test_small_image_is_upscaled_for_linefill_but_not_for_other_styles():
+    # 05/12/2026: blueprint 857 × 1200 px trên A4 chỉ ~4 px/mm -> chữ méo; Nét + mảng phóng ảnh nhỏ tới đủ 4,5 px / bút
+    arr = np.full((600, 430, 3), 255, dtype=np.uint8)
+    arr[100:110, 50:380] = 0
+    buf = io.BytesIO()
+    Image.fromarray(arr).save(buf, format="PNG")
+    layout = {"paper": "a4", "margin_mm": 5.0}
+    _, _, info_lf, _ = raster.build_raster(buf.getvalue(), "small.png",
+                                           {"raster": {"pen_width_mm": 0.4}, "style": {"kind": "linefill"}, "layout": layout})
+    _, _, info_ch, _ = raster.build_raster(buf.getvalue(), "small.png",
+                                           {"raster": {"pen_width_mm": 0.4}, "style": {"kind": "crosshatch"}, "layout": layout})
+    assert info_lf["work_px"]["h"] > 2000                 # ~287 mm ÷ 0,4 × 4,5 ≈ 3200, phóng từ 600
+    assert info_ch["work_px"]["h"] <= 720                 # kiểu khác giữ giới hạn phóng cũ (UPSCALE_TO_PX)

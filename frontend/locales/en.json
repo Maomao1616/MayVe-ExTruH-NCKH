@@ -377,7 +377,7 @@
   "drawing.preset.portrait": "Portrait",
   "drawing.preset.landscape": "Landscape",
   "drawing.hint.preset": "Pick the image type to fill the preprocessing and stroke fields, then retrace. Editing any field by hand goes back to Custom.",
-  "drawing.preprocess.help": "Resolution is computed from the drawing box and the pen width (long side ÷ pen × 2.0; Line + solid fill uses × 4.5, max 4000 px). SVG files ignore this group.",
+  "drawing.preprocess.help": "Resolution is computed from the drawing box and the pen width (long side ÷ pen × 2.0; Line + solid fill uses × 4.5, max 4000 px, and smoothly upscales smaller images so lettering is not distorted). SVG files ignore this group.",
   "drawing.suggest.button": "Suggest from image",
   "drawing.suggest.apply": "Apply suggestion",
   "drawing.suggest.applyColor": "Apply color option",

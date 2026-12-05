@@ -16,6 +16,7 @@ import numpy as np
 from . import edges, trace
 
 OVERSAMPLE_LINEFILL = 4.5        # số điểm ảnh trên mỗi bề rộng bút cho chế độ Nét + mảng (đủ mịn để đo bề rộng nét)
+UPSCALE_MAX_PX = 4000            # ảnh nhỏ được phóng (bicubic) tới đủ OVERSAMPLE_LINEFILL, cạnh dài tối đa chừng này (05/12: blueprint 857 px méo chữ)
 OPEN_RADIUS_PEN = 1.25           # bán kính đĩa Morphological Opening (× bút): nét dày hơn ~2,5 × bút mới thành mảng đặc (05/12: 0,78 -> 1,25, nét 1,3–2,5 × bút nay đi nét đôi)
 # --- 05/12/2026 (P11 "ý tưởng blueprint"): bỏ lưới nền, nét đôi giữ độ đậm, tô khối vùng xám, làm mượt nét mảnh ---
 GRID_MIN_LEN_MM = 20.0           # bỏ lưới nền: đường thẳng ngang/dọc liền dài ít nhất chừng này (mm) mới coi là lưới

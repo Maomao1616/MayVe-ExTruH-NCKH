@@ -3,7 +3,8 @@
 Thứ tự đã chốt (docs/06_THUAT_TOAN_XU_LY_ANH.md mục 4): EXIF + Image.draft -> cắt -> thu nhỏ -> xám.
 Ảnh lớn thì thu nhỏ về độ phân giải cần cho bút. Ảnh nhỏ chỉ được phóng nhẹ (nội suy mịn) tới
 UPSCALE_TO_PX cạnh dài để đường viền các vùng đậm nhạt không bị ô vuông; không bao giờ phóng quá mức đó
-(thêm điểm ảnh không thêm chi tiết). Hộp tham chiếu (kích thước khung vẽ thật) chỉ để tính độ phân giải.
+(thêm điểm ảnh không thêm chi tiết). Ngoại lệ (05/12/2026): kiểu Nét + mảng truyền `upscale_to` lớn hơn để phóng
+ảnh nhỏ (vd blueprint 857 × 1200) tới đủ 4,5 điểm ảnh / bút: nét chữ rộng 2–3 điểm ảnh rút xương bị méo, phóng mượt thì không. Hộp tham chiếu (kích thước khung vẽ thật) chỉ để tính độ phân giải.
 """
 from __future__ import annotations
 
@@ -58,7 +59,7 @@ def work_side_px(ref_long_mm: float, pen_mm: float, quality: str, override: int 
 
 
 def load(data: bytes, p, ref_w_mm: float, ref_h_mm: float, ctx=None, color: bool = False,
-         oversample: float = OVERSAMPLE) -> Raster:
+         oversample: float = OVERSAMPLE, upscale_to: int = UPSCALE_TO_PX) -> Raster:
     """`p` = tham số nhóm raster; (ref_w_mm, ref_h_mm) = hộp tham chiếu mà ảnh phải nằm gọn trong."""
     try:
         im = Image.open(io.BytesIO(data), formats=FORMATS)
@@ -89,7 +90,7 @@ def load(data: bytes, p, ref_w_mm: float, ref_h_mm: float, ctx=None, color: bool
     s = min(ref_w_mm / crop_px_w, ref_h_mm / crop_px_h)
     width_mm, height_mm = crop_px_w * s, crop_px_h * s
     side = work_side_px(max(width_mm, height_mm), p.pen_width_mm, p.quality, p.max_side_px,
-                        max(crop_px_w, crop_px_h, UPSCALE_TO_PX), oversample=oversample)
+                        max(crop_px_w, crop_px_h, upscale_to), oversample=oversample)
 
     try:
         if im.format == "JPEG":                           # giải mã nhỏ ngay từ đầu, rẻ RAM

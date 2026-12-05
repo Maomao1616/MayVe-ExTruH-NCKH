@@ -89,7 +89,8 @@ def build_raster(data: bytes, name: str, opts: dict, ctx=None):
     oversample = linefill.OVERSAMPLE_LINEFILL if sp.kind == "linefill" else raster_in.OVERSAMPLE
     step("read", 0.05, "Đọc ảnh")
     img = raster_in.load(data, rp, ref_w, ref_h, ctx, color=multi or wants_rgb or rp.subject_shape == "auto",
-                         oversample=oversample)
+                         oversample=oversample,
+                         upscale_to=linefill.UPSCALE_MAX_PX if sp.kind == "linefill" else raster_in.UPSCALE_TO_PX)
     step("tone", 0.2, "Chỉnh sắc độ")
     dark = tone.apply_subject(tone.darkness(img.gray, rp, sp, ctx, img.width_mm / img.gray.shape[1]), rp, img.rgb, warnings)
     step("style", 0.3, "Tạo nét")
