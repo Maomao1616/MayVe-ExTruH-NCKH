@@ -1,6 +1,6 @@
 # P11 — Chế độ "Nét + mảng" (`linefill`) cho ảnh kỹ thuật, blueprint và Tab Beta PDF (04/12/2026)
 
-> **Ngày tạo:** 04/12/2026 · **Cập nhật:** 04/12/2026
+> **Ngày tạo:** 04/12/2026 · **Cập nhật:** 05/12/2026
 > Trạng thái: 🟡 **Chặng 1A + 1B đã viết mã và test tự động xong** (chưa `git commit`); chờ chủ dự án chạy thử bằng ảnh thật / in giấy chốt hệ số tô; Chặng 2 (2–4 bút màu) để giai đoạn sau.
 
 ## Mục tiêu
@@ -137,3 +137,16 @@ Tách hoàn toàn khỏi giao diện và khỏi `raster.py` để cả **Tab T�
 ## Xong khi
 - **Chặng 1 hoàn thành hoàn toàn khi:** *(mã & test tự động ✅ 04/12/2026)* + có kết quả thử trên ảnh chiếc xe / sơ đồ và in thử 1 vùng nhỏ trên giấy chốt hằng số tô (chép kết quả sang `docs/06`, `docs/05`, `docs/10`).
 - **Chặng 2 hoàn thành khi:** chế độ *Nét + mảng* hỗ trợ tách 2–4 bút màu ở độ phân giải đầy đủ, xuất từng tệp G-code theo màu bút và có test tương ứng.
+
+## Kiểm lại 05/12/2026 (Claude, đọc diff `b47daa6` + `a2f1388`, chạy thử lõi)
+- **Không thấy lỗi.** Tích hợp khớp: `raster.py` tắt nối nét (`bridge`) và viền phủ cho `linefill`, bỏ chia màu kèm cảnh báo `palette_ignored`; `drawing.js` truyền `OVERSAMPLE_LINEFILL` cho `prepareForUpload` (giá trị `undefined` rơi về mặc định 2,0 khi không phải `linefill`); Beta PDF dịch tọa độ `box.x0/y0` đúng như `text.skeleton_strokes` cũ (bản cũ cũng trả tọa độ trang).
+- **Chạy thử `mask_to_strokes`, bút 0,4, `OVERSAMPLE` 4,5 (11,25 px/mm), mặt nạ tổng hợp:** vuông đặc 10 mm → đồng tâm 15 nét / gạch 41 nét, **không có mẩu xương thừa ở góc mảng**; khung 0,3 mm + tròn đặc + chữ "ABC 123" → 41 nét, 0,13 s; A4 lưới 10 mm + 12 tròn đặc (3341 × 2362 px) → 874 nét, 16,6 m mực, **1,7 s**. (Lần gọi đầu 4,4 s là thời gian nạp `skimage`/`shapely`.)
+- **Chưa thử:** ảnh thật, in giấy; bút 0,2 (cạnh dài chạm trần 4000 px từ khung ~180 mm) chưa đo thời gian.
+- Test 05/12: backend `777 passed`, frontend `80 passed`.
+
+## Thử thật 05/12 (ảnh blueprint Lamborghini Huracán, A4, chủ dự án: "tạm ok") và ý tưởng tiếp (chờ duyệt, chưa làm)
+- **Thấy trên ảnh xem trước:** đường, chữ, mũi tên kích thước, mảng đặc nhỏ ra đúng. **Lỗi rõ nhất:** lưới ô nền xám nhạt của ảnh gốc bị lấy thành **gạch đứt quãng** chạy ngang dọc khắp tờ (ngưỡng Otsu cắt ngang độ xám của lưới, đoạn nào đậm hơn thì thành nét). Chữ nhỏ hơi răng cưa (rút xương ở 11 px/mm, `APPROX_EPS_MM` 0,025 giữ cả bậc điểm ảnh).
+- **Ý 1 — bỏ lưới nền:** tìm đường thẳng dài gần như cả bề ngang / dọc, mảnh, nhạt, cách đều (lọc hình thái bằng nhân đường thẳng dài), bỏ khỏi mặt nạ trước khi rút xương; nét thật của xe giao với lưới không bị cắt vì chỉ bỏ phần nhạt hơn nét. Một ô bật / tắt "Bỏ lưới nền".
+- **Ý 2 — giữ độ đậm nét (nét khối):** blueprint có 2–3 cỡ nét (viền ngoài dày, chi tiết mảnh). Hiện nét dày 1–1,56 × bút vẫn đi 1 đường như nét mảnh. Đề xuất: nét dày 1,3–2,5 × bút vẽ **2 đường song song lệch ±¼ bút** (viền đậm lên, không thành mảng tô), dày hơn nữa mới tô đặc như cũ.
+- **Ý 3 — tô khối vùng kín (cảm giác 3D):** vùng kín lớn tối vừa (kính, lốp, khe gió) tô **gạch thưa** theo độ xám gốc thay vì bỏ trắng hoặc tô đặc; mặt nạ "xám vừa" = giữa ngưỡng giấy và ngưỡng mực. Đây là bước nối sang kiểu "Khối" của kế hoạch thuật toán.
+- **Ý 4 — làm mượt chữ:** nét mảnh ngắn (chữ) làm mượt Chaikin 1–2 lượt nhưng giữ góc nhọn > 60°.

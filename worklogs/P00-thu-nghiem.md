@@ -1,6 +1,6 @@
 # P00 — Bài thử trên giấy, máy và mạng (danh sách cần thử)
 
-> **Ngày tạo:** 29/11/2026 (chuyển từ docs/11) · **Cập nhật:** 04/12/2026
+> **Ngày tạo:** 29/11/2026 (chuyển từ docs/11) · **Cập nhật:** 05/12/2026
 > Phiếu gốc, đi cùng [P00-viec-can-lam.md](P00-viec-can-lam.md). **Chuyển từ `docs/11` ngày 29/11/2026**: danh sách bài cần thử là việc làm nên ở đây; **cách đo, thang tông, bảng công cụ, số mô phỏng** vẫn ở [docs/11](../docs/11_THU_NGHIEM.md) (kiến thức, dữ liệu).
 > ✅ đã chốt · ⏳ chưa làm · 🧪 mới thử một phần. Mẫu gửi kết quả: [docs/11](../docs/11_THU_NGHIEM.md) mục 8. Kết quả thử máy: [docs/02](../docs/02_PHAN_CUNG_MAY.md) mục 6.
 > **Cách dùng:** làm từ trên xuống → chép mẫu, điền số, gửi kèm ảnh. Không phải sửa mã; AI đọc ảnh và số rồi chỉnh. Xong bài nào thì tick ở đây, số chốt chép sang `docs/02` hoặc `docs/06`.
@@ -24,7 +24,7 @@ Tổng quát: bút **UM-100**, giấy Ivory 250 g/m² mặt bóng, A4; ghi ở g
 | A4 | **Chân dung ảnh thật** | preset **Chân dung**, **không** tích Chất lượng tối đa (chủ dự án 22/11: bỏ giới hạn trông chia mảng, kém mịn hơn) | mắt, mũi, môi rõ và mịn chưa |
 | A5 | **Xoắn ốc mới** | một ảnh bất kỳ, kiểu **Xoắn ốc** | nhận ra hình không (bản cũ chỉ ra vòng tròn); mực bết ở chỗ đậm không |
 | A6 | **Bản vẽ kỹ thuật** | preset **Bản vẽ kỹ thuật**, ảnh sơ đồ hoặc đen trắng | nét gạch mảnh, vạch chia, chữ có giữ không |
-| A7 | **Tờ tông 3 bản mới** | **Thang tông** ([docs/11](../docs/11_THU_NGHIEM.md) mục 2): Đan chéo + Chất lượng tối đa · Đường dòng + Chất lượng tối đa · Xoắn ốc; A6 mỗi tờ, thấy đủ 3 ô mốc đen | 5 bậc cách đều chưa; ô 0,05–0,35 của đường dòng đã tách tông chưa. Gửi ảnh gốc, AI đo bằng `tools/doc_thang_tong.py` |
+| A7 | **Tờ tông 3 bản mới** 🧪 05/12 | **Thang tông** ([docs/11](../docs/11_THU_NGHIEM.md) mục 2): Đan chéo + Chất lượng tối đa · Đường dòng + Chất lượng tối đa · Xoắn ốc; A6 mỗi tờ, thấy đủ 3 ô mốc đen | 5 bậc cách đều chưa; ô 0,05–0,35 của đường dòng đã tách tông chưa. Gửi ảnh gốc, AI đo bằng `tools/doc_thang_tong.py`. **05/12 (Marvy 0.2):** nét đơn thật `0,45 mm`, gạch đặc `0,50–0,55 mm`; thang tông `Đan chéo` + Chất lượng tối đa chưa đơn điệu (ô 15 bết `1,091`), chưa sửa `TONE_CURVES` — xem [P12](P12-hieu-chinh-but-marvy-02-05-12.md) |
 | A8 | **Vùng chủ thể** | ảnh có nền rối, khoanh elip, nền còn 50 % | nền thưa đủ để chủ thể nổi; mép vùng không lộ vòng |
 | A9 | **Tách mực 3 bút** (22/11) | ảnh có màu rõ (bông hoa đỏ, tóc tối): Palette = **Tách mực theo bộ bút**, bộ **Đen + đỏ + navy**, kiểu **Đường dòng** hoặc **Sóng điều biên**, A5; bút đỏ UB-155, xanh UM-100 (thay navy), đen Micron — hoặc bộ mới UM-151 đen 0,28 + prussian blue 0,38 (nhập nét đo vào ô "Nét bút 1–3"); vẽ đỏ → xanh → đen, đổi bút giữa các tệp G-code | màu có ra đúng không (hoa đỏ, tóc xanh đậm); ba lớp có khớp nhau không; bút khác bề rộng nét có làm lớp nào đậm lệch |
 
