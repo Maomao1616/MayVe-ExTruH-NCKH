@@ -1,6 +1,6 @@
 # P10 — Ổn định cầu nối ESP32-S3 và cho phép Tiếp tục ngay từ trạng thái Hold (04/12/2026)
 
-> **Ngày tạo:** 04/12/2026 · **Cập nhật:** 04/12/2026
+> **Ngày tạo:** 04/12/2026 · **Cập nhật:** 05/12/2026
 > Trạng thái: 🟡 Phần mềm + mã nguồn firmware `0.4-2026-12-04` đã sửa (đã commit `e510dbc`); chờ chủ dự án nối thêm dây GND trực tiếp từ Mini560 sang ESP32-S3, biên dịch + nạp ESP và thử lại trên mạch thật.
 
 ## Mục tiêu
@@ -41,3 +41,24 @@
 ## Xong khi
 - Toàn bộ test tự động backend + frontend qua.
 - Chủ dự án đã nối lại dây GND Mini560 ↔ ESP32-S3, nạp `firmware/esp/esp.ino` bản `0.4-2026-12-04`, xác nhận chạy thật ổn định (không còn `brownout` và bấm Tiếp tục từ `Hold` chạy trơn tru) rồi ghi kết quả vào đây và cập nhật `docs/07` / `P00`.
+
+## Kiểm lại 05/12/2026 (Claude, đọc diff `e510dbc` + 24 tệp `data/job_logs/20261204-*`)
+- **Nhật ký gốc buổi sáng 04/12 đã mất trên đĩa:** `data/server-loi.txt` bị ghi đè mỗi lần bật lại phần mềm, chỉ giữ một bản trước (`server-loi.truoc.txt`); lúc kiểm cả hai chỉ còn log tối 04/12. Bản trích dưới đây do agent Antigravity chép từ lúc đọc tệp ngày 04/12 (chủ dự án dán lại 05/12). Dòng `error:` UART1 của 10 job `failed` **không có trong bản trích** (mã lỗi chưa biết). **Đã sửa 05/12:** `launcher/start.ps1` chép thêm mỗi bản log cũ vào `data\nhat_ky\server-loi-<ngày giờ>.txt`, giữ 30 bản.
+- **Trích log ESP 04/12 (giờ máy chủ):**
+  ```text
+  08:57:50 ESP event: boot fw=0.3-2026-11-29 reset=panic
+  08:58:57 ESP event: boot fw=0.3-2026-11-29 reset=brownout
+  09:09:50 ESP event: boot fw=0.3-2026-11-29 reset=brownout      (09:09:56 link lost -> Job #1 link_lost)
+  11:16:24 ESP event: server lost -> feed hold age=6001ms         (Job #20)
+  11:19:27 boot reset=poweron · 11:19:31 wifi up ssid=<hotspot điện thoại> rssi=-38
+  11:21:51 server lost -> feed hold age=6001ms
+  11:21:57..11:22:25 ws disconnected 'Connection lost' rồi 4 lần 'TCP connection cleanup', silent 12 -> 40 s, rssi -22..-30
+  11:22:39 server lost -> feed hold · 11:23:47..11:24:04 ws disconnected, silent 6,8 -> 23,5 s
+  11:33:57 boot reset=poweron · 11:34:01 wifi up ssid=<Wi-Fi nhà/trường> rssi=-59 · 11:35:11 ws disconnected reason='' silent=66935ms
+  ```
+- **Đọc thêm từ bản trích (Claude):** `reset=panic` là **chương trình ESP bị lỗi rồi tự khởi động lại**, khác `brownout` (sụt nguồn) — dây GND không giải thích được lần này; chưa có dấu vết nguyên nhân (cần log Serial lúc panic). Từ 11:19, sóng rất mạnh mà WebSocket vẫn đứt, ESP thử lại 7 s một lần đều hỏng: đường Internet từ điện thoại / Cloudflare tới ESP hỏng, **không phải sóng Wi-Fi**; lúc 11:33 ESP vừa khởi động lại vẫn lặng 67 s, nên không phải ESP treo dần. Job #21, #22 hỏng sau 0,5–0,7 s ở trạng thái `Idle` với `acked = 4001` (đúng cửa sổ nạp trước), khớp nghi vấn ALARM lúc bắt đầu, không phải đường truyền.
+- **Mã backend đúng:** thứ tự khóa `MachineService._lock → JobRunner._cond → EspLink._lock` giữ một chiều (`job_executed` không lấy `_lock`, `machine.py:287`); `abort("reset")` tính `executed` ngay trong `_record_stop` (`job.py:239`) **trước** `write_realtime`, nên điểm dừng giữ đúng số dòng; `_done = max(...)` ở `esp_link.py:348` nên `jobDone = 0` từ ESP không kéo lùi số đã chạy.
+- **`MKS_RX_BYTES` 128 → 80 chưa có số đo ủng hộ:** đọc CSV, `bf_rx` lúc máy chạy dưới 40 byte chỉ ở **≤ 0,1 %** số mẫu (thấp nhất 23–36 ở vài job, nhiều job thấp nhất 92–128); job #9 và #11 lỗi khi `bf_rx` không xuống dưới 128 → lỗi `error:` **không trùng** lúc bộ đệm MKS gần đầy. Hạ 80 an toàn nhưng có thể giảm tốc độ đẩy lệnh ở bản vẽ nét ngắn dày (2–3 dòng trên đường thay vì 3–5); đo lại `starved_pct` sau khi nạp (`tools/doc_log_chay.py`). Nghi vấn chính vẫn là dây GND / nhiễu (chưa kiểm).
+- **Bẫy tiềm ẩn ở `pump()` (`esp.ino:208`):** dòng dài hơn `MKS_RX_BYTES − 1` (nay **79** ký tự, trước 127) không bao giờ được gửi, kho ESP kẹt. G-code tạo từ tab vẽ dài nhất **45** ký tự (đo 16 tệp `data/drafts`), nên bản vẽ không chạm; lệnh tay / cấu hình dài thì có thể. **Đã sửa 05/12 (chủ dự án duyệt):** `esp.ino:208-209` cho gửi dòng dài khi `flCount == 0` (không còn dòng nào chờ `ok`, cách Grbl); `FW_VERSION` → `0.4-2026-12-05`. Chưa biên dịch, chưa nạp.
+- CSV: khoảng lặng báo cáo lớn nhất 2,5 s (#19), 3,0 s (#20), 4,4 s (#23); các job `failed` đều dừng khi máy đang `Run`.
+- Test 05/12: backend `777 passed`, frontend `80 passed`. ESP chưa biên dịch / nạp.

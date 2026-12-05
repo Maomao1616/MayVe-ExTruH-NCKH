@@ -29,7 +29,7 @@
 #include "chung_chi.h"         // chung chi goc CONG KHAI de xac minh may chu (sinh boi build.ps1 -Certs)
 
 // ---------------- Thong so (doi o day, ghi ly do) ----------------
-#define FW_VERSION       "0.4-2026-12-04"
+#define FW_VERSION       "0.4-2026-12-05"
 #define MKS_TX_PIN       17      // ESP TX -> MKS IO19 (RX cua MKS). P01 muc 2.2: kiem so do bo ESP truoc khi han
 #define MKS_RX_PIN       18      // ESP RX <- MKS IO23 (TX cua MKS, do 3,3 V ngay 28/11)
 #define MKS_BAUD         115200  // khop `uart1: baud` trong cau hinh MKS
@@ -205,7 +205,8 @@ static void pump() {
       jobStreaming = true;
     }
     uint16_t bytes = strlen(s.text) + 1;
-    if (flBytes + bytes > MKS_RX_BYTES) return;
+    // 05/12: dong dai hon MKS_RX_BYTES van gui khi khong con dong nao dang cho `ok` (cach Grbl), tranh ket kho
+    if (flCount > 0 && flBytes + bytes > MKS_RX_BYTES) return;
     MKS.print(s.text); MKS.print('\n');
     Flight &f = inflight[(flHead + flCount) % INFLIGHT_MAX];
     f.n = s.n; f.kind = s.kind; f.bytes = bytes;

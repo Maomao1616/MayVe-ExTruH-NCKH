@@ -92,7 +92,16 @@ if (-not (Test-Port $port)) {
   # giua dem khong duoc lam mat). Loi (tep dang bi khoa...) thi bo qua.
   try {
     $old = Join-Path $root "data\server-loi.txt"
-    if ((Test-Path $old) -and ((Get-Item $old).Length -gt 0)) { Move-Item $old (Join-Path $root "data\server-loi.truoc.txt") -Force }
+    if ((Test-Path $old) -and ((Get-Item $old).Length -gt 0)) {
+      # 05/12/2026: them ban luu theo ngay gio (data\nhat_ky\server-loi-yyyyMMdd-HHmmss.txt, giu 30 ban moi nhat):
+      # .truoc chi giu 1 lan nen bat lai 2 lan trong ngay la mat log ESP buoi sang (P10).
+      $arch = Join-Path $root "data\nhat_ky"
+      if (-not (Test-Path $arch)) { New-Item -ItemType Directory -Path $arch | Out-Null }
+      $stamp = (Get-Item $old).LastWriteTime.ToString("yyyyMMdd-HHmmss")
+      Copy-Item $old (Join-Path $arch "server-loi-$stamp.txt") -Force
+      Get-ChildItem $arch -Filter "server-loi-*.txt" | Sort-Object Name -Descending | Select-Object -Skip 30 | Remove-Item -Force
+      Move-Item $old (Join-Path $root "data\server-loi.truoc.txt") -Force
+    }
   } catch {}
   $proc = Start-Process $python -PassThru -WindowStyle Hidden -WorkingDirectory (Join-Path $root "backend") `
     -ArgumentList "-m","uvicorn","app.main:app","--host","0.0.0.0","--port",$port,"--no-access-log","--log-level","warning","--reload","--reload-dir","app" `
