@@ -144,7 +144,8 @@ Tách hoàn toàn khỏi giao diện và khỏi `raster.py` để cả **Tab T�
 - **Chưa thử:** ảnh thật, in giấy; bút 0,2 (cạnh dài chạm trần 4000 px từ khung ~180 mm) chưa đo thời gian.
 - Test 05/12: backend `777 passed`, frontend `80 passed`.
 
-## Thử thật 05/12 (ảnh blueprint Lamborghini Huracán, A4, chủ dự án: "tạm ok") và ý tưởng tiếp (chờ duyệt, chưa làm)
+## Thử thật 05/12 (ảnh blueprint Lamborghini Huracán, A4, chủ dự án: "tạm ok") và ý tưởng tiếp — ✅ 05/12 đã làm cả 4 ý (chủ dự án duyệt), chưa commit, chờ thử ảnh thật; số đo và hằng số ở [docs/06](../docs/06_THUAT_TOAN_XU_LY_ANH.md) mục 9.2 bước 5
+- Khác ý ban đầu: ý 1 dùng top-hat + chiếu cột/hàng (lưới bị nét xe cắt vụn thành đoạn < 20 mm, đường dài không bắt được); điểm lưới thay bằng độ xám nền. Ý 3 bật thì ngưỡng mực nâng lên 0,55 (Otsu tự hạ ngưỡng khi ảnh ít xám, làm vùng xám thành mảng đặc). Ý 2 kéo ngưỡng mảng đặc từ 1,56 lên 2,5 × bút.
 - **Thấy trên ảnh xem trước:** đường, chữ, mũi tên kích thước, mảng đặc nhỏ ra đúng. **Lỗi rõ nhất:** lưới ô nền xám nhạt của ảnh gốc bị lấy thành **gạch đứt quãng** chạy ngang dọc khắp tờ (ngưỡng Otsu cắt ngang độ xám của lưới, đoạn nào đậm hơn thì thành nét). Chữ nhỏ hơi răng cưa (rút xương ở 11 px/mm, `APPROX_EPS_MM` 0,025 giữ cả bậc điểm ảnh).
 - **Ý 1 — bỏ lưới nền:** tìm đường thẳng dài gần như cả bề ngang / dọc, mảnh, nhạt, cách đều (lọc hình thái bằng nhân đường thẳng dài), bỏ khỏi mặt nạ trước khi rút xương; nét thật của xe giao với lưới không bị cắt vì chỉ bỏ phần nhạt hơn nét. Một ô bật / tắt "Bỏ lưới nền".
 - **Ý 2 — giữ độ đậm nét (nét khối):** blueprint có 2–3 cỡ nét (viền ngoài dày, chi tiết mảnh). Hiện nét dày 1–1,56 × bút vẫn đi 1 đường như nét mảnh. Đề xuất: nét dày 1,3–2,5 × bút vẽ **2 đường song song lệch ±¼ bút** (viền đậm lên, không thành mảng tô), dày hơn nữa mới tô đặc như cũ.

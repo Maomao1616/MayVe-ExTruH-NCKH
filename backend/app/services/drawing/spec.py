@@ -130,6 +130,8 @@ STYLE = (
     Param("outline_xdog", "bool", False),                             # kiểu Nét viền: ranh giới mảng bằng XDoG thay Canny (lớp viền phủ lên kiểu tô luôn dùng XDoG)
     Param("linefill_fill", "choice", "concentric", choices=("concentric", "hatch")), # Nét + mảng: tô mảng dày bằng vòng đồng tâm hay gạch song song kín
     Param("linefill_color", "choice", "mono", choices=("mono", "color_mono")),       # Nét + mảng: đơn sắc (mono) hay ảnh màu -> 1 bút đen (color_mono)
+    Param("linefill_degrid", "bool", False),                          # Nét + mảng: bỏ lưới nền nhạt (blueprint, giấy kẻ ô), linefill.grid_mask (05/12/2026)
+    Param("linefill_shade", "bool", False),                           # Nét + mảng: tô khối vùng xám vừa bằng gạch thưa, linefill.shade_strokes (05/12/2026)
     Param("levels", "int", 5, 3, 8),                                  # số mức sáng tối (chế độ Bỏ giới hạn luôn dùng 8)
     Param("angle", "float", 45.0, 0, 179, unit="°"),
     Param("spacing_mm", "float", None, 0.1, 20, unit="mm"),

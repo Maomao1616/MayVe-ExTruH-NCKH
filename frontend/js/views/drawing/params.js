@@ -73,6 +73,8 @@ const FIELDS = [
     ["style-xdog", "style", "outline_xdog", "bool"],
     ["style-linefill-fill", "style", "linefill_fill", "str"],
     ["style-linefill-color", "style", "linefill_color", "str"],
+    ["style-linefill-degrid", "style", "linefill_degrid", "bool"],
+    ["style-linefill-shade", "style", "linefill_shade", "bool"],
     ["palette-mode", "palette", "mode", "str"],
     ["palette-colors", "palette", "colors", "int"],
     ["palette-ink-set", "palette", "ink_set", "str"], ["palette-ink-boost", "palette", "ink_boost", "num"],
@@ -282,7 +284,7 @@ export function syncVisibility() {
     if (overlay) overlay.hidden = outlineOnly || linefillOnly;
     const detail = $("style-outline-detail")?.closest("label");
     if (detail) detail.hidden = linefillOnly || !(outlineOnly || $("style-outline")?.checked);
-    for (const id of ["style-linefill-fill", "style-linefill-color"]) {
+    for (const id of ["style-linefill-fill", "style-linefill-color", "style-linefill-degrid", "style-linefill-shade"]) {
         const lf = $(id)?.closest("label");
         if (lf) lf.hidden = !linefillOnly;
     }

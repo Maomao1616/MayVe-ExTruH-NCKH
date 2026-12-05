@@ -556,11 +556,19 @@ def linefill_style(f: Field, style, pen_mm: float, ctx=None, angle: float | None
     """Nét + mảng (linefill.py): nét mảnh đi 1 đường giữa cắm khít biên mảng + mảng dày co w/2 tô đặc kín."""
     color_mode = getattr(style, "linefill_color", "mono")
     fill_mode = getattr(style, "linefill_fill", "concentric")
-    mask = linefill.build_mask(f.dark, f.rgb, color_mode)
+    dark, grid = f.dark, None
+    if getattr(style, "linefill_degrid", False):              # bỏ lưới nền blueprint (linefill.remove_grid)
+        px = f.width_mm / f.w
+        dark, grid = linefill.remove_grid(f.dark, int(round(linefill.GRID_MIN_LEN_MM / px)),
+                                          int(round(linefill.GRID_MAX_WIDTH_MM / px)))
+    shade = getattr(style, "linefill_shade", False)            # tô khối vùng xám (linefill.shade_strokes)
+    mask = linefill.build_mask(dark, f.rgb, color_mode, grid=grid, min_dark=linefill.SHADE_INK_MIN if shade else 0.0)
     if ctx:
         ctx.check()
+    shade_dark = dark if shade else None
     return linefill.mask_to_strokes(mask, f.width_mm, f.height_mm, pen_mm, fill_mode=fill_mode,
-                                    angle_deg=style.angle if angle is None else angle, ctx=ctx)
+                                    angle_deg=style.angle if angle is None else angle, ctx=ctx,
+                                    shade_dark=shade_dark)
 
 
 # === Điểm vào cho raster.py ===============================================================================================

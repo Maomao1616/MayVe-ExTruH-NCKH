@@ -16,7 +16,23 @@ import numpy as np
 from . import edges, trace
 
 OVERSAMPLE_LINEFILL = 4.5        # số điểm ảnh trên mỗi bề rộng bút cho chế độ Nét + mảng (đủ mịn để đo bề rộng nét)
-OPEN_RADIUS_PEN = 0.78           # bán kính đĩa Morphological Opening (× bút): nét dày hơn ~1,56 × bút mới thành mảng đặc (giữ chữ nhỏ/đậm đi 1 nét)
+OPEN_RADIUS_PEN = 1.25           # bán kính đĩa Morphological Opening (× bút): nét dày hơn ~2,5 × bút mới thành mảng đặc (05/12: 0,78 -> 1,25, nét 1,3–2,5 × bút nay đi nét đôi)
+# --- 05/12/2026 (P11 "ý tưởng blueprint"): bỏ lưới nền, nét đôi giữ độ đậm, tô khối vùng xám, làm mượt nét mảnh ---
+GRID_MIN_LEN_MM = 20.0           # bỏ lưới nền: đường thẳng ngang/dọc liền dài ít nhất chừng này (mm) mới coi là lưới
+GRID_LOW = 0.04                  # độ đậm thấp nhất còn tính là một phần đường lưới
+GRID_MAX_DARK = 0.90             # điểm lưới đậm hơn mức này (nét mực thật) thì giữ; nét thật cắt qua lưới không bị đứt
+GRID_PROJ_FRAC = 0.5             # cột / hàng có điểm nhô (top-hat) trên >= chừng này chiều cao / ngang ảnh = đường lưới (bắt cả lưới bị nét xe cắt vụn)
+GRID_MAX_WIDTH_MM = 0.6          # đường lưới mảnh hơn chừng này; vùng xám rộng hơn (kính, bóng) không bị coi là lưới
+STRAND_MIN_PEN = 1.3             # nét dày từ 1,3 × bút (tới ngưỡng mảng đặc) vẽ nhiều đường song song để giữ độ đậm nét
+STRAND_STEP_PEN = 0.8            # khoảng cách hai đường song song kề nhau (× bút): chồng mép 20 % như vòng đồng tâm
+SMOOTH_PASSES = 2                # làm mượt Chaikin nét mảnh (chữ, đường cong) cho hết răng cưa điểm ảnh; 0 = tắt
+SMOOTH_DP_PX = 0.7               # trước khi làm mượt: gộp bậc thang điểm ảnh (approxPolyDP, điểm ảnh)
+SHARP_DEG = 50.0                 # đỉnh gấp hơn chừng này (độ) giữ nguyên góc nhọn, không làm tròn
+SHADE_INK_MIN = 0.55             # tô khối bật: chỉ chỗ đậm từ mức này mới là mực (nét / mảng đặc), xám nhạt hơn để gạch thưa
+SHADE_MIN = 0.12                 # tô khối: vùng xám có độ đậm từ mức này (dưới ngưỡng mực) mới gạch
+SHADE_OPEN_PEN = 1.5             # tô khối: bỏ viền xám mỏng quanh nét (khử răng cưa) bằng opening bán kính này (× bút)
+SHADE_MIN_AREA_MM2 = 4.0         # tô khối: bỏ vùng xám nhỏ hơn chừng này
+SHADE_LEVELS = (0.15, 0.3, 0.45, 0.6)   # tô khối: độ phủ gạch được làm tròn về các mức này (gom vùng để tính nhanh)
 INSET_PEN = 0.5                  # co biên mảng đặc vào trong đúng nửa bề rộng bút (mm) để mực chạm đúng viền ảnh
 CONCENTRIC_STEP_PEN = 0.80       # bước co vòng đồng tâm kế tiếp (× bút): 0,80 ≈ chồng mép 20 % cho kín mực
 HATCH_STEP_PEN = 0.80            # khoảng cách gạch song song tô đặc (× bút)
@@ -31,14 +47,43 @@ OTSU_MAX_THR = 192               # chặn trên ngưỡng Otsu (0..255)
 MAX_CONCENTRIC_RINGS = 200       # giới hạn vòng lặp co vào trong chống kẹt với kích thước lớn
 
 
-def build_mask(dark: np.ndarray, rgb: np.ndarray | None = None, color_mode: str = "mono") -> np.ndarray:
-    """Ảnh độ đậm `dark` (0..1, 1 = mực) [+ `rgb`] -> mặt nạ bool. `color_mode`: 'mono' | 'color_mono'."""
+def remove_grid(dark: np.ndarray, len_px: int, thick_px: int) -> tuple[np.ndarray, np.ndarray]:
+    """Bỏ lưới nền: (độ đậm đã bỏ lưới, mặt nạ điểm lưới).
+
+    Lưới = phần nhô lên khỏi nền xám quanh nó (top-hat, nhân vuông thick_px: đường mảnh hơn thick_px mới nổi lên)
+    tạo thành đường ngang / dọc liền dài >= len_px, và nhạt hơn GRID_MAX_DARK (nét mực thật cắt qua lưới giữ nguyên).
+    Điểm lưới được thay bằng độ xám NỀN (không xóa trắng) nên lưới chạy qua vùng xám (kính, bóng) không để lại vệt."""
+    empty = np.zeros(dark.shape, dtype=bool)
+    if dark.size == 0 or len_px < 3:
+        return dark, empty
+    k = cv2.getStructuringElement(cv2.MORPH_RECT, (max(2, thick_px), max(2, thick_px)))
+    d32 = dark.astype(np.float32)
+    bg = cv2.morphologyEx(d32, cv2.MORPH_OPEN, k)
+    cand = ((d32 - bg) >= GRID_LOW).astype(np.uint8)
+    h = cv2.morphologyEx(cand, cv2.MORPH_OPEN, np.ones((1, len_px), np.uint8))
+    v = cv2.morphologyEx(cand, cv2.MORPH_OPEN, np.ones((len_px, 1), np.uint8))
+    # lưới bị nét hình cắt vụn (đoạn < len_px): nhận theo cả cột / hàng (lệch 1 điểm ảnh vẫn tính)
+    proj = np.zeros_like(cand)
+    proj[:, cv2.dilate(cand, np.ones((1, 3), np.uint8)).mean(axis=0) >= GRID_PROJ_FRAC] = 1
+    proj[cv2.dilate(cand, np.ones((3, 1), np.uint8)).mean(axis=1) >= GRID_PROJ_FRAC, :] = 1
+    lines = cv2.dilate(h | v | proj, np.ones((3, 3), np.uint8)) > 0   # lấy cả viền khử răng cưa của đường lưới
+    grid = lines & (cand > 0) & (dark < GRID_MAX_DARK)
+    if not grid.any():
+        return dark, empty
+    return np.where(grid, bg, d32).astype(dark.dtype, copy=False), grid
+
+
+def build_mask(dark: np.ndarray, rgb: np.ndarray | None = None, color_mode: str = "mono",
+               grid: np.ndarray | None = None, min_dark: float = 0.0) -> np.ndarray:
+    """Ảnh độ đậm `dark` (0..1, 1 = mực) [+ `rgb`] -> mặt nạ bool. `color_mode`: 'mono' | 'color_mono'.
+    `dark` đã bỏ lưới (remove_grid) thì truyền kèm `grid` để chế độ màu cũng bỏ các điểm lưới đó.
+    min_dark: ngưỡng mực thấp nhất (0..1), dùng khi tô khối để vùng xám không thành mảng đặc."""
     if dark.size == 0:
         return np.zeros(dark.shape, dtype=bool)
     u8 = np.clip(dark * 255.0, 0, 255).astype(np.uint8)
     if float(dark.max()) >= 0.2:
         thr, _ = cv2.threshold(u8, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
-        thr = max(OTSU_MIN_THR, min(OTSU_MAX_THR, int(thr)))
+        thr = max(OTSU_MIN_THR, min(OTSU_MAX_THR, int(thr)), int(round(min_dark * 255)))
         dark_mask = u8 >= thr
     else:
         dark_mask = np.zeros(dark.shape, dtype=bool)
@@ -55,7 +100,10 @@ def build_mask(dark: np.ndarray, rgb: np.ndarray | None = None, color_mode: str 
         ], axis=0)
         bg_lab = np.median(border, axis=0)
         dist = np.linalg.norm(lab - bg_lab, axis=-1)
-        return (dist >= COLOR_DELTA_E) | dark_mask
+        color = dist >= COLOR_DELTA_E
+        if grid is not None:
+            color &= ~grid
+        return color | dark_mask
     return dark_mask
 
 
@@ -148,11 +196,11 @@ def _collect_lines(geom, reverse: bool, out: list[list[tuple[float, float]]]) ->
         out.extend(segs)
 
 
-def _hatch_geometry(geom, pen_mm: float, angle_deg: float) -> list[list[tuple[float, float]]]:
+def _hatch_geometry(geom, pen_mm: float, angle_deg: float, step: float | None = None) -> list[list[tuple[float, float]]]:
     from shapely.geometry import LineString
 
-    step = HATCH_STEP_PEN * pen_mm
-    inner = geom.buffer(-0.6 * step, join_style="mitre", mitre_limit=2.5)
+    step = HATCH_STEP_PEN * pen_mm if step is None else step
+    inner = geom.buffer(-min(0.6 * step, 0.6 * pen_mm), join_style="mitre", mitre_limit=2.5)
     if inner.is_empty:
         return []
     a = math.radians(angle_deg)
@@ -210,32 +258,120 @@ def fill_solid_geometry(geom, pen_mm: float, fill_mode: str = "concentric",
     return strokes
 
 
-def _trace_thin_skeleton(skel: np.ndarray, px_x: float, px_y: float) -> list[list[tuple[float, float]]]:
-    """Dò đường mảnh từ skeleton, giữ nguyên góc sắc (approxPolyDP), không làm mượt Gauss nặng."""
+def _chaikin(run: np.ndarray, passes: int) -> np.ndarray:
+    """Làm mượt Chaikin, giữ nguyên hai đầu."""
+    for _ in range(passes):
+        if len(run) < 3:
+            return run
+        a, b = run[:-1], run[1:]
+        cut = np.empty((2 * len(a), 2), dtype=np.float32)
+        cut[0::2] = 0.75 * a + 0.25 * b
+        cut[1::2] = 0.25 * a + 0.75 * b
+        run = np.concatenate([run[:1], cut[1:-1], run[-1:]])
+    return run
+
+
+def _smooth_px(p: np.ndarray) -> np.ndarray:
+    """Đường điểm ảnh -> bỏ bậc thang (approxPolyDP) -> làm mượt Chaikin từng đoạn giữa các góc nhọn (> SHARP_DEG)."""
+    if len(p) > 2:
+        p = cv2.approxPolyDP(p.reshape(-1, 1, 2), SMOOTH_DP_PX, False).reshape(-1, 2).astype(np.float32)
+    if SMOOTH_PASSES <= 0 or len(p) < 3:
+        return p
+    d = np.diff(p, axis=0)
+    ang = np.degrees(np.abs(np.arctan2(d[1:, 0] * d[:-1, 1] - d[1:, 1] * d[:-1, 0], (d[1:] * d[:-1]).sum(axis=1))))
+    keep = [0] + [i + 1 for i in np.nonzero(ang > SHARP_DEG)[0]] + [len(p) - 1]
+    parts = [p[:1]]
+    for s, e in zip(keep, keep[1:]):
+        parts.append(_chaikin(p[s:e + 1], SMOOTH_PASSES)[1:])
+    return np.concatenate(parts)
+
+
+def _trace_thin_skeleton(skel: np.ndarray, px_x: float, px_y: float,
+                         radius: np.ndarray | None = None, pen_mm: float = 0.0) -> list[list[tuple[float, float]]]:
+    """Dò đường mảnh từ skeleton, bỏ răng cưa nhưng giữ góc nhọn (_smooth_px).
+    Có `radius` (distanceTransform của mặt nạ) và pen_mm: nét dày >= STRAND_MIN_PEN × bút vẽ nhiều đường song song
+    cách nhau <= STRAND_STEP_PEN × bút để phủ đúng bề dày nét gốc (giữ độ đậm nét của blueprint)."""
     if not skel.any():
         return []
+    from shapely.geometry import LineString
+
     px_mm = min(px_x, px_y)
-    eps_px = max(0.35, APPROX_EPS_MM / px_mm)
     scale = np.array([px_x, px_y], dtype=np.float32)
     out: list[list[tuple[float, float]]] = []
     for p in trace.paths(skel):
+        width = 0.0
+        if radius is not None and pen_mm > 0:
+            ix = np.clip(p[:, 0].astype(int), 0, radius.shape[1] - 1)
+            iy = np.clip(p[:, 1].astype(int), 0, radius.shape[0] - 1)
+            width = max(0.0, 2.0 * float(np.median(radius[iy, ix])) - 1.0) * px_mm
         closed = len(p) > 6 and float(np.hypot(*(p[0] - p[-1]))) <= trace.CLOSE_PX
         if closed:
             p = np.concatenate([p, p[:1]])
-        if len(p) > 2:
-            p = cv2.approxPolyDP(p.reshape(-1, 1, 2), eps_px, False).reshape(-1, 2)
+        p = _smooth_px(p)
         if closed and len(p) > 2 and (p[-1] != p[0]).any():
             p = np.concatenate([p, p[:1]])
         mm = (p + 0.5) * scale
         length = float(np.hypot(*np.diff(mm, axis=0).T).sum()) if len(mm) > 1 else 0.0
-        if length >= MIN_STROKE_MM:
-            out.append([(round(float(x), 3), round(float(y), 3)) for x, y in mm])
+        if length < MIN_STROKE_MM:
+            continue
+        line = [(round(float(x), 3), round(float(y), 3)) for x, y in mm]
+        if width < STRAND_MIN_PEN * pen_mm or len(line) < 2:
+            out.append(line)
+            continue
+        width = min(width, 2.0 * OPEN_RADIUS_PEN * pen_mm)
+        half = (width - pen_mm) / 2.0
+        n = max(2, int(math.ceil(2.0 * half / (STRAND_STEP_PEN * pen_mm))) + 1)
+        base = LineString(line)
+        for k, off in enumerate(np.linspace(-half, half, n)):
+            if abs(off) < 1e-6:
+                out.append(line)
+                continue
+            try:
+                curve = base.offset_curve(float(off), join_style="mitre", mitre_limit=2.0)
+            except Exception:                                    # đường quá ngắn / suy biến: giữ đường giữa
+                continue
+            _collect_lines(curve, bool(k % 2), out)
+    return out
+
+
+def shade_strokes(dark: np.ndarray, mask: np.ndarray, width_mm: float, height_mm: float, pen_mm: float,
+                  angle_deg: float = 45.0, ctx=None) -> list[list[tuple[float, float]]]:
+    """Tô khối: vùng xám vừa (dưới ngưỡng mực, ngoài nét) gạch thưa theo độ xám, gom về SHADE_LEVELS."""
+    if dark.size == 0 or pen_mm <= 0:
+        return []
+    h, w = dark.shape
+    px_x, px_y = width_mm / w, height_mm / h
+    px_mm = min(px_x, px_y)
+    ink = cv2.dilate(mask.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0
+    mid = ((dark >= SHADE_MIN) & ~ink).astype(np.uint8)
+    r_px = max(1, int(round(SHADE_OPEN_PEN * pen_mm / px_mm)))
+    mid = cv2.morphologyEx(mid, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r_px + 1, 2 * r_px + 1)))
+    n, lab, stats, _ = cv2.connectedComponentsWithStats(mid, connectivity=8)
+    if n <= 1:
+        return []
+    min_px = SHADE_MIN_AREA_MM2 / (px_x * px_y)
+    area = stats[:, cv2.CC_STAT_AREA].astype(np.float64)
+    mean = np.bincount(lab.ravel(), weights=dark.ravel().astype(np.float64), minlength=n) / np.maximum(area, 1)
+    levels = np.array(SHADE_LEVELS)
+    pick = np.abs(mean[:, None] - levels[None, :]).argmin(axis=1)
+    out: list[list[tuple[float, float]]] = []
+    for li, cover in enumerate(levels):
+        ids = [i for i in range(1, n) if area[i] >= min_px and pick[i] == li]
+        if not ids:
+            continue
+        if ctx:
+            ctx.check()
+        geom = _mask_to_geometry(np.isin(lab, ids), px_x, px_y)
+        if geom is not None:
+            out.extend(_hatch_geometry(geom, pen_mm, angle_deg, step=pen_mm / float(cover)))
     return out
 
 
 def mask_to_strokes(mask: np.ndarray, width_mm: float, height_mm: float, pen_mm: float,
-                    fill_mode: str = "concentric", angle_deg: float = 45.0, ctx=None) -> list[list[tuple[float, float]]]:
-    """Mặt nạ bool -> nét vẽ (mm): tách mảng dày để tô có bù w/2 + nét mảnh rút xương cắm khít biên mảng."""
+                    fill_mode: str = "concentric", angle_deg: float = 45.0, ctx=None,
+                    shade_dark: np.ndarray | None = None) -> list[list[tuple[float, float]]]:
+    """Mặt nạ bool -> nét vẽ (mm): tách mảng dày để tô có bù w/2 + nét mảnh rút xương cắm khít biên mảng.
+    shade_dark (độ đậm 0..1 cùng cỡ): thêm tô khối vùng xám vừa (shade_strokes)."""
     from skimage.morphology import skeletonize
 
     if mask.size == 0 or not mask.any() or width_mm <= 0 or height_mm <= 0 or pen_mm <= 0:
@@ -273,5 +409,8 @@ def mask_to_strokes(mask: np.ndarray, width_mm: float, height_mm: float, pen_mm:
 
     radius = cv2.distanceTransform(mask.astype(np.uint8), cv2.DIST_L2, 3)
     thin_skel = edges.prune_spurs(thin_skel, SPUR_PEN * pen_mm / px_mm, radius=radius)
-    thin_strokes = _trace_thin_skeleton(thin_skel, px_x, px_y)
-    return solid_strokes + thin_strokes
+    thin_strokes = _trace_thin_skeleton(thin_skel, px_x, px_y, radius=radius, pen_mm=pen_mm)
+    shade = []
+    if shade_dark is not None and shade_dark.shape == mask.shape:
+        shade = shade_strokes(shade_dark, mask, width_mm, height_mm, pen_mm, angle_deg, ctx)
+    return shade + solid_strokes + thin_strokes

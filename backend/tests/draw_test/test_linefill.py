@@ -156,3 +156,62 @@ def test_small_text_keeps_short_bars_and_dots():
     # Gạch giữa chữ E và dấu chấm của chữ i phải còn nét mực
     assert ink[round(3.8 * 20), round(2.9 * 20)]
     assert ink[round(2.6 * 20), round(7.5 * 20)]
+
+
+# --- 05/12/2026: bỏ lưới nền, nét đôi, tô khối, làm mượt ---------------------------------------------------------------
+def _style(**kw):
+    from types import SimpleNamespace
+    base = dict(linefill_color="mono", linefill_fill="concentric", angle=45.0, linefill_degrid=False, linefill_shade=False)
+    return SimpleNamespace(**{**base, **kw})
+
+
+def _blueprint(scale=11.25, w_mm=60.0, h_mm=40.0):
+    """Lưới xám nhạt 8 mm (đậm 0,4–0,7 xen kẽ, kiểu ảnh lưới bị ngưỡng cắt vụn) + nét đen thật cắt ngang + ô xám 0,35."""
+    P = lambda v: int(round(v * scale))
+    img = np.zeros((P(h_mm), P(w_mm)), np.float32)
+    for i, x in enumerate(range(4, int(w_mm), 8)):
+        img[:, P(x):P(x) + 2] = 0.4 if i % 2 else 0.7
+    for i, y in enumerate(range(4, int(h_mm), 8)):
+        img[P(y):P(y) + 2, :] = np.maximum(img[P(y):P(y) + 2, :], 0.7 if i % 2 else 0.4)
+    img[P(30):P(30) + 3, P(5):P(55)] = 1.0                           # nét thật dài 50 mm, cắt qua 6 đường lưới dọc
+    img[P(10):P(18), P(30):P(50)] = np.maximum(img[P(10):P(18), P(30):P(50)], 0.35)   # ô xám (kính)
+    return img, P
+
+
+def test_degrid_removes_background_grid_but_keeps_real_line():
+    from app.services.drawing import styles
+    from app.services.drawing.hatch import Field
+    img, P = _blueprint()
+    plain = styles.linefill_style(Field(img, 60.0, 40.0, None), _style(), 0.4)
+    clean = styles.linefill_style(Field(img, 60.0, 40.0, None), _style(linefill_degrid=True), 0.4)
+    ink_plain = _ink_canvas(plain, 60.0, 40.0, 0.4)
+    ink_clean = _ink_canvas(clean, 60.0, 40.0, 0.4)
+    # đường lưới dọc x = 12 mm, đoạn y 20..28 mm (xa nét thật): không bỏ lưới thì có mực, bỏ lưới thì sạch
+    assert ink_plain[20 * 20:28 * 20, 12 * 20 - 4:12 * 20 + 6].any()
+    assert not ink_clean[20 * 20:28 * 20, 12 * 20 - 4:12 * 20 + 6].any()
+    # nét thật y = 30 mm vẫn liền từ 6 đến 54 mm
+    assert ink_clean[30 * 20 - 4:30 * 20 + 8, 6 * 20:54 * 20].any(axis=0).all()
+
+
+def test_shade_hatches_grey_area_sparsely():
+    from app.services.drawing import styles
+    from app.services.drawing.hatch import Field
+    img, P = _blueprint()
+    off = styles.linefill_style(Field(img, 60.0, 40.0, None), _style(linefill_degrid=True), 0.4)
+    on = styles.linefill_style(Field(img, 60.0, 40.0, None), _style(linefill_degrid=True, linefill_shade=True), 0.4)
+    box = (slice(11 * 20, 17 * 20), slice(31 * 20, 49 * 20))
+    assert _ink_canvas(off, 60.0, 40.0, 0.4)[box].mean() > 0.9      # tắt tô khối: Otsu coi ô xám là mảng mực, tô đặc (như cũ)
+    cover = _ink_canvas(on, 60.0, 40.0, 0.4)[box].mean()
+    assert 0.15 <= cover <= 0.5                                       # gạch thưa theo độ xám 0,35, không tô đặc
+
+
+def test_thick_line_drawn_as_parallel_strands_covering_its_width():
+    # nét ngang dày 0,8 mm (= 2 bút 0,4) -> nhiều đường song song phủ đủ bề dày, không còn 1 đường giữa mảnh
+    scale = 11.25
+    mask = np.zeros((round(20 * scale), round(40 * scale)), dtype=bool)
+    mask[round(9.6 * scale):round(10.4 * scale), round(5 * scale):round(35 * scale)] = True
+    strokes = linefill.mask_to_strokes(mask, 40.0, 20.0, pen_mm=0.4)
+    assert len(strokes) >= 2
+    ink = _ink_canvas(strokes, 40.0, 20.0, 0.4)
+    col = ink[:, 20 * 20]
+    assert 0.7 <= col.sum() / 20 <= 1.0
