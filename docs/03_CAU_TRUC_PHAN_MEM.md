@@ -163,12 +163,13 @@ Gốc dữ liệu = `data/` ở thư mục gốc dự án (tự tạo, không l�
 | Sao lưu cấu hình mạch | `config_backups/` | tạo trước mỗi lần "Lưu vào mạch" |
 | Macro | `macros/` | mỗi macro một tệp JSON |
 | Hồ sơ phần mềm | `profile.json` | Z bút, Z nhấc G-code, tốc độ bút, bước jog |
-| Số liệu chạy máy | `job_logs/` | mỗi lần chạy một `.csv` + `.json`; giữ 30 lần gần nhất |
+| Số liệu chạy máy | `job_logs/` | mỗi lần chạy một `.csv` + `.json` (`.json` có `error` kèm mã lỗi, số dòng và dòng G-code khi hỏng, `joblog.py`, 05/12); giữ 30 lần gần nhất |
 | Ảnh khách gửi | `customer/` | mỗi mục một thư mục (`image.jpg` + `meta.json`); tự xóa sau `customer_days` ngày (mặc định 5) |
 | Hạn mức bản thảo | `draw_settings.json` | số bản, MB, số ngày giữ ảnh khách |
 | Điểm dừng tác vụ | `resume.json` | xóa khi tác vụ chạy trọn |
 | PIN | `pin.txt` | `admin=…` (PIN đăng nhập; **đổi được ở Cài đặt → PIN quản lý**, máy chủ tự đọc và áp dụng ngay). `unlock=…` là PIN mở khóa chuyển động tùy chọn; launcher nạp khóa này nếu được cấu hình |
 | Lỗi khởi động | `server-loi.txt` | chỉ bản mang đi |
+| Nhật ký máy chủ theo ngày | `nhat_ky/` | bản lưu `server-loi.txt` mỗi lần bật lại, tên `server-loi-<yyyyMMdd-HHmmss>.txt`, giữ 30 bản (`launcher/start.ps1`, 05/12) |
 
 Nhật ký hệ thống **không ghi ra tệp** (chỉ nằm trong bộ nhớ, hiện ở terminal).
 

@@ -1,8 +1,8 @@
 # P03 — Hiểu đường truyền: Cloudflare, đường ống, chứng chỉ, HTTP / SSE / WebSocket, ESP32-S3
 
-> **Ngày tạo:** 28/11/2026 · **Cập nhật:** 29/11/2026
+> **Ngày tạo:** 28/11/2026 · **Cập nhật:** 05/12/2026
 > **Phiếu chỉ dẫn cho chủ dự án** (không phải phiếu giao việc). Gom các câu hỏi đáp ngày 28/11/2026 để đọc lại khi quên, hoặc đưa cho AI khác làm bối cảnh. Tên miền trong phiếu viết là `plotter.tenmien.com` (không ghi tên thật).
-> Chi tiết kỹ thuật và số đo gốc: [docs/07](../docs/07_MANG_KET_NOI_TRIEN_KHAI.md) (mạng, Cloudflare), [P01](P01-esp32-s3-cau-noi-27-11.md) (ESP32-S3), [P02](P02-do-mach-tai-nha-28-11.md) (số đo), [esp/README.md](../esp/README.md) (biên dịch, nạp).
+> Chi tiết kỹ thuật và số đo gốc: [docs/07](../docs/07_MANG_KET_NOI_TRIEN_KHAI.md) (mạng, Cloudflare), [P01](P01-esp32-s3-cau-noi-27-11.md) (ESP32-S3), [P02](P02-do-mach-tai-nha-28-11.md) (số đo), [firmware/esp/README.md](../firmware/esp/README.md) (biên dịch, nạp).
 > **Tình trạng 29/11/2026:** tệp tra cứu, không có việc phải làm. Ngưỡng trong tệp đã đối chiếu mã 29/11 (hai chỗ sai đã gạch + đính chính ở mục 1). Kiến thức đã chép sang `docs/07` mục 1–3, 11, 13.5.
 
 ## 0. Thông số đã chốt (đối chiếu mã 29/11/2026)

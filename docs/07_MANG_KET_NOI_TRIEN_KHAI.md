@@ -531,7 +531,7 @@ Lớp an toàn: (1) nút cứng thẳng MKS, mất Internet hay ESP treo vẫn c
 ## 13.4 An toàn và các việc còn mở
 - Lệnh chuyển động từ Internet vào máy thật: ESP32 và máy chủ có **chìa khóa bí mật riêng** (trong `data\`, không lên Git); PIN và khóa chuyển động vẫn ở backend; Cloudflare Access cân nhắc.
 - Máy chủ chuyển lên cloud: đo RAM đỉnh bằng `tools/do_thoi_gian.py` trước khi chọn gói; backend **chưa từng chạy trên Linux**. Camera khi máy chủ ở xa: **chưa chốt** (ESP32-CAM chỉ để xem, hoặc webcam + máy nhỏ cạnh máy vẽ).
-- Thứ tự: (1) tài liệu ✅; (2) đọc sơ đồ MKS ✅, đo chân 28/11 ✅; (3) mô hình trễ ✅; (4) mua ESP32-S3 N16R8 ✅ 29/11; (5) mạch giả ESP + kiểu kết nối `esp` ở backend ✅; (6) mã ESP ✅ 29/11 chạy trên chip thật (fw 0.2), nay mã nguồn lên `fw 0.4-2026-12-04`. Gói việc: [phiếu P01](../worklogs/P01-esp32-s3-cau-noi-27-11.md) mục 4, [P10](../worklogs/P10-on-dinh-esp-va-tiep-tuc-tu-hold-04-12.md).
+- Thứ tự: (1) tài liệu ✅; (2) đọc sơ đồ MKS ✅, đo chân 28/11 ✅; (3) mô hình trễ ✅; (4) mua ESP32-S3 N16R8 ✅ 29/11; (5) mạch giả ESP + kiểu kết nối `esp` ở backend ✅; (6) mã ESP ✅ 29/11 chạy trên chip thật (fw 0.2), nay đã biên dịch `fw 0.4-2026-12-05` (05/12: RAM 15,2 %, flash 14,2 %; chưa nạp). Gói việc: [phiếu P01](../worklogs/P01-esp32-s3-cau-noi-27-11.md) mục 4, [P10](../worklogs/P10-on-dinh-esp-va-tiep-tuc-tu-hold-04-12.md).
 
 
 ## 13.5 Tham số thời gian và ba lớp "còn sống không?"

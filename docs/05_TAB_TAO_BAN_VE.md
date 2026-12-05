@@ -77,6 +77,7 @@ Bảng số liệu đầu tab: kích thước, số nét, số lần nhấc bút
 | Hình vẽ 2D | Đường dòng + lớp đường bao (đổi từ Đan chéo 03/12/2026) | khử nhiễu, đen 40 / trắng 250, tương phản 1,5, CLAHE, làm nét 1,5 | hoạt hình, truyện tranh, sticker |
 | Bản vẽ kỹ thuật | Đường bao, FDoG, chi tiết Nhiều | đen 60 / trắng 200 (cắt nền xám) | sơ đồ mạch, bản vẽ scan |
 | Chất lượng tối đa | Đan chéo + ô Chất lượng tối đa + sửa sai 2 lượt | 8 mức, giữ nét nhỏ, tạo nét tới 30 phút | ảnh cần chi tiết nhất (A4 2D: 11,5 → 20,2 phút) |
+| Nét + mảng (`linefill`) | Nét + mảng (1 bút, đồng tâm), đơn sắc | bật sẵn **Bỏ lưới nền** (`linefill_degrid`, `presets.js`, 05/12) | bản vẽ kỹ thuật, blueprint, sơ đồ có mảng đặc |
 
 Preset chỉ là dữ liệu (`frontend/js/views/drawing/presets.js`): mỗi preset ghi đè vài ô của bộ chung `BASE`.
 

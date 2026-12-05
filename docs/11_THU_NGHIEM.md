@@ -35,7 +35,7 @@ Tờ có chữ F (kiểm hướng X / Y), thước 100 mm (kiểm tỷ lệ) và
 | Dải **sát nhất còn đặc mà chưa ướt / quăn** | khoảng cách ≈ **bề rộng nét thật** |
 | Dải trông **xám vừa** (đứng 40–50 cm) | ≈ 2 × bề rộng nét (phủ 50 %) |
 
-✅ Chốt 12/11/2026 (Ivory 250 g/m², 8000 mm/phút, mặt bóng): **UB-155 0,38 · UM-100 0,40 · Sakura 0,50** (mặt nhám 0,55: chọn Tùy chọn); `LINE_WIDTH_RATIO = 1,0`. Phần mềm suy mọi khoảng cách nét từ số này ([06](06_THUAT_TOAN_XU_LY_ANH.md) mục 6). Bề rộng nét phụ thuộc **tốc độ, bút, giấy**: đổi một trong ba thì đo lại.
+✅ Chốt 12/11/2026 (Ivory 250 g/m², 8000 mm/phút, mặt bóng): **UB-155 0,38 · UM-100 0,40 · Sakura 0,50** (mặt nhám 0,55: chọn Tùy chọn); `LINE_WIDTH_RATIO = 1,0`. Phần mềm suy mọi khoảng cách nét từ số này ([06](06_THUAT_TOAN_XU_LY_ANH.md) mục 6). **Đo thử 05/12/2026 ([P12](../worklogs/P12-hieu-chinh-but-marvy-02-05-12.md)):** **Marvy 0,2 đen**, giấy Ivory mặt bóng, nét đơn đo **0,45–0,46 mm**, gạch đặc **0,50–0,60 mm** *(một tờ, chưa tách ảnh hưởng giấy bóng với lực tì; tờ được sinh với ô Bút vẽ `0,40`, chủ dự án nhớ `0,2` — chưa xác nhận; không đổi `spec.PENS`)*. Bề rộng nét phụ thuộc **tốc độ, bút, giấy**: đổi một trong ba thì đo lại.
 
 ## 2. Thang tông (đo độ đậm mắt thấy)
 Làm **một lần cho mỗi bút + giấy + kiểu tô**; kết quả dùng để uốn đường cong tông ([06](06_THUAT_TOAN_XU_LY_ANH.md) mục 8.12).

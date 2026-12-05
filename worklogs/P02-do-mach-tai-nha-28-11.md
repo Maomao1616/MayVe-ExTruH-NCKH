@@ -1,6 +1,6 @@
 # P02 — Đo và kiểm mạch MKS tại nhà (USB → telnet → tên miền → bộ nhớ → WebUI mới)
 
-> **Ngày tạo:** 28/11/2026 · **Cập nhật:** 29/11/2026
+> **Ngày tạo:** 28/11/2026 · **Cập nhật:** 05/12/2026
 > Phiếu cho **chủ dự án** làm trên mạch thật, tối 28/11/2026. AI không bấm gì trên mạch. Mỗi bước ghi số vào **bảng kết quả** ở cuối, gửi lại cho AI.
 > **Tình trạng 29/11/2026:** chặng A (USB), B (telnet), C (Cloudflare) **đã có số đo**; chặng D (bộ nhớ flash) và E (nạp WebUI mới) **chưa làm** — bảng kết quả điền 6/13 dòng.
 
@@ -52,7 +52,7 @@ Phiếu này là **chỗ chủ** của cách thử mạng trên mạch. Tài li�
 | 0.1 | Cắm USB và nguồn cho mạch | USB cắm suốt buổi: là đường cứu mạch |
 | 0.2 | Kiểm `D:\index.html.gz` (111 625 byte) **còn đó** | Bản WebUI cũ để trả lại |
 | 0.3 | Tắt / bật lại launcher | Để phần mềm chạy mã SSE mới (27/11) |
-| 0.4 | Lấy tệp WebUI mới: `webui\index.html.gz` (~123 KB, đã đóng gói 28/11) | Tệp không lên Git; thiếu thì chạy lại theo [webui/README.md](../webui/README.md) |
+| 0.4 | Lấy tệp WebUI mới: `webui\index.html.gz` (~123 KB, đã đóng gói 28/11) | Tệp không lên Git; thiếu thì chạy lại theo [firmware/mks-webui/README.md](../firmware/mks-webui/README.md) |
 
 Mọi lệnh `python` dưới đây chạy ở **thư mục gốc dự án**, bằng `backend\.venv\Scripts\python`.
 

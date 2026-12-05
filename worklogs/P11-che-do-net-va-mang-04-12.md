@@ -1,7 +1,7 @@
 # P11 — Chế độ "Nét + mảng" (`linefill`) cho ảnh kỹ thuật, blueprint và Tab Beta PDF (04/12/2026)
 
 > **Ngày tạo:** 04/12/2026 · **Cập nhật:** 05/12/2026
-> Trạng thái: 🟡 **Chặng 1A + 1B đã viết mã và test tự động xong** (chưa `git commit`); chờ chủ dự án chạy thử bằng ảnh thật / in giấy chốt hệ số tô; Chặng 2 (2–4 bút màu) để giai đoạn sau.
+> Trạng thái: 🟡 **Chặng 1A + 1B đã viết mã và test tự động xong** (đã commit `b47daa6`, `a2f1388`, bổ sung 05/12 `c98c8de`); chờ chủ dự án chạy thử bằng ảnh thật / in giấy chốt hệ số tô; Chặng 2 (2–4 bút màu) để giai đoạn sau.
 
 ## Mục tiêu
 1. Xây dựng một **lõi hình học dùng chung** (`backend/app/services/drawing/linefill.py`) cho bản vẽ nét đen-trắng / line-art / sơ đồ / logo / bản vẽ kỹ thuật theo **bề rộng vật lý của đầu bút** (chuẩn `0,4 mm`, tự co giãn theo ô "Bút vẽ"):
@@ -144,7 +144,8 @@ Tách hoàn toàn khỏi giao diện và khỏi `raster.py` để cả **Tab T�
 - **Chưa thử:** ảnh thật, in giấy; bút 0,2 (cạnh dài chạm trần 4000 px từ khung ~180 mm) chưa đo thời gian.
 - Test 05/12: backend `777 passed`, frontend `80 passed`.
 
-## Thử thật 05/12 (ảnh blueprint Lamborghini Huracán, A4, chủ dự án: "tạm ok") và ý tưởng tiếp — ✅ 05/12 đã làm cả 4 ý (chủ dự án duyệt), chưa commit, chờ thử ảnh thật; số đo và hằng số ở [docs/06](../docs/06_THUAT_TOAN_XU_LY_ANH.md) mục 9.2 bước 5
+## Thử thật 05/12 (ảnh blueprint Lamborghini Huracán, A4, chủ dự án: "tạm ok") và ý tưởng tiếp — ✅ 05/12 đã làm cả 4 ý (chủ dự án duyệt), commit `c98c8de`; số đo và hằng số ở [docs/06](../docs/06_THUAT_TOAN_XU_LY_ANH.md) mục 9.2 bước 5
+- **Thử ảnh thật 05/12 sau bản `c98c8de` (ảnh blueprint Ducati Streetfighter V4, A4, xem trước, chưa in):** bật **Bỏ lưới nền** với thông số chỉnh ảnh cũ (tương phản 3, mức trắng 225, sắc nét 2) còn sót **chuỗi chấm dọc theo vài đường lưới** (lưới rất nhạt, đứt chấm sau làm nét: không liền 20 mm, không phủ 50 % cột nên `remove_grid` trượt). Hạ tương phản / mức trắng / sắc nét thì chủ dự án đánh giá **"khá ok"**: lưới sạch, nét xe, chữ, mảng tối giữ. Vài cột chấm còn lại giữa các hình nhiều khả năng là **đường tâm gạch chấm của bản vẽ gốc** (suy luận từ ảnh). Cách dùng: ảnh lưới nhạt = Bỏ lưới nền + hạ tương phản (~1,5) + mức trắng (~205–210). Nếu cần mã tự xử lý lưới đứt chấm: nối khe ~2 mm dọc hàng/cột trước khi dò và hạ `GRID_PROJ_FRAC` 0,5 → 0,3 (chưa làm, cần ảnh gốc để đo).
 - Khác ý ban đầu: ý 1 dùng top-hat + chiếu cột/hàng (lưới bị nét xe cắt vụn thành đoạn < 20 mm, đường dài không bắt được); điểm lưới thay bằng độ xám nền. Ý 3 bật thì ngưỡng mực nâng lên 0,55 (Otsu tự hạ ngưỡng khi ảnh ít xám, làm vùng xám thành mảng đặc). Ý 2 kéo ngưỡng mảng đặc từ 1,56 lên 2,5 × bút.
 - **Thấy trên ảnh xem trước:** đường, chữ, mũi tên kích thước, mảng đặc nhỏ ra đúng. **Lỗi rõ nhất:** lưới ô nền xám nhạt của ảnh gốc bị lấy thành **gạch đứt quãng** chạy ngang dọc khắp tờ (ngưỡng Otsu cắt ngang độ xám của lưới, đoạn nào đậm hơn thì thành nét). Chữ nhỏ hơi răng cưa (rút xương ở 11 px/mm, `APPROX_EPS_MM` 0,025 giữ cả bậc điểm ảnh).
 - **Ý 1 — bỏ lưới nền:** tìm đường thẳng dài gần như cả bề ngang / dọc, mảnh, nhạt, cách đều (lọc hình thái bằng nhân đường thẳng dài), bỏ khỏi mặt nạ trước khi rút xương; nét thật của xe giao với lưới không bị cắt vì chỉ bỏ phần nhạt hơn nét. Một ô bật / tắt "Bỏ lưới nền".
