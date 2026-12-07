@@ -311,6 +311,24 @@ def test_multicolor_split_mode_appends_black_outline_layer():
     assert len(layers) >= 2 and info["layers"][-1]["color"] == "#000000"
 
 
+def test_multicolor_linefill_without_black_lines_ignores_stale_outline_overlay(monkeypatch):
+    # 07/12/2026: Nét + mảng nhiều bút, ảnh không có viền đen (lmask rỗng): ô "Viền phủ" còn bật từ kiểu khác thì không được chạy styles.outline
+    from app.services.drawing import styles
+    arr = np.full((600, 800, 3), 255, np.uint8)
+    arr[100:500, 100:700] = (210, 40, 40)                   # một mảng đỏ phẳng, không có điểm gần đen
+    buf = io.BytesIO()
+    Image.fromarray(arr).save(buf, format="PNG")
+    layout = {"paper": "custom", "paper_width_mm": 90.0, "paper_height_mm": 70.0,
+              "margin_mm": 5.0, "width_mm": 80.0, "height_mm": 60.0}
+    called = []
+    monkeypatch.setattr(styles, "outline", lambda *a, **k: called.append(1) or [])
+    for palette in ({"mode": "inks", "ink_set": "kdn"}, {"mode": "multi", "colors": 2, "skip_background": True}):
+        opts = {"raster": {"pen_width_mm": 0.4}, "style": {"kind": "linefill", "outline_overlay": True},
+                "palette": palette, "layout": layout}
+        raster.build_raster(buf.getvalue(), "red.png", opts)
+    assert called == []
+
+
 def test_line_mask_hysteresis_joins_soft_grey_line_but_not_wide_grey_area():
     # 05/12/2026: viền mảnh bị làm mờ mép (xám đậm) liền với điểm đen thật thì vẫn là viền; mảng xám đậm rộng (lốp) thì không
     rgb = np.full((200, 300, 3), 255, np.uint8)

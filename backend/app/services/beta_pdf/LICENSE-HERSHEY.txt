@@ -4,7 +4,13 @@ ExtruXY / VMU PlotterPen — Third-Party Font & Vector Text Notices
 The single-line font data used by the Beta PDF / Custom Font editor originates
 from the following three upstream sources:
 
-1. Hershey Fonts (Usenet Font Consortium / MIT archive distribution)
+1. Hershey Fonts
+   Source of the notice below: Ghostscript Hershey documentation
+   (https://web.mit.edu/ghostscript/src/gs6.01/doc/Hershey.htm), also copied at
+   https://fedoraproject.org/wiki/Licensing:HersheyFontLicense (checked 07/12/2026).
+   The original condition 2 ends with one more informal remark about the NTIS
+   format (each point stored in eight ASCII bytes); it is omitted here and can
+   be read at the links above.
    Original creation: Dr. A. V. Hershey, U. S. National Bureau of Standards
    Data format: James Hurt, Cognition, Inc., 900 Technology Park Drive,
                 Billerica, MA 01821

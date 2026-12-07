@@ -132,7 +132,7 @@ def build_raster(data: bytes, name: str, opts: dict, ctx=None):
             _append_line_layer(raw_layers, groups_of, colors, line_strokes, black_hex, black_layer_idx)
             if line_strokes and black_idx is None:
                 warnings.append({"code": "linefill_no_black_ink", "count": 1})
-        elif raw_layers and sp.outline_overlay:
+        elif not is_lf_multi and raw_layers and sp.outline_overlay:   # Nét + mảng có lớp viền riêng: bỏ ô Viền phủ còn sót từ kiểu khác
             edge = styles.outline(field, sp, last_width, ctx)
             raw_layers[-1].strokes += edge                          # viền vẽ bằng bút cuối = bút đen
             if edge:
@@ -155,7 +155,7 @@ def build_raster(data: bytes, name: str, opts: dict, ctx=None):
             line_strokes = linefill.mask_to_strokes(lmask, img.width_mm, img.height_mm, rp.pen_width_mm,
                                                     fill_mode=sp.linefill_fill, angle_deg=sp.angle, ctx=ctx)
             _append_line_layer(raw_layers, groups_of, colors, line_strokes, "#000000")
-        elif raw_layers and sp.outline_overlay:                         # viền vẽ bằng bút đậm nhất (lớp 1)
+        elif not is_lf_multi and raw_layers and sp.outline_overlay:     # viền vẽ bằng bút đậm nhất (lớp 1)
             edge = styles.outline(field, sp, rp.pen_width_mm, ctx)
             raw_layers[0].strokes += edge
             if edge:
