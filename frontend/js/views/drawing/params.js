@@ -285,13 +285,17 @@ export function syncVisibility() {
     if (overlay) overlay.hidden = outlineOnly || linefillOnly;
     const detail = $("style-outline-detail")?.closest("label");
     if (detail) detail.hidden = linefillOnly || !(outlineOnly || $("style-outline")?.checked);
+    const paletteMode = $("palette-mode")?.value;
+    // Nét + mảng nhiều bút: backend đi nhánh raster._linefill_color_prep, KHÔNG đọc "Loại ảnh đầu vào" (linefill_color)
+    // và "Tô khối vùng xám" (linefill_shade) -> ẩn; vẫn đọc linefill_fill, linefill_degrid -> giữ
+    const lfMulti = linefillOnly && paletteMode !== "mono";
+    const lfMonoOnly = ["style-linefill-color", "style-linefill-shade"];
     for (const id of ["style-linefill-fill", "style-linefill-color", "style-linefill-degrid", "style-linefill-shade"]) {
         const lf = $(id)?.closest("label");
-        if (lf) lf.hidden = !linefillOnly;
+        if (lf) lf.hidden = !linefillOnly || (lfMulti && lfMonoOnly.includes(id));
     }
-    const paletteMode = $("palette-mode")?.value;
     const lfColorStyle = $("style-linefill-color-style")?.closest("label");
-    if (lfColorStyle) lfColorStyle.hidden = !(linefillOnly && paletteMode !== "mono");
+    if (lfColorStyle) lfColorStyle.hidden = !lfMulti;
     const colors = $("palette-colors")?.closest("label");
     if (colors) colors.hidden = paletteMode !== "multi";
     const inkSet = $("palette-ink-set")?.closest("label");

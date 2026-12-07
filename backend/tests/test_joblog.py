@@ -1,4 +1,5 @@
 """Số liệu từng lần chạy máy (services/joblog.py): ghi CSV khi chạy, tóm tắt, API, dọn bớt, không làm hỏng luồng serial."""
+import threading
 import time
 
 import pytest
@@ -33,7 +34,7 @@ def run_job(svc, client=None):
     svc.start_job("thu", LINES, client)
     assert wait_for(lambda: (svc.snapshot()["job"] or {}).get("state") == "done", timeout=30)
     # sau khi tác vụ xong, báo cáo kế tiếp khép nhật ký; tóm tắt được tính ở luồng riêng
-    assert wait_for(lambda: bool(joblog.list_logs()) and joblog.list_logs()[0]["state"] == "done", timeout=10)
+    assert wait_for(lambda: bool(logs := joblog.list_logs()) and logs[0]["state"] == "done", timeout=10)
     return joblog.list_logs()[0]
 
 
@@ -70,7 +71,7 @@ def test_log_is_closed_when_disconnected_midway(svc):
     cur = joblog.csv_file(joblog.list_logs()[0]["id"])
     assert wait_for(lambda: len(cur.read_text(encoding="utf-8").splitlines()) >= 6, timeout=10)   # đủ mẫu để được giữ
     svc.disconnect()
-    assert wait_for(lambda: joblog.list_logs()[0]["state"] in ("link_lost", "disconnected", "failed"), timeout=10)
+    assert wait_for(lambda: bool(logs := joblog.list_logs()) and logs[0]["state"] in ("link_lost", "disconnected", "failed"), timeout=10)
 
 
 def test_old_logs_are_pruned(monkeypatch):
@@ -82,6 +83,9 @@ def test_old_logs_are_pruned(monkeypatch):
         for _ in range(4):                                    # đủ mẫu để không bị coi là lần chạy rỗng
             log.observe(job, {"state": "Run", "wpos": [1, 2, 0], "feed": 100.0, "planner_free": 15, "rx_free": 128})
         log.observe({**job, "state": "done", "finished_at": time.time()}, None)
+        for t in threading.enumerate():                       # chờ luồng tóm tắt đóng .csv (tránh WinError 32 khi _prune xóa trên Windows)
+            if t.name == "joblog-summary":
+                t.join(timeout=5)
     assert wait_for(lambda: len(list(joblog.logs_dir().glob("*.csv"))) == 3, timeout=5)
     assert {r["name"] for r in joblog.list_logs()} == {"j4", "j5", "j6"}
 
@@ -252,7 +256,7 @@ def test_failed_job_error_is_kept_in_meta_and_list():
         log.observe(job, {"state": "Run", "wpos": [1, 2, 0], "feed": 100.0, "planner_free": 15, "rx_free": 128})
     error = {"code": "device_error", "text": "error:20", "line": 7, "device_code": 20, "gcode": "G1 X5 Y5"}
     log.observe({**job, "state": "failed", "acked": 6, "error": error, "finished_at": time.time()}, None)
-    assert wait_for(lambda: bool(joblog.list_logs()) and joblog.list_logs()[0]["state"] == "failed", timeout=5)
+    assert wait_for(lambda: bool(logs := joblog.list_logs()) and logs[0]["state"] == "failed", timeout=5)
     row = joblog.list_logs()[0]
     assert row["error"] == error
     assert joblog.get_meta(row["id"])["error"]["gcode"] == "G1 X5 Y5"
