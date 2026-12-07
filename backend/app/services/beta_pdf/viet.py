@@ -73,9 +73,18 @@ def _shift(strokes, dx_of_y, dx=0.0, dy=0.0):
     return [[(x + dx + dx_of_y(y + dy), y + dy) for x, y in s] for s in strokes]
 
 
+def _mark(name: str, family: str):
+    if family == "mine":
+        from . import customfont
+        hit = customfont.get_mark(name)
+        if hit is not None:
+            return hit
+    return MARKS[name]
+
+
 def build(ch: str, bold: bool = False, italic: bool = False, family: str = "times") -> Glyph | None:
-    """Glyph của ký tự (ASCII hoặc chữ Việt); None nếu chưa có (người gọi dùng đường dự phòng)."""
-    if len(ch) == 1 and 32 <= ord(ch) < 127:                     # chữ không dấu, chữ số, dấu câu: lấy thẳng từ font
+    """Glyph của ký tự (ASCII, ký hiệu hoặc chữ Việt); None nếu chưa có (người gọi dùng đường dự phòng)."""
+    if ch in fontdata.SYMBOL_GLYPHS or (len(ch) == 1 and 32 <= ord(ch) < 127):     # chữ không dấu, chữ số, dấu câu, ký hiệu: lấy thẳng từ font
         return fontdata.glyph(bold, italic, ch, family)
     parts = decompose(ch)
     if parts is None:
@@ -93,7 +102,7 @@ def build(ch: str, bold: bool = False, italic: bool = False, family: str = "time
     cx = (xmin + xmax) / 2
     m = fontdata.metrics(family)
     top = -(m.cap_height if base.isupper() else m.x_height)
-    slant = SLANT if italic and family != "script" else 0.0      # font viết tay chỉ có một kiểu: không xô dấu
+    slant = SLANT if italic and family not in ("script", "mine") else 0.0      # font viết tay chỉ có một kiểu: không xô dấu
     follow = lambda y: -(y - top / 2) * slant                  # dấu ở càng cao càng lệch phải theo độ nghiêng
 
     if base == "i" and tone in ABOVE_TONES:                      # ì í ỉ ĩ: bỏ chấm của i
@@ -113,11 +122,11 @@ def build(ch: str, bold: bool = False, italic: bool = False, family: str = "time
         pts = [(xmax + dx, top + dy) for dx, dy in HORN]
         out.append(_shift([pts], follow)[0])
     elif mod in ("circ", "breve"):
-        out += _shift(MARKS[mod], follow, cx, top - MARK_LEVEL1)
+        out += _shift(_mark(mod, family), follow, cx, top - MARK_LEVEL1)
     if tone == "dot":
-        out += _shift(MARKS["dot"], follow, cx, bottom + DOT_BELOW)
+        out += _shift(_mark("dot", family), follow, cx, bottom + DOT_BELOW)
     elif tone:
         table = TONE_CIRC if mod == "circ" else TONE_BREVE if mod == "breve" else TONE_PLAIN
         dx, up = table[tone]
-        out += _shift(MARKS[tone], follow, cx + dx, top - up)
+        out += _shift(_mark(tone, family), follow, cx + dx, top - up)
     return Glyph(tuple(tuple(s) for s in out), g.lt, g.rt + (HORN_EXTRA if mod == "horn" else 0.0), n_base, n_join, g.solo)

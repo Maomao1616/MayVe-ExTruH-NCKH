@@ -1,0 +1,80 @@
+ExtruXY / VMU PlotterPen — Third-Party Font & Vector Text Notices
+==================================================================
+
+The single-line font data used by the Beta PDF / Custom Font editor originates
+from the following three upstream sources:
+
+1. Hershey Fonts (Usenet Font Consortium / MIT archive distribution)
+   Original creation: Dr. A. V. Hershey, U. S. National Bureau of Standards
+   Data format: James Hurt, Cognition, Inc., 900 Technology Park Drive,
+                Billerica, MA 01821
+
+USE RESTRICTION:
+This distribution of the Hershey Fonts may be used by anyone for any purpose,
+commercial or otherwise, providing that:
+
+1. The following acknowledgements must be distributed with the font data:
+   - The Hershey Fonts were originally created by Dr. A. V. Hershey while
+     working at the U. S. National Bureau of Standards.
+   - The format of the Font data in this distribution was originally created by
+     James Hurt
+     Cognition, Inc.
+     900 Technology Park Drive
+     Billerica, MA 01821
+     (mit-eddie!ci-dandelion!hurt)
+
+2. The font data in this distribution may be converted into any other format
+   EXCEPT the format distributed by the U. S. NTIS (which organization holds
+   the rights to the distribution and use of the font data in that particular
+   format).
+
+------------------------------------------------------------------
+
+2. axi — https://github.com/fogleman/axi
+
+This code is adapted from https://github.com/fogleman/axi, which comes with the following
+notice:
+
+Copyright (C) 2017 Michael Fogleman
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software
+and associated documentation files (the "Software"), to deal in the Software without
+restriction, including without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the
+Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or
+substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING
+BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+------------------------------------------------------------------
+
+3. vpype 1.15.0 — https://github.com/abey79/vpype
+
+MIT License
+
+Copyright (c) 2019-2022 Antoine Beyeler & Contributors
+
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+"Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be included
+in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL
+THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.

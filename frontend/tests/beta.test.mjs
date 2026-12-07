@@ -1,14 +1,14 @@
 // Kiểm views/beta/model.js: node --test frontend/tests/beta.test.mjs
 import assert from "node:assert/strict";
 import test from "node:test";
-import { clampPage, FIELDS, optionsFromValues, previewDpi, stepZoom, strokesPath, summarize, ZOOMS } from "../js/views/beta/model.js";
+import { clampPage, FIELDS, formatBatchSummary, optionsFromValues, previewDpi, stepZoom, strokesPath, summarize, ZOOMS } from "../js/views/beta/model.js";
 
 test("tùy chọn gửi backend: đúng tên, đúng kiểu, bỏ ô trống và số hỏng", () => {
     const out = optionsFromValues({
-        "beta-text-mode": "mixed", "beta-font": "times", "beta-pen": "0.45", "beta-frame": true, "beta-thick": false,
-        "beta-skel-thr": "190.4", "beta-mixed-min": "", "beta-fit": "abc"
+        "beta-text-mode": "mixed", "beta-font": "mine", "beta-pen": "0.45", "beta-frame": true, "beta-thick": false,
+        "beta-fill-areas": true, "beta-skel-thr": "190.4", "beta-mixed-min": "", "beta-fit": "abc"
     }, 3);
-    assert.deepEqual(out, { page: 3, text_mode: "mixed", font: "times", pen_mm: 0.45, frame: true, thick_double: false, skeleton_threshold: 190 });
+    assert.deepEqual(out, { page: 3, text_mode: "mixed", font: "mine", pen_mm: 0.45, frame: true, thick_double: false, fill_areas: true, skeleton_threshold: 190 });
 });
 
 test("mọi ô khai báo đều có tên tham số riêng", () => {
@@ -55,4 +55,18 @@ test("độ phân giải ảnh trang gốc tăng theo zoom nhưng không vượt
     assert.equal(previewDpi(2), 140);
     assert.equal(previewDpi(8), 300);
     assert.equal(previewDpi(0.2), 70);
+});
+
+test("formatBatchSummary tổng hợp đúng số trang xong, lỗi, nét và ước thời gian", () => {
+    assert.equal(formatBatchSummary(null), null);
+    const s = formatBatchSummary({
+        total_pages: 5, limit: 5, processed: 5, done: 4, failed: 1, stopped: false,
+        strokes: 1200, draw_mm: 4000, pen_up_mm: 2000, est_seconds: 150,
+        drafts: [{ page: 1, id: "1", name: "a – trang 1" }], errors: [{ page: 2, code: "empty_drawing", message: "rỗng" }]
+    });
+    assert.equal(s.done, 4);
+    assert.equal(s.failed, 1);
+    assert.equal(s.strokes, 1200);
+    assert.equal(s.minutes, 2.5);
+    assert.equal(s.errors[0].page, 2);
 });

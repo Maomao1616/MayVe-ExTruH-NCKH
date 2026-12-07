@@ -90,8 +90,8 @@
         </a>
         <!-- BETA:TAB (docs/10_TAB_BETA_PDF.md) -->
         <a class="nav-tab" href="#panel-beta" id="tab-beta">
-          <span class="nav-icon">β</span>
-          <span data-i18n="nav.beta">Beta PDF</span>
+          <span class="nav-icon">✍</span>
+          <span data-i18n="nav.beta">Viết chữ</span>
         </a>
         <!-- /BETA:TAB -->
         <a class="nav-tab" href="#panel-settings" id="tab-settings">
@@ -1395,13 +1395,17 @@
       <section aria-labelledby="tab-beta" class="tab-panel" id="panel-beta" role="tabpanel">
         <div class="page-heading">
           <div>
-            <p class="eyebrow" data-i18n="beta.eyebrow">BETA · PDF</p>
-            <h1 data-i18n="beta.title">In trang PDF</h1>
+            <p class="eyebrow" data-i18n="beta.eyebrow">VIẾT CHỮ · PDF</p>
+            <h1 data-i18n="beta.title">Viết chữ &amp; in PDF</h1>
             <p class="page-description" data-i18n="beta.desc">Xuất tài liệu Word thành PDF, chọn một trang, phần mềm viết lại chữ bằng nét đơn (có dấu tiếng Việt), vẽ thẳng đường kẻ bảng, khung và tô ảnh trong trang.</p>
+          </div>
+          <div aria-label="Chuyển mục tab Viết chữ" class="beta-subtabs" role="tablist">
+            <button aria-selected="true" class="secondary-button" data-i18n="beta.subtab.pdf" id="beta-subtab-pdf" role="tab" type="button">In trang PDF</button>
+            <button aria-selected="false" class="secondary-button" data-i18n="beta.subtab.font" id="beta-subtab-font" role="tab" type="button">Soạn font riêng</button>
           </div>
         </div>
 
-        <div class="drawing-layout beta-layout">
+        <div class="drawing-layout beta-layout" id="beta-pdf-panel">
           <div class="drawing-sidebar">
             <details class="panel drawing-section" open="">
               <summary class="drawing-section-summary">
@@ -1449,6 +1453,7 @@
                     <span data-i18n="beta.text.font">Font nét đơn</span>
                     <select id="beta-font">
                       <option data-i18n="beta.text.fontScript" selected="" value="script">Chữ viết tay nối nét (khuyên dùng)</option>
+                      <option data-i18n="beta.text.fontMine" value="mine">Chữ tay VMU (tự soạn)</option>
                       <option data-i18n="beta.text.fontSimplex" value="simplex">Chữ rời, gọn (ít nét)</option>
                       <option data-i18n="beta.text.fontTimes" value="times">Giống Times (nhiều nét kép)</option>
                     </select>
@@ -1479,6 +1484,10 @@
                   <label data-i18n="[title]beta.hint.thick">
                     <input checked="" id="beta-thick" type="checkbox"/>
                     <span data-i18n="beta.parts.thick">Đường kẻ dày vẽ 2 đường sát nhau</span>
+                  </label>
+                  <label data-i18n="[title]beta.hint.fillAreas">
+                    <input id="beta-fill-areas" type="checkbox"/>
+                    <span data-i18n="beta.parts.fillAreas">Tô nền ô / khối (gạch theo độ đậm)</span>
                   </label>
                   <label data-i18n="[title]beta.hint.images">
                     <input checked="" id="beta-images" type="checkbox"/>
@@ -1576,13 +1585,138 @@
                 </div>
                 <div class="beta-actions">
                   <button class="primary-button" data-i18n="beta.action.run" disabled id="beta-run-btn" type="button">Tạo nét trang này</button>
+                  <button class="secondary-button" data-i18n="beta.action.runAll" disabled id="beta-run-all-btn" type="button">Tạo tất cả trang</button>
+                  <button class="secondary-button" data-i18n="beta.action.stopAll" disabled hidden="" id="beta-stop-all-btn" type="button">Dừng</button>
                   <button class="secondary-button" data-i18n="beta.action.cancel" disabled id="beta-cancel-btn" type="button">Hủy</button>
                   <button class="primary-button" data-i18n="beta.action.open" disabled id="beta-open-btn" type="button">Mở ở Tạo bản vẽ →</button>
                 </div>
+                <div class="beta-batch-box" hidden="" id="beta-batch-summary"></div>
                 <dl class="detail-list beta-stats" id="beta-stats" hidden=""></dl>
                 <ul class="drawing-warnings" id="beta-warnings"></ul>
               </div>
             </details>
+          </div>
+        </div>
+
+        <div hidden="" id="beta-font-panel">
+          <div class="panel drawing-section fe-header">
+            <div class="drawing-section-body">
+              <div class="fe-header-top">
+                <div class="fe-header-intro">
+                  <h2 data-i18n="beta.fe.title">Soạn font chữ tay VMU</h2>
+                  <p class="help-text" data-i18n="beta.fe.desc">Sửa từng chữ cái và dấu tiếng Việt trên khung tọa độ; thiếu chữ nào hệ thống tự lấy font gốc của vpype.</p>
+                </div>
+                <div class="fe-header-actions">
+                  <button class="secondary-button" data-i18n="beta.fe.initBtn;[title]beta.fe.hint.initBtn" id="fe-init-btn" title="Sao chép nét chữ tay gốc sang data/fonts/chu-tay-vmu.json để bắt đầu chỉnh sửa." type="button">Tạo tệp font từ gốc</button>
+                  <button class="secondary-button" data-i18n="beta.fe.exportBtn;[title]beta.fe.hint.exportBtn" id="fe-export-btn" title="Tải về tệp font chữ tay hiện tại (.json) để sao lưu hoặc chia sẻ." type="button">Xuất JSON</button>
+                  <label class="fe-file-btn" data-i18n="beta.fe.importBtn;[title]beta.fe.hint.importBtn" for="fe-import-file" title="Nạp tệp font JSON (.json) từ máy để thay thế bộ chữ riêng.">Nhập JSON</label>
+                  <input accept=".json,application/json" hidden="" id="fe-import-file" type="file"/>
+                </div>
+              </div>
+              <div class="fe-header-status">
+                <span class="panel-tag fe-file-pill" id="fe-file-state"></span>
+                <span class="fe-status-text" id="fe-status" role="status"></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="fe-layout">
+            <div class="panel drawing-section">
+              <div class="drawing-section-body">
+                <div class="fe-block-head">
+                  <h3 data-i18n="beta.fe.gridTitle">Bảng ký tự &amp; dấu</h3>
+                  <p class="help-text" data-i18n="beta.fe.gridDesc">Chọn chữ hoặc dấu cần sửa. Ô có chấm sáng là ký tự đã chỉnh riêng.</p>
+                </div>
+                <div id="fe-grid"></div>
+              </div>
+            </div>
+
+            <div class="fe-workspace">
+              <div class="panel drawing-section">
+                <div class="drawing-section-body">
+                  <div class="fe-editor-head">
+                    <div>
+                      <div class="fe-editor-title-wrap">
+                        <h3 data-i18n="beta.fe.canvasTitle">Khung sửa nét chữ</h3>
+                        <span class="panel-tag fe-current-badge" id="fe-current-title"></span>
+                      </div>
+                      <p class="help-text" data-i18n="beta.fe.canvasDesc">Kéo chấm để nắn nét; kéo hai vạch vàng lt / rt để chỉnh khoảng cách giữa các chữ.</p>
+                    </div>
+                    <div class="fe-primary-actions">
+                      <button class="secondary-button" data-i18n="beta.fe.action.resetGlyph;[title]beta.fe.hint.resetGlyph" id="fe-reset-glyph-btn" title="Khôi phục ký tự đang chọn về nét gốc của vpype." type="button">Trả về chữ gốc</button>
+                      <button class="primary-button" data-i18n="beta.fe.action.save;[title]beta.fe.hint.save" id="fe-save-btn" title="Lưu thay đổi của ký tự này vào tệp font riêng." type="button">Lưu</button>
+                    </div>
+                  </div>
+
+                  <div class="fe-toolbar">
+                    <div class="fe-tool-group">
+                      <span class="fe-tool-group-label" data-i18n="beta.fe.groupTool">Công cụ</span>
+                      <div class="fe-tool-buttons">
+                        <button aria-pressed="true" class="secondary-button is-active" data-fe-tool="move" data-i18n="beta.fe.tool.move;[title]beta.fe.hint.toolMove" title="Kéo từng điểm điều khiển hoặc vạch vàng lt / rt." type="button">Kéo điểm</button>
+                        <button aria-pressed="false" class="secondary-button" data-fe-tool="draw" data-i18n="beta.fe.tool.draw;[title]beta.fe.hint.toolDraw" title="Nhấn giữ và kéo trên khung để vẽ thêm một nét mới." type="button">Vẽ nét mới</button>
+                        <button aria-pressed="false" class="secondary-button" data-fe-tool="add" data-i18n="beta.fe.tool.add;[title]beta.fe.hint.toolAdd" title="Bấm vào giữa một đoạn thẳng để chèn thêm điểm uốn." type="button">Thêm điểm</button>
+                        <button aria-pressed="false" class="secondary-button" data-fe-tool="del" data-i18n="beta.fe.tool.del;[title]beta.fe.hint.toolDel" title="Bấm trực tiếp vào một chấm tròn để xóa điểm đó." type="button">Xóa điểm</button>
+                      </div>
+                    </div>
+                    <div class="fe-tool-group">
+                      <span class="fe-tool-group-label" data-i18n="beta.fe.groupStroke">Nét đang chọn</span>
+                      <div class="fe-tool-buttons">
+                        <button class="secondary-button" data-i18n="beta.fe.action.reverse;[title]beta.fe.hint.reverse" id="fe-reverse-btn" title="Đảo đầu và cuối của nét đang chọn để tối ưu thứ tự vẽ." type="button">Đảo chiều nét</button>
+                        <button class="secondary-button" data-i18n="beta.fe.action.delStroke;[title]beta.fe.hint.delStroke" id="fe-del-stroke-btn" title="Xóa toàn bộ nét đang chọn khỏi ký tự." type="button">Xóa nét</button>
+                      </div>
+                    </div>
+                    <div class="fe-tool-group">
+                      <span class="fe-tool-group-label" data-i18n="beta.fe.groupHistory">Lịch sử</span>
+                      <div class="fe-tool-buttons">
+                        <button class="secondary-button" data-i18n="beta.fe.action.undo;[title]beta.fe.hint.undo" id="fe-undo-btn" title="Quay lại bước sửa ngay trước đó." type="button">Hoàn tác</button>
+                        <button class="secondary-button" data-i18n="beta.fe.action.redo;[title]beta.fe.hint.redo" id="fe-redo-btn" title="Làm lại bước vừa hoàn tác." type="button">Làm lại</button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="fe-editor-grid">
+                    <div class="fe-canvas-wrap">
+                      <svg class="fe-canvas" id="fe-canvas" preserveAspectRatio="xMidYMid meet" viewBox="-26 -30 52 44"></svg>
+                      <p class="help-text fe-legend" data-i18n="beta.fe.legend">Chấm xanh: đầu nét · Chấm đỏ: cuối nét · Kéo hai vạch vàng lt / rt để chỉnh bề rộng ô chữ.</p>
+                    </div>
+                    <div class="fe-sample-wrap">
+                      <div class="fe-block-head">
+                        <h3 data-i18n="beta.fe.sample.title">Xem thử câu thực tế</h3>
+                        <p class="help-text" data-i18n="beta.fe.sample.hint">Gõ câu bất kỳ để xem chữ nối nét và dấu tiếng Việt cập nhật ngay khi sửa.</p>
+                      </div>
+                      <label class="fe-sample-field" for="fe-sample-input">
+                        <span data-i18n="beta.fe.sample.inputLabel">Câu mẫu</span>
+                        <input id="fe-sample-input" maxlength="120" type="text" value="Xin chào Tiếng Việt 123"/>
+                      </label>
+                      <svg class="fe-sample-svg" id="fe-sample-svg" preserveAspectRatio="xMidYMid meet" viewBox="0 0 80 20"></svg>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="fe-meta-grid">
+                <details class="panel drawing-section">
+                  <summary class="drawing-section-summary">
+                    <span class="drawing-section-title" data-i18n="beta.fe.licenseTitle">Nguồn và giấy phép</span>
+                    <span class="drawing-section-description" data-i18n="beta.fe.licenseDesc">Giấy phép Hershey gốc, axi và vpype đi kèm bộ font.</span>
+                    <span aria-hidden="true" class="drawing-section-chevron" data-i18n="common.icon.chevron">⌄</span>
+                  </summary>
+                  <div class="drawing-section-body">
+                    <pre class="fe-license" id="fe-license-text"></pre>
+                  </div>
+                </details>
+                <details class="panel drawing-section">
+                  <summary class="drawing-section-summary">
+                    <span class="drawing-section-title" data-i18n="beta.fe.logTitle">Nhật ký chỉnh sửa</span>
+                    <span class="drawing-section-description" data-i18n="beta.fe.logDesc">30 lần lưu hoặc trả về gần nhất của tệp font riêng.</span>
+                    <span aria-hidden="true" class="drawing-section-chevron" data-i18n="common.icon.chevron">⌄</span>
+                  </summary>
+                  <div class="drawing-section-body">
+                    <ul class="fe-log-list" id="fe-log-list"></ul>
+                  </div>
+                </details>
+              </div>
+            </div>
           </div>
         </div>
       </section>

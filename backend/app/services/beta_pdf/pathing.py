@@ -4,6 +4,10 @@ from __future__ import annotations
 import math
 
 JOIN_MM = 0.25                   # đầu nét này cách đuôi nét trước không quá mức này thì nối thành một nét (đỡ một lần nhấc bút)
+SHAPE_MERGE_TOL_MM = 0.25        # gộp đầu nét gần nhau trong khoảng này (mm) khi tối ưu hình vẽ
+SHAPE_RELOOP_TOL_MM = 0.05       # khép vòng kín nếu hai đầu gần nhau trong khoảng này (mm)
+SHAPE_TWO_OPT_MAX = 15_000       # ngưỡng số nét tối đa chạy 2-opt (quá ngưỡng chỉ linesort thường để tránh O(n²))
+SHAPE_TWO_OPT_PASSES = 50        # số lượt 2-opt khi tối ưu thứ tự nét hình vẽ
 
 
 def length(stroke) -> float:
@@ -59,3 +63,37 @@ def stats(strokes) -> dict:
             pen_up += math.dist(prev, s[0])
         prev = s[-1]
     return {"strokes": len(strokes), "points": points, "draw_mm": round(draw, 2), "pen_up_mm": round(pen_up, 2)}
+
+
+def optimize_shapes(strokes, merge_tol_mm: float = SHAPE_MERGE_TOL_MM,
+                    reloop_tol_mm: float = SHAPE_RELOOP_TOL_MM) -> tuple[list, str]:
+    """Tối ưu tập nét hình vẽ (khung, sơ đồ, ảnh) bằng vpype: linemerge -> reloop -> linesort [--two-opt]."""
+    valid = [list(s) for s in strokes if len(s) >= 2]
+    if not valid:
+        return [], ""
+    import numpy as np
+    import vpype
+    import vpype_cli
+
+    from ..drawing.svg_in import PX_PER_MM
+
+    doc = vpype.Document()
+    lc = vpype.LineCollection()
+    for s in valid:
+        a = np.asarray(s, dtype=float) * PX_PER_MM
+        lc.append(a[:, 0] + 1j * a[:, 1])
+    doc.add(lc, 1)
+
+    sort_cmd = f"linesort --two-opt --passes {SHAPE_TWO_OPT_PASSES}" if len(valid) <= SHAPE_TWO_OPT_MAX else "linesort"
+    pipeline = f"linemerge --tolerance {merge_tol_mm:g}mm reloop --tolerance {reloop_tol_mm:g}mm {sort_cmd}"
+    doc = vpype_cli.execute(pipeline, doc)
+
+    out: list = []
+    for lc_out in doc.layers.values():
+        for line in lc_out.lines:
+            if len(line) < 2:
+                continue
+            pts = [(float(z.real / PX_PER_MM), float(z.imag / PX_PER_MM)) for z in line]
+            if len(pts) >= 2:
+                out.append(pts)
+    return out, pipeline

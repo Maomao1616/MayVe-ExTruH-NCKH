@@ -41,7 +41,7 @@ CHAR_MAP = {
     "‘": "'", "’": "'", "‚": ",", "“": '"', "”": '"', "„": '"',
     "–": "-", "—": "-", "−": "-", "‐": "-", "‑": "-",
     " ": " ", " ": " ", " ": " ", " ": " ", " ": " ",
-    "…": "...", "·": ".", "•": "*", "×": "x", "÷": "/", "⁄": "/",
+    "…": "...", "·": ".", "•": "*", "⁄": "/",
 }
 
 
@@ -56,8 +56,16 @@ def expand(c: Char) -> list[Char]:
 
 
 @lru_cache(maxsize=4096)
-def _glyph(ch: str, bold: bool, italic: bool, family: str):
+def _glyph_cached(ch: str, bold: bool, italic: bool, family: str, ver):
     return viet.build(ch, bold, italic, family)
+
+
+def _glyph(ch: str, bold: bool, italic: bool, family: str):
+    ver = None
+    if family == "mine":
+        from . import customfont
+        ver = customfont.version()
+    return _glyph_cached(ch, bold, italic, family, ver)
 
 
 def glyph_strokes(c: Char, fit: float, family: str = "times"):

@@ -17,7 +17,7 @@
 11. Giới hạn đã biết (11a việc cần cải thiện · 11b Soạn font riêng)
 12. Test
 
-**Trạng thái (22/11/2026):** đã làm xong phần mềm và test; **chưa in giấy, chưa đo trên máy chủ mới**. Số đo ở mục 7 là trên máy phát triển.
+**Trạng thái (07/12/2026):** đã hoàn thiện Phần B ([P15](../worklogs/P15-don-ton-dong-va-hoan-thien-tab-beta-07-12.md)): nhiều trang, ảnh chạy tiến trình con, tối ưu đường bút hình, tô nền ô, ký hiệu Hy Lạp/toán, Soạn font riêng (`Chữ tay VMU`), và đổi tên hiển thị tab thành **Viết chữ** / **Writing** (giữ nguyên id nội bộ `#tab-beta`, `#panel-beta`, route `/api/beta/*`); **chưa in giấy, chưa đo trên máy chủ mới**. Số đo ở mục 7 là trên máy phát triển.
 
 
 ## 0. Tóm tắt một đoạn
@@ -29,10 +29,10 @@ Bạn xuất tài liệu Word thành PDF, mở tab **Beta PDF**, chọn một tr
 | **1. Lõi** | đọc PDF → chữ nét đơn có dấu Việt + đường kẻ + ảnh → bản vẽ; tab giao diện; test | ✅ 22/11/2026 |
 | **2. In thử và chỉnh** | in trang mẫu (bảng, khung, tiêu đề 18–20, chữ 14–16) bằng bút bi 0,5; chỉnh hằng số mục 8; đo độ đọc được | ⏳ cần bạn in |
 | **3. Đo trên máy chủ mới** | giây, RAM khi trang kín chữ + vài ảnh | ⏳ |
-| **4. Nhiều trang** | nút "Tạo tất cả trang": mỗi trang một bản thảo trong danh sách bản thảo | 💡 |
-| **5. Chữ khó** | công thức, ký hiệu, chữ xoay: hiện rơi về skeleton từng ký tự hoặc bị bỏ qua | 💡 |
-| **6. Khối tô** | ô bảng tô nền, tô màu: hiện bỏ qua (chỉ cảnh báo); có thể tô gạch chéo theo độ sáng nền | 💡 |
-| **7. Soạn font riêng** | trang Soạn font trong tab: xuất font vpype ra tệp, chủ dự án sửa từng chữ bằng chuột, nạp thẳng thay vpype (thiếu thì dùng vpype); sau đó bút cảm ứng và biến thể mỗi chữ (mục 11b) | 📋 đã chốt kế hoạch, chưa làm |
+| **4. Nhiều trang** | nút "Tạo tất cả trang": chạy tuần tự ở backend (`import_all_pages`, tối đa `MAX_PAGES_BATCH = 50` trang/lượt), mỗi trang lưu một bản thảo trong danh sách bản thảo | ✅ 07/12/2026 |
+| **5. Chữ khó** | ký hiệu Hy Lạp và toán học (`α β γ δ Ω π μ ± × ÷ ≤ ≥ √ ∞ °` + bộ ký hiệu thường gặp) lấy nét đơn từ `greeks` / `mathlow` trong vpype; chữ xoay vẫn bỏ qua | ✅ 07/12/2026 |
+| **6. Khối tô** | ô bảng tô màu / khối vector tối (`fill_areas`, mặc định tắt): tô gạch song song 45° bằng Shapely theo độ tối nền | ✅ 07/12/2026 |
+| **7. Soạn font riêng** | trang con **Soạn font riêng** trong tab Viết chữ: xuất font gốc sang `data/fonts/chu-tay-vmu.json`, sửa từng ký tự (94 ký tự ASCII 33–126) và 7 dấu tiếng Việt, nạp trực tiếp qua họ `mine` ("Chữ tay VMU (tự soạn)"), thiếu ký tự tự rơi về `script`; xuất / nhập JSON | ✅ 07/12/2026 |
 | **8. PDF quét** | trang là ảnh (không có chữ thật): hiện chỉ tô như ảnh; có thể thêm nhận dạng chữ (OCR) rồi viết lại | 💡 |
 
 ## 2. Cách dùng
@@ -139,8 +139,9 @@ Mỗi khung ảnh (≥ 3 mm mỗi cạnh) được **nhận diện** rồi đi m
 | **Hình vẽ nét**: sơ đồ khối, mạch điện, đồ thị, công thức hoặc ký hiệu Hy Lạp lưu dạng ảnh | ≥ **70 %** điểm ảnh gần trắng (> 200) **và** ≤ **20 %** điểm xám trung gian (64–192) | kết xuất khung ở `skeleton_dpi` → làm mịn Gauss `0,25 mm` → nhị phân → **`drawing.linefill.mask_to_strokes`** (`concentric`, 04/12/2026: giữ nét mảnh + tô kín khối đặc thay vì rỗng ruột như `skeleton_strokes`) | cùng bút và cùng tệp G-code với chữ (`lineart_with_text` = bật); tắt thì thành lớp ảnh |
 | **Ảnh chụp, ảnh nhiều tông** | còn lại | cắt từ trang ở `image_dpi` (150), chạy `drawing.raster.build_raster` với kiểu Đan chéo (hoặc kiểu đã chọn), bút ảnh, trong đúng khung; nét tịnh tiến về vị trí trên trang | lớp ảnh riêng (bút tô, tệp G-code riêng) |
 
-**Vì sao phải nhận diện:** lần đầu thử PDF thật 32 trang, **sơ đồ và mạch điện gần như mất hết** (kiểu tô theo độ tối, mà hình nét đen trên nền trắng gần như không có vùng tối), trang 7 ảnh mất 10 s. Có đường lấy nét: hiện đủ, < 1 s. Ngưỡng đo trên PDF này: sơ đồ trắng 0,82–0,96 / xám 0,03–0,11; ký hiệu 6 mm trắng 0,75–0,84 / xám 0,11–0,16. Ép kiểu bằng `image_kind` (`lineart`, `crosshatch`, `flow`, `wave_am`, `spiral`, `outline`) khi nhận diện sai.
-**Chạy ngay trong tiến trình hiện tại** (không tách tiến trình con như tab Tạo bản vẽ), nên giữ `image_dpi ≤ 300`; nhận diện và lấy nét hình vẽ không tốn đáng kể.
+- **Ký tự:** họ `script` (mặc định), `mine` ("Chữ tay VMU (tự soạn)", kế thừa nối nét và chữ hoa in từ `script`), `simplex`, `times`; bổ sung `SYMBOL_GLYPHS` ánh xạ trực tiếp từ Hershey `greeks` / `mathlow` (`solo=True`) cho Hy Lạp & toán học (`α β γ δ Ω π μ ± × ÷ ≤ ≥ √ ∞ °`…), bỏ quy đổi thô `"×" → "x"`, `"÷" → "/"` để viết nét đơn sạch thay vì skeleton.
+- **Đường kẻ & tô nền (`frame.py`):** thêm `build_fills()` tô gạch 45° cho vùng `FilledArea` khi bật `fill_areas`. Các lớp hình (`frame`, `fills`, `diagrams`, `pictures`) qua `pathing.optimize_shapes()` (`vpype` `linemerge --tolerance 0.25mm` → `reloop --tolerance 0.05mm` → `linesort --two-opt --passes 50`), giữ nguyên thứ tự đọc của chữ.
+- **Ảnh chụp trong trang (`images.py`):** vùng ảnh nhiều tông đi qua `drawing.isolated.run_import` (tiến trình con tách riêng, giới hạn RAM / thời gian, ưu tiên thấp như tab Tạo bản vẽ), chỉ nuốt `SKIP_IMAGE_ERRORS = ("empty_drawing", "bad_image")` thành cảnh báo `beta_image_skipped`, các lỗi hệ thống (`worker_crashed`, `worker_timeout`, `out_of_memory`, `internal_error`) ném lại `DrawError` và luôn `TASKS.drop(tmp_tok)` trong `finally`.
 
 ### 4.9 Đóng gói (`service.py`)
 - **Lớp 1** `1-141414` "Chữ và đường kẻ" (bút bi), **lớp 2** `2-067a4e` "Ảnh" (bút tô). Mã lớp có màu như các lớp khác, nên tên tệp G-code tách theo lớp.
@@ -151,7 +152,7 @@ Mỗi khung ảnh (≥ 3 mm mỗi cạnh) được **nhận diện** rồi đi m
 | Thư viện | Dùng ở | Giấy phép | Ghi chú |
 |---|---|---|---|
 | **PyMuPDF** (`pymupdf==2.1`) | `reader.py` (đọc ký tự, đường kẻ, ảnh, kết xuất) | **AGPL-3.0** hoặc thương mại (Artifex) | Chọn vì đọc được **cấu trúc** (chữ, cỡ, font, hình chữ nhật) rất nhanh (0,01 s / trang). Đề tài nghiên cứu nên dùng được. **Không phải tư vấn pháp lý:** nếu sau này đóng gói bán, hoặc mở dịch vụ qua mạng cho người ngoài, cần xem lại điều khoản AGPL; khi đó chỉ phải viết lại `reader.py` (mục 10). |
-| vpype (1.15.0) | `fontdata.py` (chỉ lấy dữ liệu font Hershey) | **MIT** (đã kiểm trong gói đang cài; báo cáo tra cứu ngoài ghi GPL là **sai**) | đã có sẵn trong dự án |
+| vpype (1.15.0) | `fontdata.py` / `customfont.py` (Hershey font + thông báo bản quyền), `pathing.py` (`linemerge`/`reloop`/`linesort`) | **MIT** (Hershey Use Restriction + `axi` MIT của Michael Fogleman + `vpype` MIT của Antoine Beyeler — đã chép **nguyên văn** từ gói đang cài vào [`LICENSE-HERSHEY.txt`](../backend/app/services/beta_pdf/LICENSE-HERSHEY.txt)) | đã có sẵn trong dự án |
 | scikit-image, OpenCV, NumPy | skeleton, cắt / kết xuất | BSD / Apache / BSD | đã có sẵn |
 | pypdfium2 | không dùng | Apache-2.0 / BSD-3 | đã thử 22/11: kết xuất nhanh (0,02 s) nhưng đọc cấu trúc kém hơn; giữ làm phương án thay PyMuPDF |
 
@@ -207,9 +208,12 @@ Nhận xét về độ đậm: chữ 12–13 pt bằng bút 0,5 ra khá **đặc
 | `MIN_SIDE_MM` | 3,0 | images | khung ảnh nhỏ hơn bỏ qua |
 | `LINEART_WHITE`, `LINEART_MID`, `PROBE_DPI` | 0,70 · 0,20 · 100 | images | ngưỡng nhận diện hình vẽ nét, độ phân giải thử |
 | `LINEART_BLUR_MM`, `BLUR_THRESHOLD_DROP` | 0,25 · 20 | images / text | làm mịn ảnh hình vẽ nét trước khi lấy nét (thử 0 / 0,25 / 0,45 mm: 156 / 115 / 41 nét, mức 0,45 mất nét mảnh) |
-| `MAX_PDF_BYTES`, `MAX_PAGES` | 40 MB · 500 | reader | giới hạn bảo vệ |
+| `MAX_PDF_BYTES`, `MAX_PAGES`, `MAX_PAGES_BATCH` | 40 MB · 500 · 50 | reader / service | giới hạn tải PDF và giới hạn trang mỗi lượt tạo hàng loạt |
+| `SHAPE_MERGE_TOL_MM`, `SHAPE_RELOOP_TOL_MM`, `SHAPE_TWO_OPT_MAX`, `SHAPE_TWO_OPT_PASSES` | 0,25 · 0,05 · 15 000 · 50 | pathing | gộp nét, đổi điểm khép vòng kín và 2-opt riêng cho lớp hình |
+| `FILL_MIN_DARK`, `FILL_ANGLE_DEG`, `FILL_MAX_COVER`, `FILL_MIN_STEP_FACTOR`, `FILL_MAX_STEP_MM`, `FILL_MIN_AREA_MM2` | 0,08 · 45 · 0,55 · 1,8 · 6,0 · 1,0 | frame | tô gạch 45° theo độ tối cho khối vector / ô bảng khi bật `fill_areas` |
+| `MAX_GLYPH_STROKES`, `MAX_GLYPH_POINTS`, `MAX_GLYPH_ABS_COORD` | 12 · 300 · ±60 | customfont | giới hạn an toàn tệp font riêng `data/fonts/chu-tay-vmu.json` |
 
-Tham số người dùng (`options.py`, một nơi, có đơn vị): `page`, `text_mode` (`single` / `skeleton` / `mixed`), `font` (`script` mặc định / `simplex` / `times`), `mixed_min_pt` 17, `pen_mm` 0,5, `frame`, `thick_double`, `images`, `image_kind` (`auto` mặc định, `lineart`, hoặc một kiểu tô), `lineart_with_text` (bật), `image_pen_mm` 0,4, `image_dpi` 150, `skeleton_dpi` 600, `skeleton_threshold` 190, `join_mm` 0,25, `glyph_fit` 0,92.
+Tham số người dùng (`options.py`, một nơi, có đơn vị): `page`, `text_mode` (`single` / `skeleton` / `mixed`), `font` (`script` mặc định / `mine` / `simplex` / `times`), `mixed_min_pt` 17, `pen_mm` 0,5, `frame`, `thick_double`, `fill_areas` (tắt mặc định), `images`, `image_kind` (`auto` mặc định, `lineart`, hoặc một kiểu tô), `lineart_with_text` (bật), `image_pen_mm` 0,4, `image_dpi` 150, `skeleton_dpi` 600, `skeleton_threshold` 190, `join_mm` 0,25, `glyph_fit` 0,92.
 
 ## 9. API (chỉ quản lý)
 | Phương thức, đường dẫn | Việc |
@@ -218,13 +222,20 @@ Tham số người dùng (`options.py`, một nơi, có đơn vị): `page`, `te
 | `GET /api/beta/pdf/schema` | khai báo tham số |
 | `GET /api/beta/pdf/{doc}/page/{n}/preview.png?dpi=` | ảnh trang gốc |
 | `POST /api/beta/pdf/import` | `{doc, options}` → 202 `{task}`; theo dõi bằng `GET /api/draw/tasks/{task}` (cùng cơ chế nền, hủy được); kết quả dùng được với `/api/draw/preview`, `/api/draw/gcode`, bản thảo |
-Mã lỗi mới: `pdf_engine_missing`, `bad_pdf`, `pdf_encrypted`, `too_many_pages`, `unknown_pdf`. Cảnh báo mới: `beta_page_rotated`, `beta_rotated_text`, `beta_filled_areas`, `beta_missing_chars`, `beta_fallback_chars`, `beta_image_skipped` (khóa dịch `drawing.error.*` / `drawing.warning.*`).
+| `POST /api/beta/pdf/import-all` | `{doc, options, machine, gcode, layout}` → 202 `{task}`; chạy tuần tự nhiều trang (tối đa `MAX_PAGES_BATCH = 50`), lưu từng bản thảo `<tên> – trang N` |
+| `GET /api/beta/pdf/batch/{task}` | tiến trình & tóm tắt batch (`done`, `limit`, `failed`, `stopped`, `strokes`, `est_s`, `errors`, `warnings`) |
+| `GET /api/beta/font` · `POST /api/beta/font/init` | đọc trạng thái + dữ liệu `chu-tay-vmu.json` (kèm fallback `vpype`), hoặc khởi tạo tệp font từ gốc |
+| `PUT /api/beta/font/glyph/{code}` · `DELETE /api/beta/font/glyph/{code}` | lưu ký tự ASCII (33–126) đã sửa hoặc trả ký tự về gốc vpype |
+| `PUT /api/beta/font/mark/{name}` · `DELETE /api/beta/font/mark/{name}` | lưu hoặc trả về gốc 1 trong 7 dấu tiếng Việt |
+| `POST /api/beta/font/preview` | dựng nét câu thử trực tiếp từ bản nháp RAM chưa lưu (`fontdata` + `viet`) |
+| `GET /api/beta/font/export` · `POST /api/beta/font/import` | tải về / nạp tệp JSON `extruxy-singleline-v1` |
+Mã lỗi mới: `pdf_engine_missing`, `bad_pdf`, `pdf_encrypted`, `too_many_pages`, `unknown_pdf`, `bad_font`. Cảnh báo mới: `beta_page_rotated`, `beta_rotated_text`, `beta_filled_areas`, `beta_missing_chars`, `beta_fallback_chars`, `beta_image_skipped`, `beta_batch_truncated` (khóa dịch `drawing.error.*` / `drawing.warning.*`).
 
 ## 10. Cách gỡ (hoặc thay phần đọc PDF)
 **Gỡ hẳn tính năng** (phần còn lại không bị ảnh hưởng):
-1. Xóa `backend/app/services/beta_pdf/`, `backend/app/api/beta_pdf.py`, `backend/tests/beta_pdf/`.
+1. Xóa `backend/app/services/beta_pdf/`, `backend/app/api/beta_pdf.py`, `backend/tests/beta_pdf/`, `data/fonts/chu-tay-vmu.json`.
 2. `backend/app/api/__init__.py`: bỏ dòng import `beta_pdf_router` và tên trong `ROUTERS`.
-3. `frontend/`: xóa `js/views/beta/`, `css/beta.css`, `tests/beta.test.mjs`; trong `index.html` xóa khối `BETA:TAB`, khối `BETA:START … BETA:END` và dòng `<link>` có chú thích BETA; trong `js/app.js` bỏ `import { initBeta }` và `initBeta();`; trong `js/core/api.js` bỏ ba hàm `betaPdf*`; trong `js/views/drawing.js` bỏ khối `extruxy:beta-task`.
+3. `frontend/`: xóa `js/views/beta/`, `css/beta.css`, `tests/beta.test.mjs`, `tests/fonteditor.test.mjs`; trong `index.html` xóa khối `BETA:TAB`, khối `BETA:START … BETA:END` và dòng `<link>` có chú thích BETA; trong `js/app.js` bỏ `import { initBeta }` và `initBeta();`; trong `js/core/api.js` bỏ các hàm `betaPdf*` và `betaFont*`; trong `js/views/drawing.js` bỏ khối `extruxy:beta-task`.
 4. `locales/vi.json`, `en.json`: xóa các khóa `nav.beta`, `beta.*`, `drawing.error.pdf_*` / `too_many_pages` / `unknown_pdf`, `drawing.warning.beta_*` (nằm liền một khối cuối tệp).
 5. `backend/requirements.txt`: bỏ `pymupdf`. Xóa tài liệu này và các dòng nhắc trong 01, 09, 10, 11, AI_START.
 **Chỉ thay PyMuPDF:** viết lại `reader.py` (giữ `PdfDoc`, `Char`, `Segment`, `ImageBox`, `PageContent`, `read_page`, `render_gray`, `render_png`, `page_sizes`); phần còn lại không đổi.
@@ -232,15 +243,13 @@ Mã lỗi mới: `pdf_engine_missing`, `bad_pdf`, `pdf_encrypted`, `too_many_pag
 
 ## 11. Giới hạn đã biết
 - Chữ xoay / dọc: bỏ qua. Trang xoay (`/Rotate`): cảnh báo, chữ có thể lệch.
-- Công thức toán, ký hiệu, chữ ngoài Latin: rơi về skeleton từng ký tự (nhìn được nhưng không đẹp), xem cảnh báo `beta_fallback_chars`.
-- Khối tô nền, tô màu, bóng: không vẽ (cảnh báo `beta_filled_areas`).
+- Khối chữ công thức nhiều tầng, phân số hoặc ký tự lạ ngoài `SYMBOL_GLYPHS`: vẫn rơi về skeleton từng ký tự, xem cảnh báo `beta_fallback_chars`.
+- Khi tắt `Tô nền ô / khối` (`fill_areas`): khối tô màu giữ như cũ (bỏ qua và cảnh báo `beta_filled_areas`). Khi bật, độ mịn thực tế trên giấy chưa kiểm chứng.
 - Chữ trắng trên nền tối: màu gần trắng bị coi là không có mực ở đường kẻ; ở chữ nét đơn vẫn vẽ như chữ thường.
-- Ảnh chụp trong trang chạy trong tiến trình chính (không tách tiến trình con): ảnh lớn có thể làm giật máy.
 - Hình vẽ nét lấy đường giữa nét nên mũi tên đặc thành một nét. **Chữ nhỏ nằm trong hình** (nhãn sơ đồ) chỉ cao ~10 điểm ảnh nên skeleton ra nét nguệch ngoạc; muốn đẹp phải nhận dạng chữ (OCR) rồi viết lại: chưa làm (mục 1, giai đoạn 8).
-- Mỗi lần chỉ nạp **một trang**; chưa có "tạo tất cả trang".
 - Font Hershey chỉ có kiểu Times / sans / viết tay; font lạ vẫn được vẽ bằng kiểu gần nhất. Họ viết tay bỏ đậm, nghiêng; tiêu đề chỉ khác cỡ.
 - Chữ viết tay nhìn **đặc ở khung xem trước nhỏ** vì nét 0,5 mm chỉ còn 1–2 điểm ảnh (dùng zoom); chữ thường chỉ cao ~1,7 mm nên với bút 0,5 vòng của e, l có thể kín: thử bút 0,38–0,40.
-- Chưa in giấy: độ đọc được của chữ 14 pt với bút 0,5 phải xem trên giấy.
+- Chưa in giấy: chữ từ font tự soạn, tô nền 45°, độ đọc chữ 14 pt với bút 0,5 và PDF thật 32 trang với bộ cải tiến B1–B6 đều chưa thử trên giấy thật.
 
 ### 11a. Việc cần cải thiện (ghi nhớ từ rà soát 23/11/2026; **chưa làm**, chỉ làm khi bạn bảo)
 Từ một bản góp ý của AI khác, chỉ là **giả thuyết cần đo**; hằng số hiện tại chưa chứng minh sai (hình nét làm mịn `LINEART_BLUR_MM` = 0,25 mm, **không phải** 0,8 mm như bản góp ý đoán).
@@ -259,7 +268,7 @@ Từ một bản góp ý của AI khác, chỉ là **giả thuyết cần đo**;
 
 **Chưa kiểm:** Relief SingleLine (OFL) có đủ chữ Việt không · điều khoản VNOnDB nếu dùng cho sản phẩm. Nhận dạng ký hiệu mạch bằng học sâu: bỏ (máy không GPU).
 
-## 11b. Soạn font riêng trong ứng dụng (kế hoạch ĐÃ CHỐT 22/11/2026, **chưa làm**)
+## 11b. Soạn font riêng trong ứng dụng (hoàn thành 07/12/2026 — Bước 0–5)
 
 ### Quyết định của chủ dự án
 | Việc | Chốt |
@@ -318,12 +327,12 @@ Giới hạn bảo vệ: tối đa 12 nét mỗi chữ, 300 điểm mỗi chữ,
 ### Các bước làm
 | Bước | Việc | Kiểm chứng |
 |---|---|---|
-| 0 | tra nguyên văn thông báo Hershey và nguồn `axi`; chốt chữ ghi nguồn | có trích dẫn nguyên văn trong tệp và docs |
-| 1 | `customfont.py`: định dạng tệp, **xuất font từ vpype** (cả hình dấu), kiểm hợp lệ, lưu an toàn (ghi tạm rồi đổi tên, giữ bản trước), nhật ký | test: xuất rồi nạp lại ra đúng glyph vpype; tệp sai bị từ chối |
-| 2 | họ font `mine` trong `fontdata` / `viet`; dự phòng vpype theo từng ký tự | test: không có tệp thì kết quả **giống hệt** `script`; sửa một chữ thì chỉ chữ đó đổi; thiếu một chữ vẫn chạy |
-| 3 | API `/api/beta/font/…`: tạo từ vpype, xem, lưu / trả về từng chữ và từng dấu, xuất, nhập, xem thử câu | test API, quyền chỉ quản lý |
-| 4 | trang Soạn font (chuột), câu thử, nhật ký, mục nguồn | thử bằng trình duyệt thật; test hàm thuần (làm gọn nét, thêm / xóa điểm, hoàn tác) |
-| 5 | nút xuất / nhập tệp font | thử qua lại hai máy |
+| 0 | tra nguyên văn thông báo Hershey và nguồn `axi`; chốt chữ ghi nguồn | ✅ 07/12/2026 — [`LICENSE-HERSHEY.txt`](../backend/app/services/beta_pdf/LICENSE-HERSHEY.txt) + mục Nguồn ở giao diện |
+| 1 | `customfont.py`: định dạng tệp, **xuất font từ vpype** (cả hình dấu), kiểm hợp lệ, lưu an toàn (ghi tạm rồi đổi tên, giữ bản trước), nhật ký | ✅ 07/12/2026 — `test_p15_features.py` |
+| 2 | họ font `mine` trong `fontdata` / `viet`; dự phòng vpype theo từng ký tự | ✅ 07/12/2026 — test fallback + `mine` trong `test_p15_features.py` |
+| 3 | API `/api/beta/font/…`: tạo từ vpype, xem, lưu / trả về từng chữ và từng dấu, xuất, nhập, xem thử câu | ✅ 07/12/2026 — 9 route chỉ quản lý, đã kiểm ở `test_auth.py` & `test_p15_features.py` |
+| 4 | trang Soạn font (chuột + bút cảm ứng qua pointer events), câu thử, nhật ký, mục nguồn | ✅ 07/12/2026 — `fontmodel.js` + `fonteditor.js` + `fonteditor.test.mjs` + kiểm trình duyệt Brave |
+| 5 | nút xuất / nhập tệp font | ✅ 07/12/2026 — test xuất/nhập khứ hồi + giao diện |
 | Sau | biến thể mỗi chữ; bút cảm ứng và viết cả chữ bằng ngón tay (sau khi có web từ xa) | |
 
 ### Rủi ro và việc chưa quyết
@@ -335,6 +344,7 @@ Giới hạn bảo vệ: tối đa 12 nét mỗi chữ, 300 điểm mỗi chữ,
 ## 12. Test
 - `backend/tests/beta_pdf/test_viet_glyphs.py`: đủ 146 chữ Việt, vị trí dấu, ì / ị, đ, râu, chữ nghiêng, kích thước font.
 - `test_layout_pieces.py`: tham số, nối nét, sắp nét, đường kẻ (gộp, góc vuông, lưới, hai đường), xếp chữ (căn ô, co ngang, cỡ, dòng, đoạn), skeleton và hỗn hợp bằng bộ kết xuất giả.
-- `test_service_and_api.py` (cần PyMuPDF, thiếu thì bỏ qua): PDF thật tạo trong test (chữ, bảng, ảnh, nhiều trang): đọc, dựng lớp, lưu bản vẽ, tạo G-code qua `/api/draw/gcode`, tải / xem / nạp qua API, các lỗi.
-- `frontend/tests/beta.test.mjs`: tùy chọn gửi backend, số trang, đường SVG, tổng hợp số liệu; `locales.test.mjs` kiểm khóa dịch.
-- Thử bằng trình duyệt thật: tải PDF mẫu, tạo nét, mở ở tab Tạo bản vẽ, tạo G-code; PDF thật 32 trang (mục 7b).
+- `test_service_and_api.py` (kèm PyMuPDF): PDF thật tạo trong test (chữ, bảng, ảnh, nhiều trang): đọc, dựng lớp, lưu bản vẽ, tạo G-code qua `/api/draw/gcode`, tải / xem / nạp qua API, các lỗi.
+- `test_p15_features.py`: kiểm đủ B1 (ảnh qua tiến trình con + nuốt lỗi đúng mã + ném lại lỗi crash), B2 (`import-all` tuần tự, lỗi trang không chặn trang sau, giới hạn trang, chặn khách), B3 (tối ưu nét hình giữ thứ tự đọc chữ), B4 (`fill_areas` gạch 45°), B5 (21 ký hiệu Hy Lạp/toán nét đơn `missing=0`), B6 (`customfont.py`, họ `mine`, 9 route font).
+- `frontend/tests/beta.test.mjs`, `fonteditor.test.mjs`: tùy chọn gửi backend, số trang, tóm tắt lô, hàm thuần `fontmodel.js`; `locales.test.mjs` kiểm khóa dịch.
+- Thử bằng trình duyệt thật (Brave 07/12/2026): tải PDF mẫu, tạo 1 trang, Tạo tất cả trang (3 bản thảo), Soạn font chỉnh `"a"` + câu thử đổi trực tiếp + Lưu, quay lại chọn `"Chữ tay VMU"` và tạo nét. Chưa thử trên giấy thật.

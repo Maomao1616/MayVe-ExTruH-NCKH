@@ -12,6 +12,7 @@ export const FIELDS = Object.freeze([
     ["beta-pen", "pen_mm", "num"],
     ["beta-frame", "frame", "bool"],
     ["beta-thick", "thick_double", "bool"],
+    ["beta-fill-areas", "fill_areas", "bool"],
     ["beta-images", "images", "bool"],
     ["beta-image-kind", "image_kind", "str"],
     ["beta-image-pen", "image_pen_mm", "num"],
@@ -85,5 +86,31 @@ export function summarize(source) {
         strokes, drawMm, travelMm, minutes: Math.round(seconds / 60 * 10) / 10,
         layers: layers.map((l) => ({ name: l.name, color: l.color, strokes: l.strokes })),
         chars: text.chars ?? 0, fallback: text.fallback ?? 0, lines: text.lines ?? 0
+    };
+}
+
+// Tóm tắt kết quả chạy nhiều trang ("Tạo tất cả trang") từ báo cáo backend.
+export function formatBatchSummary(report) {
+    if (!report) return null;
+    const estSeconds = Number(report.est_seconds) || 0;
+    const strokes = Number(report.strokes) || 0;
+    const drawMm = Number(report.draw_mm) || 0;
+    const penUpMm = Number(report.pen_up_mm) || 0;
+    const minutes = Math.round((estSeconds > 0
+        ? estSeconds / 60
+        : (strokes * LIFT_SECONDS + ((drawMm + penUpMm) / DRAW_FEED) * 60) / 60) * 10) / 10;
+    return {
+        totalPages: Number(report.total_pages) || 0,
+        limit: Number(report.limit) || 0,
+        processed: Number(report.processed) || 0,
+        done: Number(report.done) || 0,
+        failed: Number(report.failed) || 0,
+        stopped: Boolean(report.stopped),
+        strokes,
+        drawMm,
+        penUpMm,
+        minutes,
+        drafts: Array.isArray(report.drafts) ? report.drafts : [],
+        errors: Array.isArray(report.errors) ? report.errors : []
     };
 }

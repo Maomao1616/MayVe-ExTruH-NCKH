@@ -48,12 +48,19 @@ class ImageBox:
 
 
 @dataclass
+class FilledArea:
+    pts: list                    # [(x, y)] mm
+    darkness: float              # độ đậm 0..1
+
+
+@dataclass
 class PageContent:
     width_mm: float
     height_mm: float
     chars: list = field(default_factory=list)
     segments: list = field(default_factory=list)
     images: list = field(default_factory=list)
+    fills: list = field(default_factory=list)
     stats: dict = field(default_factory=dict)
 
 
@@ -71,6 +78,28 @@ def _engine():
 
 def _is_white(color) -> bool:
     return color is not None and len(color) >= 1 and all(c >= WHITE_LEVEL for c in color)
+
+
+def _darkness(color) -> float:
+    """Độ đậm 0..1 (1 = đen, 0 = trắng) từ màu PyMuPDF (Gray / RGB / CMYK)."""
+    if not color:
+        return 0.0
+    if len(color) == 1:
+        d = 1.0 - color[0]
+    elif len(color) == 3:
+        r, g, b = color
+        d = 1.0 - (0.299 * r + 0.587 * g + 0.114 * b)
+    elif len(color) == 4:
+        c, m, y, k = color
+        d = 1.0 - (1.0 - k) * (1.0 - (0.299 * c + 0.587 * m + 0.114 * y))
+    else:
+        d = 0.0
+    return max(0.0, min(1.0, float(d)))
+
+
+def _shoelace_area(pts) -> float:
+    n = len(pts)
+    return abs(sum(pts[i][0] * pts[(i + 1) % n][1] - pts[(i + 1) % n][0] * pts[i][1] for i in range(n))) * 0.5
 
 
 _LIGATURES = {"ﬀ": "ff", "ﬁ": "fi", "ﬂ": "fl", "ﬃ": "ffi", "ﬄ": "ffl"}
@@ -175,8 +204,11 @@ class PdfDoc:
             chain: list = []                              # đường gấp khúc đang nối
 
             def flush(closed=False):
-                if len(chain) >= 2:
+                if has_stroke and len(chain) >= 2:
                     content.segments.append(Segment([(x * PT_MM, y * PT_MM) for x, y in chain], width_pt * PT_MM, closed))
+                if has_fill and len(chain) >= 3 and _shoelace_area(chain) >= FILL_MIN_AREA_PT2:
+                    content.stats["filled_areas"] += 1
+                    content.fills.append(FilledArea([(x * PT_MM, y * PT_MM) for x, y in chain], _darkness(fill)))
                 chain.clear()
 
             for item in d["items"]:
@@ -188,16 +220,22 @@ class PdfDoc:
                     if has_stroke:
                         content.segments.append(Segment([(r.x0 * PT_MM, r.y0 * PT_MM), (r.x1 * PT_MM, r.y0 * PT_MM), (r.x1 * PT_MM, r.y1 * PT_MM),
                                                          (r.x0 * PT_MM, r.y1 * PT_MM)], width_pt * PT_MM, True))
-                    elif has_fill and min(w, h) <= THIN_RECT_PT:
-                        t = min(w, h) * PT_MM
-                        if w >= h:
-                            ym = (r.y0 + r.y1) / 2 * PT_MM
-                            content.segments.append(Segment([(r.x0 * PT_MM, ym), (r.x1 * PT_MM, ym)], t))
-                        else:
-                            xm = (r.x0 + r.x1) / 2 * PT_MM
-                            content.segments.append(Segment([(xm, r.y0 * PT_MM), (xm, r.y1 * PT_MM)], t))
-                    elif has_fill and w * h >= FILL_MIN_AREA_PT2:
-                        content.stats["filled_areas"] += 1
+                    if has_fill:
+                        if not has_stroke and min(w, h) <= THIN_RECT_PT:
+                            t = min(w, h) * PT_MM
+                            if w >= h:
+                                ym = (r.y0 + r.y1) / 2 * PT_MM
+                                content.segments.append(Segment([(r.x0 * PT_MM, ym), (r.x1 * PT_MM, ym)], t))
+                            else:
+                                xm = (r.x0 + r.x1) / 2 * PT_MM
+                                content.segments.append(Segment([(xm, r.y0 * PT_MM), (xm, r.y1 * PT_MM)], t))
+                        elif min(w, h) > THIN_RECT_PT and w * h >= FILL_MIN_AREA_PT2:
+                            content.stats["filled_areas"] += 1
+                            content.fills.append(FilledArea(
+                                [(r.x0 * PT_MM, r.y0 * PT_MM), (r.x1 * PT_MM, r.y0 * PT_MM),
+                                 (r.x1 * PT_MM, r.y1 * PT_MM), (r.x0 * PT_MM, r.y1 * PT_MM)],
+                                _darkness(fill),
+                            ))
                 elif op == "l":
                     p1, p2 = item[1], item[2]
                     if chain and (abs(chain[-1][0] - p1.x) > 0.01 or abs(chain[-1][1] - p1.y) > 0.01):
@@ -221,8 +259,9 @@ class PdfDoc:
                     pts = [(q.ul.x, q.ul.y), (q.ur.x, q.ur.y), (q.lr.x, q.lr.y), (q.ll.x, q.ll.y)]
                     if has_stroke:
                         content.segments.append(Segment([(x * PT_MM, y * PT_MM) for x, y in pts], width_pt * PT_MM, True))
-                    elif has_fill:
+                    if has_fill:
                         content.stats["filled_areas"] += 1
+                        content.fills.append(FilledArea([(x * PT_MM, y * PT_MM) for x, y in pts], _darkness(fill)))
             flush(closed=bool(d.get("closePath")) and has_stroke)
 
     # ---------- kết xuất ----------

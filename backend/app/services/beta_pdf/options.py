@@ -8,7 +8,7 @@ from typing import Any
 from ..drawing.errors import DrawError
 
 TEXT_MODES = ("single", "skeleton", "mixed")                  # nét đơn (thay font) | giữ hình chữ gốc (skeleton) | chữ lớn skeleton, nhỏ nét đơn
-FONTS = ("script", "simplex", "times")
+FONTS = ("script", "mine", "simplex", "times")
 IMAGE_KINDS = ("auto", "lineart", "crosshatch", "flow", "wave_am", "spiral", "outline")     # auto = tự nhận hình vẽ nét (lấy đường giữa nét) hay ảnh chụp (tô); còn lại như tab Tạo bản vẽ
 
 
@@ -26,11 +26,12 @@ class Param:
 PARAMS = (
     Param("page", "int", 1, 1, 500),                                       # trang cần vẽ (đếm từ 1)
     Param("text_mode", "choice", "single", choices=TEXT_MODES),
-    Param("font", "choice", "script", choices=FONTS),                        # font nét đơn: script (chữ viết tay nối nét, mặc định) | simplex (gọn, chữ rời) | times (giống Times, nhiều nét kép)
+    Param("font", "choice", "script", choices=FONTS),                        # font nét đơn: script (chữ viết tay nối nét, mặc định) | mine (font tự tạo của tôi) | simplex (gọn, chữ rời) | times (giống Times, nhiều nét kép)
     Param("mixed_min_pt", "float", 17.0, 6, 200, unit="pt"),               # chế độ mixed: chữ từ cỡ này trở lên dùng skeleton
     Param("pen_mm", "float", 0.5, 0.1, 2.0, unit="mm"),                    # bút viết chữ và khung (bút bi 0,5)
     Param("frame", "bool", True),                                          # vẽ đường kẻ bảng / khung
     Param("thick_double", "bool", True),                                   # đường kẻ dày hơn 1,5 × bút thì vẽ 2 đường sát nhau
+    Param("fill_areas", "bool", False),                                    # tô nền ô / khối bằng nét gạch chéo (mặc định tắt)
     Param("images", "bool", True),                                         # vẽ ảnh trong trang
     Param("image_kind", "choice", "auto", choices=IMAGE_KINDS),
     Param("lineart_with_text", "bool", True),                              # hình vẽ nét (sơ đồ, mạch, công thức dạng ảnh) vẽ cùng bút và cùng tệp G-code với chữ
@@ -53,6 +54,7 @@ class Options:
     pen_mm: float
     frame: bool
     thick_double: bool
+    fill_areas: bool
     images: bool
     image_kind: str
     lineart_with_text: bool

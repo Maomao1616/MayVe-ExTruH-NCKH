@@ -106,14 +106,31 @@ export const api = {
     macroDelete: (id) => request("DELETE", `/macros/${id}`),
     storage: () => request("GET", "/storage"),
 
-    // --- tab Beta in trang PDF (docs/10_TAB_BETA_PDF.md; gỡ: xóa ba dòng này) ---
+    // --- tab Viết chữ / in trang PDF (docs/10_TAB_BETA_PDF.md; gỡ: xóa khối này) ---
     betaPdfUpload: (file) => {
         const form = new FormData();
         form.append("file", file);
         return request("POST", "/beta/pdf/upload", form);
     },
     betaPdfImport: (doc, options = {}) => request("POST", "/beta/pdf/import", { doc, options }),
+    betaPdfImportAll: (doc, options = {}, machine = {}, gcode = {}, layout = {}) =>
+        request("POST", "/beta/pdf/import-all", { doc, options, machine, gcode, layout }),
+    betaPdfBatch: (task) => request("GET", `/beta/pdf/batch/${encodeURIComponent(task)}`),
     betaPdfPreviewUrl: (doc, page, dpi = 70) => `${BASE}/beta/pdf/${encodeURIComponent(doc)}/page/${page}/preview.png?dpi=${dpi}`,
+    betaFontGet: () => request("GET", "/beta/font"),
+    betaFontInit: (overwrite = false) => request("POST", "/beta/font/init", { overwrite }),
+    betaFontSaveGlyph: (code, payload) => request("PUT", `/beta/font/glyph/${code}`, payload),
+    betaFontResetGlyph: (code) => request("POST", `/beta/font/glyph/${code}/reset`),
+    betaFontSaveMark: (name, payload) => request("PUT", `/beta/font/mark/${encodeURIComponent(name)}`, payload),
+    betaFontResetMark: (name) => request("POST", `/beta/font/mark/${encodeURIComponent(name)}/reset`),
+    betaFontPreview: (text, draft_glyph = null, draft_mark = null) =>
+        request("POST", "/beta/font/preview", { text, draft_glyph, draft_mark }),
+    betaFontExportUrl: () => `${BASE}/beta/font/export`,
+    betaFontImport: (file) => {
+        const form = new FormData();
+        form.append("file", file);
+        return request("POST", "/beta/font/import", form);
+    },
 
     // --- tab Tạo bản vẽ (docs/05_TAB_TAO_BAN_VE.md mục 7) ---
     drawSchema: () => request("GET", "/draw/schema"),

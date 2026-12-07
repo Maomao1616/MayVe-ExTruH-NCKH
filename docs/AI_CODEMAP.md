@@ -2,7 +2,7 @@
 
 Không sửa tay: chạy `python tools/xuat_ngu_canh.py --map` để tạo lại. Cột token là ước tính (ký tự ÷ 3,2) để
 chọn đọc tệp nào; dòng mô tả lấy từ chú thích đầu tệp. Muốn đọc nhanh: xem bản đồ này, rồi chỉ lấy gói cần
-(`python tools/xuat_ngu_canh.py --list`). Toàn bộ dự án ~1,247,009 token nếu đọc hết.
+(`python tools/xuat_ngu_canh.py --list`). Toàn bộ dự án ~1,273,224 token nếu đọc hết.
 
 ## API backend (đọc từ `backend/app/api/*.py`)
 
@@ -16,6 +16,17 @@ chọn đọc tệp nào; dòng mô tả lấy từ chú thích đầu tệp. Mu
 | POST | `/api/beta/pdf/upload` | beta_pdf.py |
 | GET | `/api/beta/pdf/{doc}/page/{page}/preview.png` | beta_pdf.py |
 | POST | `/api/beta/pdf/import` | beta_pdf.py |
+| POST | `/api/beta/pdf/import-all` | beta_pdf.py |
+| GET | `/api/beta/pdf/batch/{task}` | beta_pdf.py |
+| GET | `/api/beta/font` | beta_pdf.py |
+| POST | `/api/beta/font/init` | beta_pdf.py |
+| PUT | `/api/beta/font/glyph/{code}` | beta_pdf.py |
+| POST | `/api/beta/font/glyph/{code}/reset` | beta_pdf.py |
+| PUT | `/api/beta/font/mark/{name}` | beta_pdf.py |
+| POST | `/api/beta/font/mark/{name}/reset` | beta_pdf.py |
+| POST | `/api/beta/font/preview` | beta_pdf.py |
+| GET | `/api/beta/font/export` | beta_pdf.py |
+| POST | `/api/beta/font/import` | beta_pdf.py |
 | GET | `/api/board/files` | board_files.py |
 | GET | `/api/board/files/{name}` | board_files.py |
 | POST | `/api/board/files` | board_files.py |
@@ -116,7 +127,7 @@ chọn đọc tệp nào; dòng mô tả lấy từ chú thích đầu tệp. Mu
 |---|---|---|
 | `__init__.py` | ~282 | Các router HTTP. Thêm router mới: tạo file trong api/ rồi thêm vào ROUTERS. |
 | `auth.py` | ~722 | API đăng nhập quản lý bằng mã PIN. Mỏng: logic ở app/auth.py. |
-| `beta_pdf.py` | ~969 | Tab Beta (in trang PDF): tải PDF, xem trang gốc, nạp một trang thành bản vẽ. |
+| `beta_pdf.py` | ~2,089 | Tab Beta (in trang PDF & chỉnh font nét đơn): tải PDF, xem trang gốc, nạp 1 hoặc nhiều trang, chỉnh font tự tạ |
 | `board_files.py` | ~498 | API bộ nhớ tệp của mạch (services/board_files.py). Chỉ quản lý (không có trong GUEST_ROUTES). |
 | `config.py` | ~663 | API cấu hình máy (YAML trên mạch, services/machine_config.py) và hồ sơ phần mềm |
 | `customer.py` | ~818 | API ảnh khách gửi (services/customer.py). Chỉ POST /api/customer mở cho khách; mọi thứ khác cần quản lý. |
@@ -159,16 +170,16 @@ chọn đọc tệp nào; dòng mô tả lấy từ chú thích đầu tệp. Mu
 | Tệp | Token | Vai trò |
 |---|---|---|
 | `__init__.py` | ~101 | Tab Beta: in nguyên trang PDF (chữ Word tiếng Việt, bảng, khung, ảnh) bằng máy vẽ bút. |
-| `fontdata.py` | ~1,586 | Font nét đơn kiểu Times (Hershey `timesr`, `timesrb`, `timesi`, `timesib`) lấy từ gói vpype (MIT, đã cài sẵn). |
-| `frame.py` | ~1,885 | Đường kẻ (viền bảng, khung, gạch chân) -> nét thẳng sạch, vẽ thẳng từ vector PDF, KHÔNG qua ảnh và skeleton. |
-| `images.py` | ~1,491 | Ảnh nằm trong trang PDF -> nét vẽ. Mỗi khung ảnh được nhận diện rồi đi một trong hai đường: |
-| `options.py` | ~1,544 | Tham số của tab Beta (một nơi khai báo, có đơn vị). Tách riêng khỏi `drawing/spec.py` để gỡ tính năng Beta khô |
-| `pathing.py` | ~657 | Tiện ích đi nét dùng chung: nối nét liền nhau, sắp thứ tự gần nhất, đo độ dài. Thuần hàm, không phụ thuộc PDF. |
-| `reader.py` | ~3,428 | Đọc một trang PDF thành 3 loại nội dung: KÝ TỰ (có vị trí, cỡ, đậm / nghiêng), ĐƯỜNG KẺ (bảng, khung) và KHUNG |
-| `service.py` | ~1,779 | Tab Beta: một trang PDF -> các lớp nét (cùng kiểu kết quả với `drawing.raster.build_raster`), nên phần xem trư |
+| `fontdata.py` | ~2,458 | Font nét đơn kiểu Times (Hershey `timesr`, `timesrb`, `timesi`, `timesib`) lấy từ gói vpype (MIT, đã cài sẵn). |
+| `frame.py` | ~2,648 | Đường kẻ (viền bảng, khung, gạch chân) -> nét thẳng sạch, vẽ thẳng từ vector PDF, KHÔNG qua ảnh và skeleton. |
+| `images.py` | ~1,779 | Ảnh nằm trong trang PDF -> nét vẽ. Mỗi khung ảnh được nhận diện rồi đi một trong hai đường: |
+| `options.py` | ~1,602 | Tham số của tab Beta (một nơi khai báo, có đơn vị). Tách riêng khỏi `drawing/spec.py` để gỡ tính năng Beta khô |
+| `pathing.py` | ~1,169 | Tiện ích đi nét dùng chung: nối nét liền nhau, sắp thứ tự gần nhất, đo độ dài. Thuần hàm, không phụ thuộc PDF. |
+| `reader.py` | ~3,943 | Đọc một trang PDF thành 3 loại nội dung: KÝ TỰ (có vị trí, cỡ, đậm / nghiêng), ĐƯỜNG KẺ (bảng, khung) và KHUNG |
+| `service.py` | ~4,021 | Tab Beta: một trang PDF -> các lớp nét (cùng kiểu kết quả với `drawing.raster.build_raster`), nên phần xem trư |
 | `store.py` | ~394 | Bộ nhớ tạm các tệp PDF đã tải lên (tải một lần, chọn trang nhiều lần). Giữ ít để tiết kiệm RAM máy yếu. |
-| `text.py` | ~5,112 | Chữ trong trang -> nét vẽ. Hai cách, chọn bằng `text_mode`: |
-| `viet.py` | ~1,870 | Ghép chữ tiếng Việt từ chữ Latin nét đơn: chữ gốc + dấu mũ / trăng / râu / gạch đ + dấu thanh. |
+| `text.py` | ~5,180 | Chữ trong trang -> nét vẽ. Hai cách, chọn bằng `text_mode`: |
+| `viet.py` | ~1,958 | Ghép chữ tiếng Việt từ chữ Latin nét đơn: chữ gốc + dấu mũ / trăng / râu / gạch đ + dấu thanh. |
 
 ### `backend/app/services/drawing/`
 
@@ -186,11 +197,11 @@ chọn đọc tệp nào; dòng mô tả lấy từ chú thích đầu tệp. Mu
 | `hatch.py` | ~7,289 | Lõi tô bằng nét: bản đồ độ đậm -> mặt nạ từng mức -> đường quét song song / xoắn ốc -> các nét (mm). |
 | `isolated.py` | ~2,329 | Chạy việc nặng (ảnh -> nét) trong TIẾN TRÌNH RIÊNG, ưu tiên thấp. |
 | `layout.py` | ~1,620 | Bố trí: đặt đường nét vào KHUNG VẼ nằm trong TỜ GIẤY, tờ giấy nằm trong vùng làm việc của máy. |
-| `linefill.py` | ~7,024 | Lõi hình học "Nét + mảng" (linefill): tách nét mảnh và mảng đặc theo bề rộng vật lý của bút. |
+| `linefill.py` | ~7,417 | Lõi hình học "Nét + mảng" (linefill): tách nét mảnh và mảng đặc theo bề rộng vật lý của bút. |
 | `optimize.py` | ~1,148 | Tối ưu nét bằng vpype: nối nét gần nhau, đơn giản hóa, bỏ nét ngắn, sắp xếp giảm quãng bút nâng. |
-| `palette.py` | ~3,197 | Chia 2–4 màu: k-means (OpenCV) trên Lab, ảnh thu nhỏ ~300 px; mỗi màu một vùng, mỗi vùng một lớp bút. |
+| `palette.py` | ~3,427 | Chia 2–4 màu: k-means (OpenCV) trên Lab, ảnh thu nhỏ ~300 px; mỗi màu một vùng, mỗi vùng một lớp bút. |
 | `preview.py` | ~409 | Nét xem nháp: rút gọn để vẽ lên canvas (tọa độ NGUỒN, trước bố trí; frontend tự di chuyển/co giãn). |
-| `raster.py` | ~5,271 | Dây chuyền ảnh raster -> đường nét: đọc -> chỉnh sắc độ -> tô nét -> tối ưu vpype. |
+| `raster.py` | ~5,275 | Dây chuyền ảnh raster -> đường nét: đọc -> chỉnh sắc độ -> tô nét -> tối ưu vpype. |
 | `raster_in.py` | ~2,001 | Nạp ảnh raster -> ảnh xám ở độ phân giải làm việc + kích thước thật (mm). |
 | `refine.py` | ~2,220 | Vòng sửa sai (17/11/2026, docs/06 mục 8.13): vẽ thử → dựng lại mực → so với độ phủ định vẽ → chỉnh ảnh mục tiê |
 | `registry.py` | ~379 | Sổ đăng ký: gom các biến thể cùng loại (kiểu vector hóa...). Thêm kiểu mới không sửa chỗ khác. |
@@ -221,7 +232,7 @@ chọn đọc tệp nào; dòng mô tả lấy từ chú thích đầu tệp. Mu
 | `test_events.py` | ~2,142 | Luồng SSE /api/events: trạng thái cho mọi người, nhật ký chỉ cho quản lý, nhịp tim, đóng khi ngắt / hết phiên, |
 | `test_idle.py` | ~489 | app/idle.py: tự tắt server khi đóng hết trang (chỉ khi đặt EXTRUXY_IDLE_EXIT_MIN). |
 | `test_job.py` | ~2,133 | Tác vụ G-code: làm sạch dòng, chạy từng dòng chờ ok, lỗi, hủy, chặn lệnh khác. |
-| `test_joblog.py` | ~4,192 | Số liệu từng lần chạy máy (services/joblog.py): ghi CSV khi chạy, tóm tắt, API, dọn bớt, không làm hỏng luồng  |
+| `test_joblog.py` | ~4,268 | Số liệu từng lần chạy máy (services/joblog.py): ghi CSV khi chạy, tóm tắt, API, dọn bớt, không làm hỏng luồng  |
 | `test_machine_config.py` | ~2,514 | Đọc / sửa / lưu cấu hình FluidNC (machine_config.py) và hồ sơ phần mềm (profile.py). |
 | `test_machine_service.py` | ~2,231 |  |
 | `test_make_test_gcode.py` | ~693 | tools/tao_gcode_thu.py: các tệp bài thử tốc độ phải qua bộ làm sạch G-code của backend và nằm trong vùng máy. |
@@ -268,9 +279,9 @@ chọn đọc tệp nào; dòng mô tả lấy từ chú thích đầu tệp. Mu
 | `test_group_levels.py` | ~1,637 | optimize.group_levels: vẽ lần lượt từng mức đậm nhạt (nhạt → đậm, viền cuối), mỗi mức tự sắp xếp riêng. |
 | `test_hatch.py` | ~2,742 |  |
 | `test_isolated.py` | ~1,131 | Xử lý ảnh trong tiến trình riêng: kết quả như chạy thẳng, hủy / quá giờ / sập đều gọn. |
-| `test_linefill.py` | ~4,995 | Kiểm thử chế độ Nét + mảng (drawing/linefill.py + pipeline raster với kind='linefill'). |
+| `test_linefill.py` | ~5,317 | Kiểm thử chế độ Nét + mảng (drawing/linefill.py + pipeline raster với kind='linefill'). |
 | `test_outline_cleanup.py` | ~760 | Viền nét đơn: cắt râu của nét dày, khép vòng kín. |
-| `test_palette.py` | ~2,469 |  |
+| `test_palette.py` | ~2,704 |  |
 | `test_raster_in.py` | ~1,617 |  |
 | `test_refine.py` | ~1,565 | Vòng sửa sai (refine.py, 17/11/2026): dựng mực đúng độ rộng, chỉnh mục tiêu làm sai số nhỏ đi, không thêm nét  |
 | `test_soft_styles.py` | ~3,503 | Chuyển mức mềm (soft_levels), gạch chéo chồng lớp (crosshatch), sóng biến thiên (wave_am). Đo bằng mô phỏng mự |
@@ -288,14 +299,14 @@ chọn đọc tệp nào; dòng mô tả lấy từ chú thích đầu tệp. Mu
 | `02_PHAN_CUNG_MAY.md` | ~4,685 |  |
 | `03_CAU_TRUC_PHAN_MEM.md` | ~6,776 |  |
 | `04_TAB_DIEU_KHIEN.md` | ~6,256 |  |
-| `05_TAB_TAO_BAN_VE.md` | ~6,576 |  |
-| `06_THUAT_TOAN_XU_LY_ANH.md` | ~22,224 |  |
+| `05_TAB_TAO_BAN_VE.md` | ~6,608 |  |
+| `06_THUAT_TOAN_XU_LY_ANH.md` | ~23,037 |  |
 | `07_MANG_KET_NOI_TRIEN_KHAI.md` | ~19,868 |  |
-| `08_QUYET_DINH_THIET_KE.md` | ~11,870 |  |
+| `08_QUYET_DINH_THIET_KE.md` | ~12,535 |  |
 | `09_HUONG_PHAT_TRIEN.md` | ~4,075 |  |
-| `10_TAB_BETA_PDF.md` | ~10,282 |  |
+| `10_TAB_BETA_PDF.md` | ~11,457 |  |
 | `11_THU_NGHIEM.md` | ~5,633 |  |
-| `AI_CODEMAP.md` | ~11,114 |  |
+| `AI_CODEMAP.md` | ~11,132 |  |
 | `AI_START.md` | ~4,678 |  |
 
 ### `firmware/esp/`
@@ -483,7 +494,7 @@ chọn đọc tệp nào; dòng mô tả lấy từ chú thích đầu tệp. Mu
 
 | Tệp | Token | Vai trò |
 |---|---|---|
-| `index.html` | ~47,042 |  |
+| `index.html` | ~50,218 |  |
 
 ### `frontend/assets/css/`
 
@@ -495,7 +506,7 @@ chọn đọc tệp nào; dòng mô tả lấy từ chú thích đầu tệp. Mu
 
 | Tệp | Token | Vai trò |
 |---|---|---|
-| `beta.css` | ~996 | TAB BETA: in trang PDF (docs/10_TAB_BETA_PDF.md) |
+| `beta.css` | ~3,316 | TAB BETA: in trang PDF (docs/10_TAB_BETA_PDF.md) |
 | `customer.css` | ~690 | Ảnh khách gửi (views/customer.js). Chỉ dùng biến màu có sẵn ở tokens.css. |
 | `drawing.css` | ~3,068 | 9. TAB TAO BAN VE |
 | `icons.css` | ~4,336 | ICON NUT (24/11/2026) |
@@ -515,7 +526,7 @@ chọn đọc tệp nào; dòng mô tả lấy từ chú thích đầu tệp. Mu
 
 | Tệp | Token | Vai trò |
 |---|---|---|
-| `api.js` | ~2,632 | DUY NHẤT nơi gọi fetch. Chỉ dùng các endpoint có trong backend v0.2.0. |
+| `api.js` | ~3,004 | DUY NHẤT nơi gọi fetch. Chỉ dùng các endpoint có trong backend v0.2.0. |
 | `auth.js` | ~519 | vai trò của trình duyệt này: khách hay quản lý (backend: app/auth.py). |
 | `config.js` | ~814 | Hằng số máy và giao diện. Mọi giả định chưa kiểm chứng ghi ở đây để sửa một chỗ. |
 | `confirm.js` | ~808 | hộp xác nhận chung của app (cùng kiểu "Bỏ điểm dừng"), thay cho window.confirm của trình duyệt. |
@@ -567,8 +578,8 @@ chọn đọc tệp nào; dòng mô tả lấy từ chú thích đầu tệp. Mu
 
 | Tệp | Token | Vai trò |
 |---|---|---|
-| `index.js` | ~4,893 | Tab Beta "In trang PDF" (docs/10_TAB_BETA_PDF.md). Luồng: |
-| `model.js` | ~1,282 | hàm thuần của tab Beta (có test: frontend/tests/beta.test.mjs). Không đụng DOM, không gọi mạng. |
+| `index.js` | ~6,536 | Tab Beta "In trang PDF" (docs/10_TAB_BETA_PDF.md). Luồng: |
+| `model.js` | ~1,614 | hàm thuần của tab Beta (có test: frontend/tests/beta.test.mjs). Không đụng DOM, không gọi mạng. |
 
 ### `frontend/js/views/drawing/`
 
@@ -576,7 +587,7 @@ chọn đọc tệp nào; dòng mô tả lấy từ chú thích đầu tệp. Mu
 |---|---|---|
 | `canvas.js` | ~6,920 | canvas khung vẽ: tờ giấy (A6/A5/A4 như khung dán thật trên bàn), lề, nét xem nháp |
 | `crop.js` | ~3,108 | cắt ảnh ngay trên khung "ảnh gốc" của tab Tạo bản vẽ. |
-| `params.js` | ~8,029 | các ô thông số của tab Tạo bản vẽ <-> dữ liệu gửi backend. |
+| `params.js` | ~8,142 | các ô thông số của tab Tạo bản vẽ <-> dữ liệu gửi backend. |
 | `presets.js` | ~1,551 | bộ thông số dựng sẵn cho tiền xử lý ảnh + kiểu nét (chỉ là dữ liệu). |
 | `subject.js` | ~4,201 | khoanh vùng chủ thể trên ảnh gốc (elip / chữ nhật). Ngoài vùng bản vẽ nhạt đi (backend |
 | `tonepreview.js` | ~1,124 | khung "ảnh gốc" của tab Tạo bản vẽ: xem ảnh gốc hoặc ảnh SAU chỉnh sáng |
@@ -585,14 +596,14 @@ chọn đọc tệp nào; dòng mô tả lấy từ chú thích đầu tệp. Mu
 
 | Tệp | Token | Vai trò |
 |---|---|---|
-| `en.json` | ~25,289 |  |
-| `vi.json` | ~24,497 |  |
+| `en.json` | ~26,907 |  |
+| `vi.json` | ~26,089 |  |
 
 ### `frontend/tests/`
 
 | Tệp | Token | Vai trò |
 |---|---|---|
-| `beta.test.mjs` | ~833 | Kiểm views/beta/model.js: node --test frontend/tests/beta.test.mjs |
+| `beta.test.mjs` | ~1,051 | Kiểm views/beta/model.js: node --test frontend/tests/beta.test.mjs |
 | `chart.test.mjs` | ~904 | Kiểm lib/chart.js (vạch trục, tìm cột theo thời gian, bảng so sánh). Chạy: node --test frontend/tests/chart.te |
 | `gcode.test.mjs` | ~3,298 | Kiểm lib/gcode.js (bộ đọc G-code quyết định xem trước + cảnh báo). Chạy: node --test frontend/tests/gcode.test |
 | `imageprep.test.mjs` | ~1,403 | Đối chiếu lib/imageprep.js với backend: node --test frontend/tests/imageprep.test.mjs |
@@ -625,7 +636,7 @@ chọn đọc tệp nào; dòng mô tả lấy từ chú thích đầu tệp. Mu
 | Tệp | Token | Vai trò |
 |---|---|---|
 | `P00-thu-nghiem.md` | ~2,821 |  |
-| `P00-viec-can-lam.md` | ~6,003 |  |
+| `P00-viec-can-lam.md` | ~6,193 |  |
 | `P01-esp32-s3-cau-noi-27-11.md` | ~7,533 |  |
 | `P02-do-mach-tai-nha-28-11.md` | ~3,176 |  |
 | `P03-hieu-duong-truyen-28-11.md` | ~4,193 |  |
@@ -639,4 +650,5 @@ chọn đọc tệp nào; dòng mô tả lấy từ chú thích đầu tệp. Mu
 | `P11-che-do-net-va-mang-04-12.md` | ~6,644 |  |
 | `P12-hieu-chinh-but-marvy-02-05-12.md` | ~2,102 |  |
 | `P13-ra-soat-docs-sau-dot-sua-05-12.md` | ~2,197 |  |
-| `README.md` | ~2,435 |  |
+| `P14-net-mang-nhieu-mau-va-phong-anh-net-vien-05-12.md` | ~4,005 |  |
+| `README.md` | ~2,582 |  |

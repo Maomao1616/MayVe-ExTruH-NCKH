@@ -22,6 +22,12 @@ THICK_FACTOR = 1.5               # đường dày hơn bút × mức này thì v
 MAX_OFFSET_MM = 1.0              # hai đường song song lệch tối đa mức này so với tâm
 MIN_EDGE_MM = 0.05               # cạnh ngắn hơn mức này bỏ
 MAX_EDGES_TO_CHAIN = 3000        # nhiều hơn thì bỏ bước nối (O(n²)), chỉ gộp và sắp thứ tự
+FILL_MIN_DARK = 0.08             # nền nhạt hơn mức này (gần trắng) bỏ không tô
+FILL_ANGLE_DEG = 45.0            # góc gạch chéo tô nền (độ)
+FILL_MAX_COVER = 0.55            # mật độ phủ mực tối đa cho khối tô đen đặc (tránh rách giấy)
+FILL_MIN_STEP_FACTOR = 1.8       # bước cách tối thiểu = hệ số × bề rộng bút
+FILL_MAX_STEP_MM = 6.0           # bước cách tối đa (mm)
+FILL_MIN_AREA_MM2 = 1.0          # bỏ khối quá nhỏ (< 1 mm²) sau chuyển đổi mm
 
 
 def _edges(segments, o):
@@ -146,3 +152,57 @@ def build(segments, o) -> list:
     merged = _merge_axis(horizontal, "h") + _merge_axis(vertical, "v") + other
     strokes = _chain(merged) if len(merged) <= MAX_EDGES_TO_CHAIN else [list(e) for e in merged]
     return pathing.order_nearest(strokes)
+
+
+def _extract_lines(geom) -> list[list[tuple[float, float]]]:
+    if geom.is_empty:
+        return []
+    if geom.geom_type == "LineString":
+        return [[(float(c[0]), float(c[1])) for c in geom.coords]]
+    if hasattr(geom, "geoms"):
+        out: list[list[tuple[float, float]]] = []
+        for g in geom.geoms:
+            out.extend(_extract_lines(g))
+        return out
+    return []
+
+
+def build_fills(fills, o) -> list:
+    """Tô nền các khối đặc bằng nét gạch chéo 45°, mật độ tỷ lệ với độ đậm."""
+    if not fills:
+        return []
+    from shapely import affinity
+    from shapely.geometry import LineString, Polygon
+
+    out: list = []
+    for f in fills:
+        if f.darkness < FILL_MIN_DARK or len(f.pts) < 3:
+            continue
+        poly = Polygon(f.pts)
+        if not poly.is_valid:
+            poly = poly.buffer(0)
+        if poly.is_empty or poly.area < FILL_MIN_AREA_MM2:
+            continue
+        inner = poly.buffer(-o.pen_mm * 0.5)
+        if inner.is_empty:
+            inner = poly
+        cov = min(FILL_MAX_COVER, f.darkness * FILL_MAX_COVER)
+        step = min(FILL_MAX_STEP_MM, max(o.pen_mm * FILL_MIN_STEP_FACTOR, o.pen_mm / max(cov, 0.05)))
+        rot = affinity.rotate(inner, -FILL_ANGLE_DEG, origin=(0, 0))
+        minx, miny, maxx, maxy = rot.bounds
+        y = miny + step / 2
+        row = 0
+        while y < maxy:
+            cut = rot.intersection(LineString([(minx - 1.0, y), (maxx + 1.0, y)]))
+            segs = _extract_lines(cut)
+            segs.sort(key=lambda s: min(p[0] for p in s))
+            if row % 2 == 1:
+                segs = [list(reversed(s)) for s in reversed(segs)]
+            for s in segs:
+                back = affinity.rotate(LineString(s), FILL_ANGLE_DEG, origin=(0, 0))
+                pts = [(float(c[0]), float(c[1])) for c in back.coords]
+                if len(pts) >= 2 and pathing.length(pts) >= MIN_EDGE_MM:
+                    out.append(pts)
+            row += 1
+            y += step
+    return out

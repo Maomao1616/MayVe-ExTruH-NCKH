@@ -30,7 +30,28 @@ SIMPLEX_SLANT = 0.2
 FAMILY_SCALE = {"script": (0.85, 1.1)}      # (ngang, dọc): chữ thường của font viết tay chỉ cao 9 (Times 14); chọn 0,85 × 1,1 sau khi so 4 mức trên PDF thật (1,0 × 1,45 chồng dòng, 0,8 × 1,0 nhỏ)
 PRINT_FAMILY = {"script": "simplex"}        # họ viết tay: chữ HOA và chữ SỐ viết kiểu in như chữ tiếng Anh (yêu cầu chủ dự án), lấy từ họ này
 PRINT_SCALE = 0.9                           # chữ in co 0,9 để chữ hoa cao ~1,9 lần chữ thường (chữ in gốc cao 2,1 lần chữ thường của font viết tay)
-CONNECTED_FAMILIES = ("script",)            # họ font mà chữ cái trong một từ được nối thành một nét liền (text.word_strokes)
+CONNECTED_FAMILIES = ("script", "mine")    # họ font mà chữ cái trong một từ được nối thành một nét liền (text.word_strokes)
+
+# Ký hiệu toán học và chữ Hy Lạp lấy trực tiếp từ font Hershey đi kèm vpype (greeks / mathlow)
+SYMBOL_GLYPHS = {
+    "α": ("greeks", 97), "β": ("greeks", 98), "γ": ("greeks", 99), "δ": ("greeks", 100),
+    "ε": ("greeks", 101), "ζ": ("greeks", 102), "η": ("greeks", 103), "θ": ("greeks", 104),
+    "ι": ("greeks", 105), "κ": ("greeks", 106), "λ": ("greeks", 107), "μ": ("greeks", 108),
+    "µ": ("greeks", 108), "ν": ("greeks", 109), "ξ": ("greeks", 110), "ο": ("greeks", 111),
+    "π": ("greeks", 112), "ρ": ("greeks", 113), "σ": ("greeks", 114), "τ": ("greeks", 115),
+    "υ": ("greeks", 116), "φ": ("greeks", 117), "χ": ("greeks", 118), "ψ": ("greeks", 119),
+    "ω": ("greeks", 120),
+    "Γ": ("greeks", 67), "Δ": ("greeks", 68), "Θ": ("greeks", 72), "Λ": ("greeks", 75),
+    "Ξ": ("greeks", 78), "Π": ("greeks", 80), "Σ": ("greeks", 82), "Φ": ("greeks", 85),
+    "Ψ": ("greeks", 87), "Ω": ("greeks", 88),
+    "±": ("mathlow", 33), "∓": ("mathlow", 34), "×": ("mathlow", 35), "÷": ("mathlow", 120),
+    "≤": ("mathlow", 38), "≥": ("mathlow", 39), "≠": ("mathlow", 63), "≡": ("mathlow", 64),
+    "∝": ("mathlow", 94), "∞": ("mathlow", 95), "°": ("mathlow", 96), "√": ("mathlow", 98),
+    "∏": ("mathlow", 58), "∑": ("mathlow", 59), "∫": ("mathlow", 112), "∂": ("mathlow", 109),
+    "∇": ("mathlow", 110), "⊂": ("mathlow", 100), "∪": ("mathlow", 101), "⊃": ("mathlow", 102),
+    "∩": ("mathlow", 103), "∈": ("mathlow", 104), "→": ("mathlow", 105), "↑": ("mathlow", 106),
+    "←": ("mathlow", 107), "↓": ("mathlow", 108), "⊥": ("mathlow", 122), "∠": ("mathlow", 124),
+}
 
 
 @dataclass(frozen=True)
@@ -55,9 +76,25 @@ def _load(name: str) -> tuple:
 
 
 def glyph(bold: bool, italic: bool, ch: str, family: str = "times") -> Glyph | None:
-    """Glyph của một ký tự ASCII in được; None nếu font không có. Dấu cách trả Glyph không nét."""
+    """Glyph của một ký tự ASCII in được hoặc ký hiệu toán/Hy Lạp; None nếu font không có. Dấu cách trả Glyph không nét."""
+    if ch in SYMBOL_GLYPHS:
+        fname, code = SYMBOL_GLYPHS[ch]
+        lt, rt, lines = _load(fname)[code - 32]
+        sc = PRINT_SCALE if family in ("script", "mine") else 1.0
+        strokes = tuple(s for s in (tuple((float(x) * sc, (float(y) - BASELINE) * sc) for x, y in line)
+                                    for line in lines) if s)
+        return Glyph(strokes, float(lt) * sc, float(rt) * sc, solo=True)
     if len(ch) != 1 or not 32 <= ord(ch) < 128:
         return None
+    if family == "mine":
+        from . import customfont
+        if ch != " ":
+            hit = customfont.get_glyph(ch)
+            if hit is not None:
+                raw_strokes, lt, rt, solo = hit
+                strokes = tuple(tuple((float(x), float(y)) for x, y in s) for s in raw_strokes if s)
+                return Glyph(strokes, float(lt), float(rt), solo=bool(solo))
+        return glyph(False, False, ch, "script")
     if family in PRINT_FAMILY and (ch.isupper() or ch.isdigit()):          # chữ hoa / số của họ viết tay: kiểu in, đứng riêng
         p = glyph(False, False, ch, PRINT_FAMILY[family])
         return Glyph(tuple(tuple((x * PRINT_SCALE, y * PRINT_SCALE) for x, y in s) for s in p.strokes), p.lt * PRINT_SCALE, p.rt * PRINT_SCALE, solo=True)
@@ -77,9 +114,20 @@ class Metrics:
 
 
 @lru_cache(maxsize=8)
-def metrics(family: str) -> Metrics:
+def _metrics(family: str, ver) -> Metrics:
     """Đo từ chính glyph x, H, d của họ font (viet.py dựng dấu theo các số này; Times / simplex ra 14, 21, 21 như hằng số ở trên)."""
-    def height(ch: str) -> float:
+    def height(ch: str, fallback: float) -> float:
         g = glyph(False, False, ch, family)
-        return -min(y for s in g.strokes for _, y in s)
-    return Metrics(height("x"), height("H"), height("d"))
+        if g is None or not g.strokes:
+            return fallback
+        ys = [y for s in g.strokes for _, y in s]
+        return -min(ys) if ys else fallback
+    return Metrics(height("x", X_HEIGHT), height("H", CAP_HEIGHT), height("d", CAP_HEIGHT))
+
+
+def metrics(family: str) -> Metrics:
+    ver = None
+    if family == "mine":
+        from . import customfont
+        ver = customfont.version()
+    return _metrics(family, ver)

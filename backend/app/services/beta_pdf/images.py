@@ -11,9 +11,14 @@ Giới hạn: chạy ngay trong tiến trình hiện tại (không tách tiến 
 """
 from __future__ import annotations
 
-from ..drawing import linefill, raster
+import uuid
+
+from ..drawing import isolated, linefill
 from ..drawing.errors import DrawError
+from ..drawing.store import TASKS
 from . import pathing, text
+
+SKIP_IMAGE_ERRORS = ("empty_drawing", "bad_image")  # lỗi ảnh rỗng / hỏng nội dung: bỏ qua ảnh này, vẫn vẽ phần còn lại của trang
 
 MIN_SIDE_MM = 3.0                # khung ảnh nhỏ hơn mức này (mm) bỏ qua (biểu tượng nhỏ, đường kẻ dạng ảnh)
 PROBE_DPI = 100                  # độ phân giải thử để nhận diện hình vẽ nét / ảnh chụp
@@ -34,12 +39,28 @@ def classify(gray) -> str:
     return "lineart" if white >= LINEART_WHITE and mid <= LINEART_MID else "photo"
 
 
-def build(doc, page_index: int, boxes, o):
+class _SubCtx:
+    """Bọc context tác vụ cha: giữ kiểm tra hủy, không ghi đè tiến trình cấp trang."""
+
+    def __init__(self, ctx) -> None:
+        self._ctx = ctx
+
+    def check(self) -> None:
+        if self._ctx is not None:
+            self._ctx.check()
+
+    def step(self, name: str, progress: float, message: str = "") -> None:
+        self.check()
+
+
+def build(doc, page_index: int, boxes, o, ctx=None):
     """(nét ảnh chụp, nét hình vẽ nét, cảnh báo) trong tọa độ trang."""
     photos: list = []
     lines: list = []
     warnings: list = []
     for box in boxes:
+        if ctx is not None:
+            ctx.check()
         w, h = box.x1 - box.x0, box.y1 - box.y0
         if w < MIN_SIDE_MM or h < MIN_SIDE_MM:
             continue
@@ -70,13 +91,20 @@ def build(doc, page_index: int, boxes, o):
             "style": {"kind": style},
             "layout": {"paper": "custom", "paper_width_mm": w, "paper_height_mm": h, "margin_mm": 0.0, "width_mm": w, "height_mm": h},
         }
+        tmp_tok = f"_beta_img_{uuid.uuid4().hex}"
         try:
             png = doc.render_png(page_index, bbox, o.image_dpi)
-            layers, frame, _info, _warn = raster.build_raster(png, "beta-image", opts, None)
-        except DrawError as exc:                              # ảnh trống / quá sáng: bỏ ảnh đó, vẫn vẽ phần còn lại
-            warnings.append({"code": "beta_image_skipped", "count": 1, "detail": exc.code})
-            continue
-        sx, sy = w / frame.w, h / frame.h
+            isolated.run_import(png, "beta-image", opts, tmp_tok, _SubCtx(ctx))
+            parsed = TASKS.get(tmp_tok)
+            layers, frame = parsed.layers, parsed.frame
+        except DrawError as exc:                              # ảnh trống / hỏng: bỏ ảnh đó; lỗi tiến trình con / quá giờ đẩy ra ngoài
+            if exc.code in SKIP_IMAGE_ERRORS:
+                warnings.append({"code": "beta_image_skipped", "count": 1, "detail": exc.code})
+                continue
+            raise
+        finally:
+            TASKS.drop(tmp_tok)
+        sx, sy = (w / frame.w, h / frame.h) if frame and frame.w and frame.h else (1.0, 1.0)
         for layer in layers:
             for s in layer.strokes:
                 photos.append([(box.x0 + x * sx, box.y0 + y * sy) for x, y in s])
