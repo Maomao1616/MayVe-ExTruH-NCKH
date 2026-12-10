@@ -1,6 +1,6 @@
 # P00 — Việc cần làm và tình trạng (sổ làm việc)
 
-> **Ngày tạo:** 29/11/2026 (chuyển từ docs/12) · **Cập nhật:** 07/12/2026
+> **Ngày tạo:** 29/11/2026 (chuyển từ docs/12) · **Cập nhật:** 10/12/2026
 > Phiếu gốc, số 0 = mở đầu tiên mỗi phiên. **Chuyển từ `docs/12` ngày 29/11/2026** theo yêu cầu chủ dự án: docs giữ kiến thức, dữ liệu, quyết định cuối; phiếu giữ **việc cần làm và lịch sử làm**. Bài thử trên giấy / máy: [P00-thu-nghiem.md](P00-thu-nghiem.md). Quyết định nền (đã chốt, không làm): [docs/08](../docs/08_QUYET_DINH_THIET_KE.md) mục 7. Lý do từng quyết định: [08](../docs/08_QUYET_DINH_THIET_KE.md). Ý tưởng để dành: [09](../docs/09_HUONG_PHAT_TRIEN.md).
 > Cỡ việc: **S** vài giờ · **M** nửa đến một ngày · **L** nhiều ngày. Cập nhật 29/11/2026.
 > **Quy ước:** việc xong thì tick ✅ + ngày ở đây, rồi chép **kiến thức / số đo / quyết định** sang `docs/` đúng chỗ (xem [README](README.md)). Mục 3 chỉ giữ từ khóa + hằng đã chốt (lịch sử chi tiết nằm ở Git).
@@ -8,6 +8,7 @@
 ## 0. Việc kế tiếp (đọc trước)
 | Khi nào | Việc | Ai | Chi tiết ở |
 |---|---|---|---|
+| **Kế tiếp (10/12): lỗi dây UART ESP ↔ MKS** | đặt dây jump 10 cm → chạy B8 trước / sau khi đi lại dây (xoắn TX / RX với GND) → gõ `$GCode/Echo`; sau đó AI làm ESP đối chiếu echo + máy chủ tự chạy tiếp (tối đa 5 lần / bài) | chủ dự án → AI | [P16](P16-loi-uart-esp-mks-va-tu-chay-tiep-10-12.md) |
 | **Kế tiếp (in thử + đo bút 03/12)** | In thử vùng nhỏ trên giấy (`OVERSAMPLE = 2,0`, preset `flat2d → flow`, bộ màu `RYBK` / tự chọn, `Gợi ý theo ảnh`); đo bề rộng nét thật cho bút mới (Pentel 0,2, bút ~0,3, vàng 0,4; **Marvy 0,2 đã đo 05/12: ~0,45 mm trên mặt bóng**, còn thử mặt nhám / lực tì nhẹ, [P12](P12-hieu-chinh-but-marvy-02-05-12.md)) → cập nhật `docs/02` | chủ dự án | [P00-thu-nghiem](P00-thu-nghiem.md) mục A, [02](../docs/02_PHAN_CUNG_MAY.md) mục 2 |
 | **(2) Kỹ thuật còn mở (ESP 04–05/12 & 502)** | (1) đi thêm dây **GND trực tiếp từ `OUT-` Mini560 → ESP32-S3** (giữ dây GND cặp tín hiệu TX/RX sang MKS) + lắp tụ **470–1000 µF ở nguồn 5 V ESP** *(suy luận, chưa đo)* để trị `brownout` + lỗi UART1; (2) nạp `firmware/esp/esp.ino` **`fw 0.4-2026-12-05`** *(đã biên dịch 05/12: RAM 15,2 %, flash 14,2 %; chưa nạp)* + mở `pio device monitor` khi thử để bắt `panic`; (3) thử bấm **▶ Tiếp tục** thẳng từ `Hold` sau đợt sửa P10; (4) job hỏng thì gửi `data/job_logs/<id>.json` (nay có `error.gcode`); (5) sau khi nạp ESP gửi CSV bản vẽ nét ngắn dày để quyết giữ `MKS_RX_BYTES` 80 hay trả 128; (6) tách nguồn `HTTP 502` khi Tải cấu hình qua ESP (bấm 3 lần liên tiếp + thử `localhost:8000`) | chủ dự án + AI | [P10](P10-on-dinh-esp-va-tiep-tuc-tu-hold-04-12.md), [docs/07](../docs/07_MANG_KET_NOI_TRIEN_KHAI.md) mục 13.6, [P07](P07-loi-duong-truyen-29-11.md) mục 5 |
 | Còn mở (đường truyền ESP) | nút dừng cứng (J11 IO34); bài C12 tiếp tục sau tự dừng (cần máy vẽ); nguyên nhân rớt Wi-Fi nhà; báo lỗi chặng 1 lên web; gửi `log` có xác nhận; chết nhanh 5 lần liền của giám sát cloudflared; thêm gốc Google Trust Services nếu Cloudflare đổi CA | xem cột bên | [P07](P07-loi-duong-truyen-29-11.md) mục 4, [P01](P01-esp32-s3-cau-noi-27-11.md) |

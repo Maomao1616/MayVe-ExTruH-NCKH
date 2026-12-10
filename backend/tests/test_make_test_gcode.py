@@ -50,3 +50,20 @@ def test_down_feed_slows_only_the_descent_and_drag_test_travels_far():
     xs = [float(v) for v in re.findall(r"G0 X(-?[\d.]+)", text)]
     assert max(xs) - min(xs) >= 240                      # chạy G0 dài: chỗ dễ lộ vệt kéo
     assert "G1 Z0 F3000" not in tool.lift_cost(3.0, 0.0, 3000.0, 5000.0, delay=0.05, down_feed=2000.0)
+
+
+def test_uart_test_files_return_to_start_and_pass_the_cleaner():
+    # 10/12/2026: tệp thử dây UART ESP <-> MKS (worklogs/P10): bút nâng, đi rồi về, tổng dịch chuyển G91 = 0
+    tool = load_tool()
+    for moving, lines in ((False, tool.UART_STILL_LINES), (True, tool.UART_MOVE_LINES)):
+        text = tool.uart_test(3.0, 3000.0, moving=moving)
+        cleaned = clean_gcode(text.splitlines())
+        rel = cleaned[cleaned.index("G91") + 1:cleaned.index("G90", cleaned.index("G91"))]
+        assert len(rel) == lines
+        assert abs(sum(float(v) for v in re.findall(r"X(-?[\d.]+)", " ".join(rel)))) < 1e-9
+        assert abs(sum(float(v) for v in re.findall(r"Y(-?[\d.]+)", " ".join(rel)))) < 1e-9
+        assert "G1 Z3 F3000" in cleaned and not re.search(r"Z0\b|\$|G10|G92|G28|G53", text)   # bút nâng, không đổi gốc
+        start = cleaned[cleaned.index("G91") - 1]
+        assert start == f"G0 X{tool.num(tool.WORK_W / 2)} Y{tool.num(tool.WORK_H / 2)}"
+        if moving:
+            assert set("0123456789.-") <= set("".join(rel))    # mọi chữ số và dấu đều được gửi qua dây

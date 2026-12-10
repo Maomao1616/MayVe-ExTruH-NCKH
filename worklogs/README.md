@@ -1,6 +1,6 @@
 # worklogs/ — phiếu giao việc cho AI và tài liệu chuẩn bị
 
-> **Ngày tạo:** 27/11/2026 · **Cập nhật:** 07/12/2026
+> **Ngày tạo:** 27/11/2026 · **Cập nhật:** 10/12/2026
 > Lên Git (khác `data/`, `export/`). Tạo 27/11/2026 theo yêu cầu chủ dự án: một nơi gom phiếu cho AI (Claude, Cline / DeepSeek, Copilot) và tài liệu chuẩn bị trước khi làm một việc lớn.
 
 ## Quy ước
@@ -23,6 +23,7 @@
 | [P11-che-do-net-va-mang-04-12.md](P11-che-do-net-va-mang-04-12.md) | **Chế độ "Nét + mảng" (`linefill`)**: lõi hình học tách nét mảnh (`skeleton`) và mảng dày (co biên $w/2$ + tô đồng tâm/gạch kín) cho ảnh kỹ thuật, blueprint, ảnh màu → 1 bút (Chặng 1A), nối vào nhánh `lineart` của Tab Beta PDF (Chặng 1B), và mở rộng 2–4 bút màu (Chặng 2) | 🟡 04/12 Chặng 1A + 1B đã xong mã & test tự động; chờ thử ảnh thật & in giấy |
 | [P12-hieu-chinh-but-marvy-02-05-12.md](P12-hieu-chinh-but-marvy-02-05-12.md) | **Đo hiệu chỉnh bút Marvy Uchida 0.2 & Thang tông (05/12)**: đo tờ hiệu chỉnh bút A6 (nét đơn `0,45–0,46 mm`, gạch đặc `0,50–0,55 mm`, tỷ lệ X/Y `1,000`) và Thang tông A6 `crosshatch` + Chất lượng tối đa (lệch `0,065`, chưa đơn điệu, chưa sửa `TONE_CURVES`) | ✅ 05/12 đã đo xong & chốt số khuyến nghị |
 | [P14-net-mang-nhieu-mau-va-phong-anh-net-vien-05-12.md](P14-net-mang-nhieu-mau-va-phong-anh-net-vien-05-12.md) | **Prompt giao Antigravity**: (A) Nét viền tự phóng ảnh nhỏ như Nét + mảng; (B) Nét + mảng nhiều bút cho blueprint tô màu phẳng: mảng màu tô bằng bút màu, viền đen mảnh qua lõi `linefill` vẽ sau cùng | ✅ 05/12 đã xong Việc A & B (785/80 test qua, đã đo 2 ảnh mẫu) |
+| [P16-loi-uart-esp-mks-va-tu-chay-tiep-10-12.md](P16-loi-uart-esp-mks-va-tu-chay-tiep-10-12.md) | **Lỗi ký tự dây UART ESP ↔ MKS** (10/12: `.`→`*`, lệch tọa độ, 17 lần dừng / 132 055 dòng): đi lại dây jump 10 cm xoắn với GND, đo B8 trước / sau; AI: ESP đối chiếu `$GCode/Echo` + máy chủ tự chạy tiếp (tối đa 5 lần / bài) | ⏳ 10/12 chờ đặt dây |
 | [P15-don-ton-dong-va-hoan-thien-tab-beta-07-12.md](P15-don-ton-dong-va-hoan-thien-tab-beta-07-12.md) | **Prompt giao AI**: (A) ẩn ô bị bỏ qua khi Nét + mảng nhiều bút, cập nhật P00, AI_CODEMAP, test chập chờn; (B) Tab Beta (đổi tên **Viết chữ**): ảnh chạy tiến trình con, nhiều trang, tối ưu đường bút hình, tô nền ô, font toán / Hy Lạp, Soạn font (docs/10 mục 11b) | ✅ 07/12 đã xong Phần A + B1–B6 + đổi tên tab Viết chữ |
 | [P13-ra-soat-docs-sau-dot-sua-05-12.md](P13-ra-soat-docs-sau-dot-sua-05-12.md) | **Prompt giao AI**: rà soát docs sau đợt sửa 04–05/12 (2 liên kết gãy, AI_CODEMAP sinh lại, `01–12` → `01–11`, fw `0.4-2026-12-05`, số test 781/80, việc mới vào P00, `data/nhat_ky/`, quyết định mới vào `docs/08`, Marvy 0.2 vào `docs/02`/`11`) | ✅ 05/12 đã rà soát xong 12 việc |
 | [P01-esp32-s3-cau-noi-27-11.md](P01-esp32-s3-cau-noi-27-11.md) | ESP32-S3 N16R8 làm cầu nối máy chủ ↔ MKS qua UART: chân, dây, cấu hình, kiến trúc kho lệnh, các gói việc | 🟡 **29/11/2026: đã nạp, chạy trên chip thật** (fw 0.2); còn nút dừng cứng, trang cài Wi-Fi |

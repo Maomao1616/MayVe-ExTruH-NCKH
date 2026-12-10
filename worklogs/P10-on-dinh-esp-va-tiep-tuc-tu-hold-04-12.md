@@ -1,6 +1,6 @@
 # P10 — Ổn định cầu nối ESP32-S3 và cho phép Tiếp tục ngay từ trạng thái Hold (04/12/2026)
 
-> **Ngày tạo:** 04/12/2026 · **Cập nhật:** 05/12/2026
+> **Ngày tạo:** 04/12/2026 · **Cập nhật:** 10/12/2026
 > Trạng thái: 🟡 Phần mềm + mã nguồn firmware `0.4-2026-12-04` đã sửa (đã commit `e510dbc`); chờ chủ dự án nối thêm dây GND trực tiếp từ Mini560 sang ESP32-S3, biên dịch + nạp ESP và thử lại trên mạch thật.
 
 ## Mục tiêu
@@ -63,3 +63,14 @@
 - CSV: khoảng lặng báo cáo lớn nhất 2,5 s (#19), 3,0 s (#20), 4,4 s (#23); các job `failed` đều dừng khi máy đang `Run`.
 - **Đã sửa 05/12 (chủ dự án duyệt):** nhật ký job (`data/job_logs/<id>.json`) nay ghi `error` gồm mã, `error:NN` / `ALARM:N`, số dòng và nguyên văn dòng G-code bị từ chối; ô chọn lần chạy ở Biểu đồ hiện kèm. Lần thử tới gửi tệp `.json` của job hỏng là biết MKS từ chối lệnh gì (mã `error:` tra [docs/02](../docs/02_PHAN_CUNG_MAY.md) / bảng lỗi FluidNC).
 - Test 05/12: backend `777 passed`, frontend `80 passed`. ESP chưa biên dịch / nạp.
+
+## Phân tích log buổi chạy 10/12/2026 (Claude, chỉ đọc log)
+- **Nguồn:** `data/server-loi.txt`, `data/job_logs/20261210-*.json` (26 job qua ESP), `data/tunnel-loi.txt` (che tên miền).
+- **Lỗi dòng G-code:** 17 job dừng vì MKS từ chối dòng trên tổng **132 055 dòng** đã `ok` (~1 lỗi / 7 800 dòng): `error:1` ×10, `error:2` ×3, `error:33` ×2, `error:36` ×2. Mọi dòng máy chủ ghi trong `error.gcode` đều **đúng cú pháp** (vd `G1 X66.421 Y245.289`) → dòng bị hỏng **sau khi rời máy chủ**.
+- Chủ dự án thấy `.` thành `*`, ký tự lạ `E`, `@`, `???`, và **3 lần lệch tọa độ không báo lỗi**. `.` = 0x2E, `*` = 0x2A: lệch đúng **1 bit** (0x04). Chữ số cũng có thể lật 1 bit mà vẫn là chữ số hợp lệ (vd `6` 0x36 → `2` 0x32) → máy chạy tới tọa độ sai, không có `error` → khớp với "lệch tọa độ".
+- **Kết luận (suy luận, chưa đo dây):** hỏng ở **dây UART ESP ↔ MKS** (115200 8N1, không có bit chẵn lẻ / tổng kiểm, nên byte hỏng lọt qua), **không** phải mạng: Wi-Fi / Cloudflare chạy TLS trên TCP, gói hỏng bị loại hoặc làm rớt kết nối, không bao giờ giao ký tự bị lật bit. Nghi nhiễu từ động cơ / nguồn lên dây tín hiệu hoặc đất chung kém.
+- **Hold:** `server lost -> feed hold` lúc 17:18, 17:30, 17:33 khi ESP mất WebSocket (17:30 ESP mất 95 s mới nối lại, `TCP connection cleanup`); đúng thiết kế `SERVER_LOST_MS` 6 s. Reset `brownout` lúc 16:11 và 16:37 (fw 0.4); từ 16:53 (fw 0.5) chỉ còn `poweron` / `other`.
+- **cloudflared:** 133 dòng `ERR`, 120 dòng là `stream canceled by remote` của `/api/events` (trình duyệt đóng / tải lại trang, vô hại); 4 lần đường ống nối lại (16:28, 17:16, 17:46), tự hồi trong vài giây; giám sát không phải bật lại lần nào; 19:06 tắt bình thường.
+- **Đọc mã FluidNC (nhánh `main`, commit `d694c1b`, 21/09/2026; CHƯA đối chiếu bản trên mạch):** (a) không có tổng kiểm dòng G-code (tìm `checksum` chỉ ra mã VFD); (b) `uart` có `mode` chẵn lẻ (`src/Uart.cpp:344`, vd 8E1) nhưng lỗi chẵn lẻ chỉ thành sự kiện của driver (`esp32/fnc_idf_uart_idfbuild.c:1296-1304`), `src/` không xử lý `UART_PARITY_ERR` → byte sai nhiều khả năng vẫn tới bộ đọc G-code: **bật 8E1 phía MKS chưa chắc chặn được gì**; (c) có cài đặt **`$GCode/Echo`** (`src/SettingsDefinitions.cpp:110`, mặc định tắt): MKS in lại `[echo: <dòng>]` mỗi dòng nhận được TRƯỚC khi chạy (`src/Protocol.cpp:483-485`) → ESP so với dòng đã gửi, lệch thì `!` ngay (dòng hỏng còn nằm trong hàng đợi 15 khối, chưa chạy) rồi tiếp tục từ dòng đó. Mã hóa sửa lỗi kiểu Hamming không dùng được: hai đầu phải cùng hiểu mã, MKS chạy FluidNC gốc (không sửa firmware).
+- **Việc đề xuất (chờ chủ dự án):** (1) dây TX / RX xoắn với GND, ngắn, đi xa dây động cơ và 24 V; (2) thử gửi `?` / `$G` liên tục 10 phút qua ESP khi động cơ **tắt** rồi khi động cơ **giữ** (bật) để xem nhiễu có từ động cơ không; (3) cân nhắc hạ baud 115200 → 57600 (đổi cả `uart1: baud` của MKS — người ghi xuống mạch — và `MKS_BAUD`); (4) phần mềm: tự gửi lại một lần dòng bị `error:1/2/33/36` (dòng bị từ chối thì chưa chạy) — không chữa được lỗi lệch tọa độ im lặng.
+

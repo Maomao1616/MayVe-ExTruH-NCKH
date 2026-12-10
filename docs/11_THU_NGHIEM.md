@@ -147,7 +147,7 @@ Chạy bằng Python của phần mềm: `cd backend` rồi `.\.venv\Scripts\pyt
 | `doc_thang_tong.py` | đọc ảnh chụp **tờ Thang tông** ra 16 ô độ đậm (mục 2) | ảnh chụp tờ tông | ⏳ chưa có ảnh tờ mới |
 | `doc_log_chay.py` | đọc `data/job_logs/<id>.csv`: hàng đợi cạn, tốc độ thật | CSV (cần `$10=3`) | ⏳ chưa có CSV |
 | `xem_thu_kieu_ve.py` | vẽ thử một ảnh nhiều kiểu ra PNG + số nét | một ảnh | ✅ |
-| `tao_gcode_thu.py` | sinh G-code các bài thử máy (mục 6) | không | ✅ |
+| `tao_gcode_thu.py` | sinh G-code các bài thử máy (mục 6); `--uart` (10/12/2026): 2 tệp thử dây UART ESP ↔ MKS, bút nâng, G91 đi rồi về (20 000 dòng đứng yên + 10 000 dòng chạy nhẹ 1–2,5 mm ở 3000 mm/phút), cuối bài WPos phải về đúng giữa vùng vẽ | không | ✅ |
 | `mo_phong_gui_lenh.py` | **mô hình** gửi G-code qua mạng có trễ: gửi từng dòng / đếm ký tự / kho trên ESP32-S3 ([07](07_MANG_KET_NOI_TRIEN_KHAI.md) mục 13.1) | không | ✅ 27/11 |
 | `do_duong_truyen.py` | **đo thật** đường truyền bằng lệnh đọc `$G` và `?`: `--port COM5` (USB, tắt phần mềm trước) / `--host <IP>` (telnet) / `--sim` / `--url <tên miền>` (chặng Cloudflare). In giữa / 95 % / lâu nhất (ms), lần/giây, số lần hỏng | không | ✅ 28/11 (máy giả; **chưa đo mạch**) |
 | `xuat_ngu_canh.py`, `kiem_tra_vpype.py` | xuất mã cho AI / dò phiên bản gói khi lỗi cài đặt | không | ✅ |
