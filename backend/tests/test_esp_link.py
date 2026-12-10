@@ -321,6 +321,25 @@ def test_connect_tells_esp_to_drop_stale_store(svc):
         dev.stop()
 
 
+def test_read_config_burst_250_lines_over_esp_does_not_drop_ok(svc, esp, monkeypatch):
+    """10/12: xả dồn 250+ dòng YAML ($CD và $LocalFS/Show) + `ok` qua EspLink không mất dòng, không treo khóa lệnh."""
+    from app.services import machine_config as mc
+
+    base_lines = esp.sim._cfg_dump()
+    padded = base_lines + [f"  # pad_{i}: {i}" for i in range(250)]
+    assert len(padded) > 250
+    monkeypatch.setattr(esp.sim, "_cfg_dump", lambda: list(padded))
+    esp.sim._files[esp.sim._config_file] = "\n".join(padded)
+
+    svc.connect("esp")
+    cfg = mc.read_config(svc)
+    assert cfg["file"] == "ConfigNCKH-16.yaml"
+    assert cfg["values"]["axes/x/max_travel_mm"] == 285.0
+    assert cfg["unsaved"] == []
+    assert svc._capture is None
+    assert svc.send_line("$I") == {"sent": "$I"}
+
+
 def test_stale_ack_cannot_exceed_lines_sent(svc):
     """Ack muộn mang số dòng của tác vụ cũ (ESP chưa xóa đếm) không được làm máy chủ tưởng đã chạy xong."""
     dev = FakeEsp()

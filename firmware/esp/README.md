@@ -1,6 +1,6 @@
 # firmware/esp/ — ESP32-S3 làm cầu nối máy chủ ↔ mạch MKS
 
-**Tình trạng (05/12/2026):** ~~mã đã viết, biên dịch được 28/11; chưa nạp, chưa thử trên chip thật; 10 bài ESP giả~~ → **đã nạp và chạy trên chip thật 29–30/11** (`fw 0.2/0.3`: hai lõi, ngưỡng nới, tối đa 3 Wi-Fi + 3 NVS, cổng cài Wi-Fi đã thử thật, chỉ hỏi `?` khi được dùng; xác minh chứng chỉ máy chủ). Bản sửa ngày 30/11 (lọc byte rác ở `esp.ino:255`) và đợt sửa ngày 04/12 (`MKS_RX_BYTES = 80`, `jobDone = 0` trong `clearAll()`) cùng bản 05/12 (gửi được dòng dài hơn `MKS_RX_BYTES` khi không còn dòng chờ `ok`, `esp.ino:208`) hợp thành **`fw 0.4-2026-12-05`: đã biên dịch 05/12 (RAM 15,2 %, flash 14,2 %; chưa nạp lại chip)**. Phía máy chủ: **19 bài** ESP giả (`backend/tests/test_esp_link.py`). Biên dịch: PlatformIO (`pio run -d firmware/esp`, lõi Arduino ESP32 2.0.17, WebSockets 2.7.3, ArduinoJson 7.4.3; bản 05/12 chiếm RAM 15,2 %, flash 14,2 %; kho 5000 dòng xin PSRAM lúc chạy nên không tính vào RAM ở đây). Thiết kế và lý do: [worklogs/P01-esp32-s3-cau-noi-27-11.md](../../worklogs/P01-esp32-s3-cau-noi-27-11.md) mục 3 và [P10](../../worklogs/P10-on-dinh-esp-va-tiep-tuc-tu-hold-04-12.md).
+**Tình trạng (10/12/2026):** ~~mã đã viết, biên dịch được 28/11; chưa nạp, chưa thử trên chip thật; 10 bài ESP giả~~ → **đã nạp và chạy trên chip thật 29–30/11** (`fw 0.2/0.3`: hai lõi, ngưỡng nới, tối đa 3 Wi-Fi + 3 NVS, cổng cài Wi-Fi đã thử thật, chỉ hỏi `?` khi được dùng; xác minh chứng chỉ máy chủ). Đợt sửa 04–05/12 (`fw 0.4-2026-12-05`: lọc byte rác, `MKS_RX_BYTES = 80`, `jobDone = 0` trong `clearAll()`, dòng dài hơn `MKS_RX_BYTES` khi `flCount == 0`) đã chạy trên chip thật tới 10/12; bản mới nhất **`fw 0.5-2026-12-10`** (đồng bộ từ `Remoter Lab`, đổi hàng đợi gửi lên `upBuf` từ 64 ô RAM thường sang vòng tròn `1024` ô PSRAM + `UPQ_BURST = 16` để xả `$CD` / `$LocalFS/Show` không rớt dòng/mất `ok`) **đã biên dịch sạch 10/12 (RAM 15,2 %, flash 14,2 %; chưa nạp chip)**. Phía máy chủ: **20 bài** ESP giả (`backend/tests/test_esp_link.py`). Biên dịch: PlatformIO (`pio run -d firmware/esp`, lõi Arduino ESP32 2.0.17, WebSockets 2.7.3, ArduinoJson 7.4.3; bản 10/12 chiếm RAM 15,2 % = 49 752 B, flash 14,2 % = 927 921 B; kho 5000 dòng và `upBuf` 1024 ô xin PSRAM lúc chạy nên không tính vào RAM ở đây). Thiết kế và lý do: [worklogs/P01-esp32-s3-cau-noi-27-11.md](../../worklogs/P01-esp32-s3-cau-noi-27-11.md) mục 3 và [P10](../../worklogs/P10-on-dinh-esp-va-tiep-tuc-tu-hold-04-12.md).
 
 ## ESP làm gì (lời thường)
 Giống một người trực máy ở cạnh máy vẽ:
@@ -90,7 +90,7 @@ Nếu bước 4 báo sai tùy chọn bo: chạy `arduino-cli board details -b es
 ## Đọc log (`pio device monitor -d firmware/esp -p COM6`, fw 0.2+)
 | Dòng / trường | Nghĩa | Bình thường |
 |---|---|---|
-| `[esp] fw ..., store 5000 lines, PSRAM yes` | khởi động: bản mã, cỡ kho, có PSRAM | `PSRAM yes` (NO = chọn sai bo, kho chỉ 200 dòng) |
+| `[esp] fw ..., store 5000 lines, upq 1024, PSRAM yes` | khởi động: bản mã, cỡ kho, cỡ hàng đợi gửi lên, có PSRAM | `PSRAM yes` (NO = chọn sai bo, kho chỉ 200 dòng, upq 64) |
 | `[wifi] status N` | Wi-Fi đổi trạng thái: 1 không thấy tên mạng, 4 sai mật khẩu, 6 đang thử / mất | thoáng qua lúc bật |
 | `[wifi] connected ip= rssi= dns=` · `[wifi] ssid=` | đã vào Wi-Fi, địa chỉ, sóng, máy tra tên miền, tên mạng | — |
 | `[ws] connected` | WebSocket tới máy chủ (qua Cloudflare) đã mở, đã gửi chìa khóa | đèn xanh |
@@ -100,7 +100,7 @@ Nếu bước 4 báo sai tùy chọn bo: chạy `arduino-cli board details -b es
 | `in=` | tổng tin nhận từ máy chủ (cộng dồn) | +10 / 5 s khi web đã bấm Kết nối (ping 2/s); đứng yên khi chưa bấm |
 | `out=` | tổng tin gửi lên máy chủ | +50 / 5 s (trạng thái 10/s) |
 | `mks=` | tổng dòng MKS trả về | +50 / 5 s; đứng ở 0 = dây / `uart_channel1` sai |
-| `drop=` | tin bỏ vì hàng chờ gửi (64) đầy lúc mạng kẹt | đứng yên |
+| `drop=` | tin bỏ vì hàng chờ gửi (`UPQ_LEN = 1024`, lùi 64 nếu thiếu PSRAM) đầy lúc mạng kẹt hoặc gửi WebSocket lỗi | đứng yên ở `0` |
 | `gap=` | lặng dài nhất giữa 2 tin máy chủ trong 5 s vừa qua | ~500 ms khi đã Kết nối (0 khi chưa bấm) |
 | `rssi=` | sóng Wi-Fi, dBm | −30 … −60 tốt; < −75 yếu |
 | `[esp] server lost -> feed hold` | đang vẽ, 6 s không nghe máy chủ → ESP tự `!` | không có |

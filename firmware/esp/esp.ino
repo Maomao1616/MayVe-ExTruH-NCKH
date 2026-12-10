@@ -29,7 +29,7 @@
 #include "chung_chi.h"         // chung chi goc CONG KHAI de xac minh may chu (sinh boi build.ps1 -Certs)
 
 // ---------------- Thong so (doi o day, ghi ly do) ----------------
-#define FW_VERSION       "0.4-2026-12-05"
+#define FW_VERSION       "0.5-2026-12-10"
 #define MKS_TX_PIN       17      // ESP TX -> MKS IO19 (RX cua MKS). P01 muc 2.2: kiem so do bo ESP truoc khi han
 #define MKS_RX_PIN       18      // ESP RX <- MKS IO23 (TX cua MKS, do 3,3 V ngay 28/11)
 #define MKS_BAUD         115200  // khop `uart1: baud` trong cau hinh MKS
@@ -44,7 +44,8 @@
 #define SERVER_LOST_MS   6000    // mat tin may chu 6 s khi dang chay -> `!`. 29/11: 2 s -> 6 s (chu du an duyet): 4G lang ~2-3 s
 #define HB_PING_MS       10000   // ping WebSocket moi 10 s ...
 #define HB_PONG_MS       8000    // ... cho pong 8 s (phai < HB_PING_MS, WebSockets.cpp:742-760); 2 lan truot -> ngat (~16 s lang)
-#define UPQ_LEN          64      // hang tin cho gui len (loi 1 -> loi 0); day thi bo dong, dem vao cntDrop
+#define UPQ_LEN          1024    // 10/12: tang 64 -> 1024 trong PSRAM (khong PSRAM lui ve 64) tranh tran khi MKS xa $CD / $LocalFS/Show
+#define UPQ_BURST        16      // so tin toi da gui moi luot netTask de van kip xu ly ws.loop() (!, Ctrl-X, ping)
 #define INFLIGHT_MAX     64      // so dong toi da dang nam trong bo dem MKS
 #define PORTAL_AFTER_MS  60000   // khong vao duoc Wi-Fi nao 60 s thi phat Wi-Fi cai dat (can PORTAL_PASS trong bi_mat.h)
 #define EV_MAX           20      // nho 20 su kien cuoi (roi mang, mat may chu...) de gui len may chu khi noi lai
@@ -74,9 +75,12 @@ static SemaphoreHandle_t lk;
 #define UNLOCK() xSemaphoreGive(lk)
 
 // Tin len may chu tu loi 1 (dong MKS, bao loi dong tac vu). Loi 0 dung JSON roi gui.
+// 10/12: dat vong tron trong PSRAM (UPQ_LEN) thay xQueueCreate trong RAM thuong de chiu duoc dot xa $CD / $LocalFS/Show.
 enum UpKind : uint8_t { U_RX = 1, U_ERR = 2 };
 struct UpMsg { uint8_t kind; uint32_t n; char s[256]; };
-static QueueHandle_t upq;
+static UpMsg *upBuf = nullptr;
+static uint32_t upCap = 0, upHead = 0, upCount = 0;
+static SemaphoreHandle_t upLk;
 // Nhat ky su kien (29/11): ESP chay o truong khong co cap USB de doc log -> nho trong RAM roi gui `log` len may chu,
 // may chu ghi vao data\server-loi.txt. Ghi tu ca 2 loi: bao ve bang portMUX.
 struct Ev { uint32_t ms; char s[96]; };
@@ -119,15 +123,16 @@ static void led(uint8_t r, uint8_t g, uint8_t b) {
 }
 
 // ---------------- Gui len may chu ----------------
-static void sendJson(JsonDocument &doc) {
-  if (!wsUp) return;
+static bool sendJson(JsonDocument &doc) {
+  if (!wsUp) return false;
   String out;
   serializeJson(doc, out);
-  if (ws.sendTXT(out)) cntOut++;
+  if (ws.sendTXT(out)) { cntOut++; return true; }
+  return false;
 }
 
-static void sendRx(const char *line) {   // CHI loi 0
-  JsonDocument d; d["t"] = "rx"; d["s"] = line; sendJson(d);
+static bool sendRx(const char *line) {   // CHI loi 0
+  JsonDocument d; d["t"] = "rx"; d["s"] = line; return sendJson(d);
 }
 
 static void sendAck() {                   // CHI loi 0
@@ -142,10 +147,40 @@ static void sendAck() {                   // CHI loi 0
 
 // Loi 1 goi: dua tin vao hang, KHONG cho (mang ket thi bo, dem cntDrop). Chua noi may chu thi khoi xep.
 static void queueUp(uint8_t kind, uint32_t n, const char *line) {
-  if (!wsUp) return;
-  UpMsg m; m.kind = kind; m.n = n;
-  strncpy(m.s, line, sizeof(m.s) - 1); m.s[sizeof(m.s) - 1] = 0;
-  if (xQueueSend(upq, &m, 0) != pdTRUE) cntDrop++;
+  if (!wsUp || !upBuf) return;
+  if (xSemaphoreTake(upLk, portMAX_DELAY) != pdTRUE) return;
+  if (upCount >= upCap) {
+    cntDrop++;
+    xSemaphoreGive(upLk);
+    return;
+  }
+  UpMsg &m = upBuf[(upHead + upCount) % upCap];
+  m.kind = kind;
+  m.n = n;
+  strlcpy(m.s, line, sizeof(m.s));
+  upCount++;
+  xSemaphoreGive(upLk);
+}
+
+static bool upPop(UpMsg &out) {
+  if (!upBuf) return false;
+  if (xSemaphoreTake(upLk, portMAX_DELAY) != pdTRUE) return false;
+  bool ok = upCount > 0;
+  if (ok) {
+    out = upBuf[upHead];
+    upHead = (upHead + 1) % upCap;
+    upCount--;
+  }
+  xSemaphoreGive(upLk);
+  return ok;
+}
+
+static void upClear() {
+  if (!upBuf) return;
+  if (xSemaphoreTake(upLk, portMAX_DELAY) != pdTRUE) return;
+  upHead = 0;
+  upCount = 0;
+  xSemaphoreGive(upLk);
 }
 
 // CHI loi 0: gui cac su kien da nho len may chu (xoa khoi hang khi gui duoc).
@@ -310,6 +345,7 @@ static void onWs(WStype_t type, uint8_t *payload, size_t len) {
     }
     case WStype_DISCONNECTED:
       wsUp = false;
+      upClear();
       // Ly do (WebSocketsClient.cpp:554-607): "Connection lost" = TCP dut; rong = het han heartbeat hoac may chu dong.
       // silent = ms tu tin may chu cuoi (lon ~6 s+ la mang lang lau).
       Serial.printf("[ws] disconnected reason='%.*s' silent=%lums\n", (int)len, payload ? (const char *)payload : "",
@@ -502,12 +538,14 @@ static void netTask(void *) {
 #endif
 
     UpMsg m;
-    while (xQueueReceive(upq, &m, 0) == pdTRUE) {
+    for (int i = 0; i < UPQ_BURST && upPop(m); i++) {
+      bool ok;
       if (m.kind == U_ERR) {
-        JsonDocument d; d["t"] = "err"; d["n"] = m.n; d["s"] = m.s; sendJson(d);
+        JsonDocument d; d["t"] = "err"; d["n"] = m.n; d["s"] = m.s; ok = sendJson(d);
       } else {
-        sendRx(m.s);
+        ok = sendRx(m.s);
       }
+      if (!ok && wsUp) cntDrop++;
     }
     if (ackDirty && now - lastAckMs >= ACK_MS) sendAck();
     if (wsUp && now - lastEvSend >= 3000) { sendEvents(); lastEvSend = now; }
@@ -541,14 +579,20 @@ void setup() {
   Serial.begin(115200);
   led(40, 0, 0);
   lk = xSemaphoreCreateMutex();
-  upq = xQueueCreate(UPQ_LEN, sizeof(UpMsg));
+  upLk = xSemaphoreCreateMutex();
+  upCap = UPQ_LEN;
+  upBuf = psramFound() ? (UpMsg *)ps_malloc(sizeof(UpMsg) * upCap) : nullptr;
+  if (!upBuf) {
+    upCap = 64;
+    upBuf = (UpMsg *)malloc(sizeof(UpMsg) * upCap);
+  }
   storeCap = STORE_LINES;
   store = psramFound() ? (Slot *)ps_malloc(sizeof(Slot) * storeCap) : nullptr;
   if (!store) {                                           // khong co PSRAM (chon sai bang?): kho nho trong RAM thuong
     storeCap = 200;
     store = (Slot *)malloc(sizeof(Slot) * storeCap);
   }
-  Serial.printf("[esp] fw %s, store %u lines, PSRAM %s\n", FW_VERSION, (unsigned)storeCap, psramFound() ? "yes" : "NO");
+  Serial.printf("[esp] fw %s, store %u lines, upq %u, PSRAM %s\n", FW_VERSION, (unsigned)storeCap, (unsigned)upCap, psramFound() ? "yes" : "NO");
   evLog("boot fw=%s reset=%s", FW_VERSION, resetName(esp_reset_reason()));   // brownout = nguon yeu (XL4005 / day nguon)
 
   MKS.setRxBufferSize(2048);
