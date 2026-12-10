@@ -346,7 +346,7 @@ Một hàm có dòng `@FILLERS.register("tên")` trong `styles.py` + thêm tên 
 | Chỗ | Đổi gì | Hằng |
 |---|---|---|
 | Chung | 8 mức (thường 5); sửa sai ≥ 2 lượt (thường 1); đơn giản hóa ≤ 0,02 mm (thường 0,05); chỉ bỏ nét < 0,2 mm (thường 0,5); tạo nét tối đa **1 800 s** | `UNLIMITED_LEVELS` · `UNLIMITED_REFINE` · `raster.UNLIMITED_SIMPLIFY_MM` · `UNLIMITED_MIN_LENGTH_MM` · `isolated.DETAIL_TIMEOUT_S` |
-| Gạch chéo | bỏ cả ba bộ lọc bớt râu (giữ mẩu từ 0,5 mm, không mở mặt nạ, chỉ trắng dưới 0,02); khoảng cách nét tham chiếu **1,4 × bút** (thường 2 ×) | `DETAIL_MIN_RUN_MM` · `DETAIL_THIN_SPACINGS` · `DETAIL_WHITE` · `UNLIMITED_SPACING_PEN` |
+| Gạch chéo | bỏ bộ lọc bớt râu (giữ mẩu từ **1,0 mm**, không mở mặt nạ, chỉ trắng dưới 0,02); khoảng cách nét tham chiếu **1,4 × bút** (thường 2 ×); nối dòng **chỉ bằng vòng quay đầu** (`join_rows(strict_turn=True)`, hai đầu lệch ≤ 1 × khoảng cách): mẩu quá ngắn để quay thì nhấc bút, **không kẻ thẳng nối hai dòng** (10/12/2026, [08](08_QUYET_DINH_THIET_KE.md) P68) | `DETAIL_CROSS_MIN_RUN_MM` · `DETAIL_THIN_SPACINGS` · `DETAIL_WHITE` · `UNLIMITED_SPACING_PEN` · `hatch.STRICT_REACH_SPACINGS` |
 | Theo dáng | nới hết giới hạn của `flow.py`: đường thưa nhất **8 × nét** (thường 4,5), tensor **2 mm**, grad **0,6 mm**, bán kính cong tối thiểu **1 mm**, bước 0,25 mm, giữ đường ≥ 0,6 × khoảng cách, dài ≤ 80 mm, lưới gieo 1 mm, phủ tới 0,95, trắng 0,02 | `FLOW_UNLIMITED` (dict trong `styles.py`, `flow.py` trả lại hằng số sau khi vẽ) |
 | Sóng | đường cách **3,4 ×** nét (thường 4), biên độ **0,50**, bước sóng **2,5 ×**, bỏ mẩu **1,0 ×**, trắng **1,0 ×** | `WAVE_UNLIMITED` |
 
@@ -721,7 +721,7 @@ Hằng số là chữ HOA ở đầu tệp, có chú thích tiếng Việt. Đ�
 | Chuyển mức mềm | `SOFT_SPREAD`, `SOFT_WHITE`, `SOFT_TURN_MM` (`styles.py`); `DITHER_RANKS`, `TURN_POINTS` (`hatch.py`) | 0,9 · 0,5 · 2,0 mm · 8 · 7 |
 | Gạch chéo | `CROSS_START`, `CROSS_SLOPE`, `CROSS_ANGLE` | 0,45 · 0,5 · 90° |
 | Bớt râu, trắng hẳn | `HATCH_THIN_SPACINGS`, `HATCH_MIN_RUN_MM`, `HATCH_WHITE` | 1,5 × · 5 mm · 0,2 |
-| Bỏ giới hạn | `UNLIMITED_KINDS`, `UNLIMITED_LEVELS`, `UNLIMITED_REFINE`, `UNLIMITED_SPACING_PEN` (`styles.py`); `DETAIL_MIN_RUN_MM`, `DETAIL_THIN_SPACINGS`, `DETAIL_WHITE` (`styles.py`); `raster.UNLIMITED_SIMPLIFY_MM`, `UNLIMITED_MIN_LENGTH_MM`; `isolated.DETAIL_TIMEOUT_S` | gạch chéo · theo dáng · sóng · 8 mức · 2 lượt · 1,4 × bút · 0,5 mm · 0 · 0,02 · 0,02 mm · 0,2 mm · 1 800 s |
+| Bỏ giới hạn | `UNLIMITED_KINDS`, `UNLIMITED_LEVELS`, `UNLIMITED_REFINE`, `UNLIMITED_SPACING_PEN` (`styles.py`); `DETAIL_MIN_RUN_MM` (sóng), `DETAIL_CROSS_MIN_RUN_MM` (gạch chéo), `DETAIL_THIN_SPACINGS`, `DETAIL_WHITE` (`styles.py`); `raster.UNLIMITED_SIMPLIFY_MM`, `UNLIMITED_MIN_LENGTH_MM`; `isolated.DETAIL_TIMEOUT_S` | gạch chéo · theo dáng · sóng · 8 mức · 2 lượt · 1,4 × bút · 0,5 mm (sóng) · **1,0 mm (gạch chéo)** · 0 · 0,02 · 0,02 mm · 0,2 mm · 1 800 s |
 | Flow bỏ giới hạn | `FLOW_UNLIMITED` (`styles.py`); các hằng `FLOW_*` (`flow.py`) | bước 0,25 · sep 1,05–**8,0** · phủ **0,95** · trắng **0,02** · test 0,55 · min len 0,6 · dài ≤ 80 mm · tensor 2 · grad 0,6 · bán kính 1,0 · gieo 1 mm |
 | Sóng biến thiên | `AM_SPACING_LINES`, `AM_AMPLITUDE`, `AM_WAVE_LINES`, `AM_DITHER`, `AM_WHITE`, `AM_FILL`, `AM_MIN_RUN` | 4,0 · 0,45 · 2,0 · 0,35 · 1,6 (độ phủ 0,10) · tắt (bật ở Chân dung) · 3,0; bỏ giới hạn (`WAVE_UNLIMITED`): 3,4 · 0,50 · 2,5 · 1,0 · 1,0 |
 | Sóng: lớp đậm | `AM_DARK_LAYER`, `AM_EFF_KNEE`, `AM_EFF_SLOPE` | bật · 0,45 · 0,78 |

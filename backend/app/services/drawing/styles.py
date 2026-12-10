@@ -175,7 +175,8 @@ def _passes(f: Field, style, pen_mm: float, ctx, angle: float | None = None, cle
 # Mỗi kiểu có hai dạng: `*_groups` trả [nhóm của mức nhạt nhất, ..., nhóm của mức đậm nhất] (mỗi nhóm là một danh sách nét),
 # còn hàm đăng ký ở FILLERS trả danh sách phẳng (như cũ). `fill_groups` cho bước tối ưu sắp xếp RIÊNG từng mức, để bút vẽ
 # lần lượt từng mức đậm nhạt thay vì nhảy qua lại giữa các mức (xem raster.py, tùy chọn optimize.group_levels).
-def _link(d, n, vmin, lines, s: float, soft: bool, shape=None, turn_only: bool = False) -> list[np.ndarray]:
+def _link(d, n, vmin, lines, s: float, soft: bool, shape=None, turn_only: bool = False,
+          strict_turn: bool = False) -> list[np.ndarray]:
     """Nối các đoạn gạch thành nét liền. Cứng: serpentine (dòng kề nhau). Mềm: các dòng kết thúc so le nên nối cả sang
     dòng cách 2–8 dòng (hatch.join_rows), không thì mỗi đoạn thành một nét riêng, nhấc bút gấp ~10 lần.
     `turn_only`: chỉ nối bằng vòng quay đầu, không kẻ đường chéo sang dòng khác (đường chéo = bậc thang ở mép mảng)."""
@@ -183,19 +184,20 @@ def _link(d, n, vmin, lines, s: float, soft: bool, shape=None, turn_only: bool =
         return hatch.serpentine(d, n, vmin, lines, s, shape)
     make = shape or (lambda a, b, v: np.array([[a, v], [b, v]]))
     rows = [[make(u0, u1, vmin + i * s) for u0, u1 in runs] for i, runs in enumerate(lines)]
-    joined = hatch.join_rows(rows, s, hatch.DITHER_RANKS, max_turn_mm=SOFT_TURN_MM, fixed_reach=True, turn_only=turn_only)
+    joined = hatch.join_rows(rows, s, hatch.DITHER_RANKS, max_turn_mm=SOFT_TURN_MM, fixed_reach=True, turn_only=turn_only,
+                             strict_turn=strict_turn)
     return [hatch.uv_to_xy(d, n, uv) for uv in joined]
 
 
 # === A. Nền dùng chung (tiếp): một lượt gạch zigzag ===================================================================
 def zigzag_groups(f: Field, style, pen_mm: float, ctx=None, angle: float | None = None,
                   min_run: float | None = None, thin: float | None = None,
-                  white: float | None = None) -> list[list[Stroke]]:
+                  white: float | None = None, strict_turn: bool = False) -> list[list[Stroke]]:
     groups = []
     for mask, a, s in _passes(f, style, pen_mm, ctx, angle, clean=True, thin=thin, white=white):
         d, n, vmin, lines = hatch.scan_runs(mask, f, a, s,
                                             min_run_mm=HATCH_MIN_RUN_MM if min_run is None else min_run)
-        groups.append(_clip_out(_link(d, n, vmin, lines, s, isinstance(mask, list), turn_only=True), f))
+        groups.append(_clip_out(_link(d, n, vmin, lines, s, isinstance(mask, list), turn_only=True, strict_turn=strict_turn), f))
     return groups
 
 
@@ -284,13 +286,13 @@ def crosshatch_groups(f: Field, style, pen_mm: float, ctx=None, angle: float | N
 
 def _cross_layers(f: Field, style, pen_mm: float, ctx=None, angle: float | None = None,
                   min_run: float | None = None, thin: float | None = None,
-                  white: float | None = None) -> list[list[Stroke]]:
+                  white: float | None = None, strict_turn: bool = False) -> list[list[Stroke]]:
     """Hai lớp đan chéo trên trường độ phủ ĐÃ áp đường cong tông."""
     a, b = cross_split(f.dark)
     base = style.angle if angle is None else angle
-    first = zigzag_groups(Field(a, f.width_mm, f.height_mm), style, pen_mm, ctx, base, min_run, thin, white)
+    first = zigzag_groups(Field(a, f.width_mm, f.height_mm), style, pen_mm, ctx, base, min_run, thin, white, strict_turn)
     second = zigzag_groups(Field(b, f.width_mm, f.height_mm), style, pen_mm, ctx, (base + CROSS_ANGLE) % 180.0,
-                           min_run, thin, white)
+                           min_run, thin, white, strict_turn)
     return first + second
 
 
@@ -311,7 +313,11 @@ UNLIMITED_REFINE = 2             # sửa sai ít nhất 2 lượt (kiểu thư�
 UNLIMITED_SPACING_PEN = 1.4      # gạch chéo: khoảng cách nét tham chiếu = 1,4 × bút (kiểu thường 2 × bút), trừ khi người dùng tự đặt.
                                  # Xem trước ảnh 2D A4 bút 0,4, 4 mức: thường 11,5 phút · 2,0 × 16,0 · 1,4 × 20,2 · 0,9 × 24,5 (0,9: nền đen kịt,
                                  # mất tầng tông; 2,0: tầng tông rõ nhưng nhạt hơn bản in chủ dự án thích 19/11; 1,4 giữa hai bên)
-DETAIL_MIN_RUN_MM = 0.5          # gạch chéo: giữ mẩu gạch ngắn tới 0,5 mm (kiểu thường bỏ dưới 5 mm)
+DETAIL_MIN_RUN_MM = 0.5          # gạch chéo: giữ mẩu gạch ngắn tới 0,5 mm (kiểu thường bỏ dưới 5 mm); Sóng biến thiên bỏ giới hạn dùng số này
+DETAIL_CROSS_MIN_RUN_MM = 1.0    # gạch chéo bỏ giới hạn: mẩu tối thiểu 1,0 mm. 10/12/2026: nối dòng nay CHỈ bằng vòng quay đầu (hatch.join_rows strict_turn),
+                                 # mẩu quá ngắn để quay thì nhấc bút, nên 0,5 mm đẻ ~2 × số nét. Ảnh A4 3 màu (Bác Hồ + cô gái, bút 0,4), ước tính:
+                                 # 0,5: 25 926 nét / 126,7 phút · 0,8: 19 249 / 101,3 · 1,0: 16 253 / 89,5 (sai tông 0,0224) · 1,5: 12 423 / 73,3
+                                 # (0,0268). Bản cũ nối chéo: 12 616 / 79,4 (0,0288) nhưng 17–31 % mực vùng mặt là vạch chéo lạc hướng
 DETAIL_THIN_SPACINGS = 0.0       # 0 = không mở mặt nạ: dải đậm hẹp vẫn được gạch
 DETAIL_WHITE = 0.02              # chỉ để trắng hẳn chỗ gần trắng (kiểu thường 0,2)
 # Sóng biến thiên bỏ giới hạn (đo trên ảnh mèo A4 bút 0,5, tài liệu 12 mục 4.2: 125 -> 592 nét, 21,5 -> 21,2 m, 2,8 -> 3,1 phút).
@@ -342,7 +348,7 @@ def unlimited_style(style, pen_mm: float):
 def crosshatch_groups_unlimited(f: Field, style, pen_mm: float, ctx=None,
                                 angle: float | None = None) -> list[list[Stroke]]:
     return _cross_layers(_toned(f, "crosshatch"), style, pen_mm, ctx, angle,
-                         min_run=DETAIL_MIN_RUN_MM, thin=DETAIL_THIN_SPACINGS, white=DETAIL_WHITE)
+                         min_run=DETAIL_CROSS_MIN_RUN_MM, thin=DETAIL_THIN_SPACINGS, white=DETAIL_WHITE, strict_turn=True)
 
 
 # === C. Kiểu ẩn (13/11/2026): đan 3 hướng, như gạch chéo nhưng ba lớp lệch nhau 60° (12/11/2026, chủ dự án đề xuất) --------------------------

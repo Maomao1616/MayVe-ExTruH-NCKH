@@ -145,6 +145,36 @@ def test_join_rows_turn_only_refuses_staircase_links():
     assert len(hatch.join_rows(rows, 1.0, turn_only=True)) == 2            # sóng: chỉ nối khi quay đầu
 
 
+def test_join_rows_strict_turn_never_draws_a_straight_link_between_rows():
+    """10/12/2026: mẩu gạch ngắn hơn vòng quay đầu thì để nét riêng, không kẻ thẳng hai đầu (vạch chéo lạc hướng cắt mặt)."""
+    short = [[np.array([[0.0, 0.0], [10.0, 0.0]])], [np.array([[10.5, 1.0], [10.9, 1.0]])]]     # mẩu 0,4 mm: không đủ chỗ quay
+    assert len(hatch.join_rows(short, 1.0, turn_only=True)) == 1                              # cũ: kẻ thẳng nối
+    assert len(hatch.join_rows(short, 1.0, turn_only=True, strict_turn=True)) == 2            # mới: nhấc bút
+    far = [[np.array([[0.0, 0.0], [10.0, 0.0]])], [np.array([[3.0, 1.0], [14.0, 1.0]])]]       # hai đầu lệch 4 mm > 1 × khoảng cách (các đoạn luôn tăng dần theo u, như scan_runs)
+    assert len(hatch.join_rows(far, 1.0, turn_only=True, strict_turn=True)) == 2
+    ok = [[np.array([[0.0, 0.0], [10.0, 0.0]])], [np.array([[3.0, 1.0], [10.3, 1.0]])]]         # quay đầu bình thường vẫn nối
+    assert len(hatch.join_rows(ok, 1.0, turn_only=True, strict_turn=True)) == 1
+
+
+def test_unlimited_crosshatch_has_no_off_angle_links_on_flat_tone():
+    """Mọi đoạn của Gạch chéo + Bỏ giới hạn nằm đúng hai góc gạch hoặc là vòng quay đầu ngắn; không còn vạch chéo dài lạc hướng."""
+    import math
+    rng = np.random.default_rng(3)
+    dark = cv2.GaussianBlur(rng.random((150, 200)).astype(np.float32), (0, 0), 4) * 0.6 + 0.15
+    f = Field(dark.astype(np.float32), 40.0, 30.0)
+    base = 45.0
+    strokes = styles.fill(f, style(kind="crosshatch", unlimited=True, angle=base), PEN)
+    bad = 0.0
+    for s in strokes:
+        for (x0, y0), (x1, y1) in zip(s, s[1:]):
+            length = math.hypot(x1 - x0, y1 - y0)
+            ang = math.degrees(math.atan2(y1 - y0, x1 - x0)) % 180
+            off = min(abs(ang - base) % 180, 180 - abs(ang - base) % 180, abs(ang - base - 90) % 180, 180 - abs(ang - base - 90) % 180)
+            if length > 1.0 and off > 4.0:
+                bad += length
+    assert bad == 0.0
+
+
 def test_unlimited_crosshatch_keeps_short_runs_and_draws_more_ink_than_crosshatch():
     """22/11/2026 (trước là kiểu crosshatch_detail 19/11): Gạch chéo + "Bỏ giới hạn" bỏ lọc bớt râu (giữ mẩu 0,5 mm,
     dải đậm hẹp) nên nhiều nét và nhiều mực hơn kiểu thường; luôn 8 mức; bản thảo cũ crosshatch_detail cho cùng kết quả."""

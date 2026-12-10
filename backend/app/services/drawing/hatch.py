@@ -143,6 +143,7 @@ def scan_runs(mask, f: Field, angle_deg: float, spacing_mm: float, phase: float 
 
 
 TURN_POINTS = 7                  # nửa vòng tròn quay đầu: 7 điểm = 6 đoạn, mỗi chỗ rẽ ~30° (máy giữ được ~24 mm/s)
+STRICT_REACH_SPACINGS = 1.0      # join_rows(strict_turn): hai đầu lệch nhau tối đa chừng này × khoảng cách dòng (thường 2,5 ×)
 
 
 def serpentine(d, n, vmin, lines, spacing_mm: float, shape=None, round_turns: bool = True):
@@ -341,7 +342,8 @@ def _trim_turn(prev: np.ndarray, seg: np.ndarray, sgn: float):
 
 
 def join_rows(rows: list[list[np.ndarray]], spacing_mm: float, max_gap_rows: int = 4, max_turn_mm: float | None = None,
-              fixed_reach: bool = False, reach_mm: float | None = None, turn_only: bool = False) -> list[np.ndarray]:
+              fixed_reach: bool = False, reach_mm: float | None = None, turn_only: bool = False,
+              strict_turn: bool = False) -> list[np.ndarray]:
     """Nối các đoạn của những dòng gần nhau thành nét liền (kiểu zigzag) khi lưới có dòng thưa, dòng dày.
 
     Khác `serpentine`: dòng trước có thể cách 1–max_gap_rows dòng (dòng ở giữa vắng mặt), và chiều đi của mỗi đoạn
@@ -349,6 +351,9 @@ def join_rows(rows: list[list[np.ndarray]], spacing_mm: float, max_gap_rows: int
     `max_turn_mm`: vòng quay đầu cao tối đa (khoảng cách hai dòng); `fixed_reach`: hai đầu chỉ được lệch nhau
     max(2,5 × khoảng cách, 0,8 mm) dù cách mấy dòng (không thì nới theo số dòng cách); `reach_mm` đặt thẳng mức lệch
     tối đa. `turn_only`: chỉ nối khi đoạn mới đi ngược chiều (quay đầu), không nối chéo kiểu bậc thang.
+    `strict_turn` (chế độ Chi tiết tối đa, 10/12/2026): chỉ nối khi DỰNG ĐƯỢC vòng quay đầu (`_trim_turn`) và hai đầu lệch
+    ≤ STRICT_REACH_SPACINGS × khoảng cách; mẩu quá ngắn để quay thì để nét riêng (nhấc bút), không kẻ thẳng hai đầu:
+    đường kẻ thẳng đó là vạch chéo lạc hướng cắt ngang mặt (ảnh chân dung A4 3 màu: 17–31 % mực vùng mặt).
     Đoạn nối dài là mực thừa."""
     strokes: list[list[np.ndarray]] = []
     open_ends: list[tuple[int, np.ndarray, int, float]] = []      # (dòng, điểm cuối, nét, chiều đi ±1)
@@ -364,12 +369,19 @@ def join_rows(rows: list[list[np.ndarray]], spacing_mm: float, max_gap_rows: int
                 if max_turn_mm is not None and gap > 1 and gap * spacing_mm > max_turn_mm:
                     continue
                 reach = reach_mm if reach_mm is not None else max(2.5 * (1 if fixed_reach else gap) * spacing_mm, 0.8)
+                if strict_turn:
+                    reach = min(reach, max(STRICT_REACH_SPACINGS * spacing_mm, 0.8))
                 psgn = open_ends[k][3]
                 for rev in (False, True):
                     if turn_only and (-1.0 if rev else 1.0) == psgn:     # đoạn mới phải đi ngược chiều nét trước
                         continue
                     du = abs((run[-1] if rev else run[0])[0] - pt[0])
                     if du <= reach and (best is None or (gap, du) < best[0]):
+                        if strict_turn:                                  # chỉ nhận ứng viên dựng được vòng quay đầu
+                            cand = run[::-1] if rev else run
+                            cand_sgn = 1.0 if cand[-1][0] >= cand[0][0] else -1.0
+                            if cand_sgn == psgn or _trim_turn(strokes[open_ends[k][2]][-1], cand, psgn) is None:
+                                continue
                         best = ((gap, du), k, rev)
             if best is None:
                 strokes.append([run])
