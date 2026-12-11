@@ -2,7 +2,7 @@
 
 Không sửa tay: chạy `python tools/xuat_ngu_canh.py --map` để tạo lại. Cột token là ước tính (ký tự ÷ 3,2) để
 chọn đọc tệp nào; dòng mô tả lấy từ chú thích đầu tệp. Muốn đọc nhanh: xem bản đồ này, rồi chỉ lấy gói cần
-(`python tools/xuat_ngu_canh.py --list`). Toàn bộ dự án ~1,273,224 token nếu đọc hết.
+(`python tools/xuat_ngu_canh.py --list`). Toàn bộ dự án ~1,314,811 token nếu đọc hết.
 
 ## API backend (đọc từ `backend/app/api/*.py`)
 
@@ -170,6 +170,7 @@ chọn đọc tệp nào; dòng mô tả lấy từ chú thích đầu tệp. Mu
 | Tệp | Token | Vai trò |
 |---|---|---|
 | `__init__.py` | ~101 | Tab Beta: in nguyên trang PDF (chữ Word tiếng Việt, bảng, khung, ảnh) bằng máy vẽ bút. |
+| `customfont.py` | ~6,752 | Font nét đơn tự chỉnh của ExtruXY (`data/fonts/chu-tay-vmu.json`). |
 | `fontdata.py` | ~2,458 | Font nét đơn kiểu Times (Hershey `timesr`, `timesrb`, `timesi`, `timesib`) lấy từ gói vpype (MIT, đã cài sẵn). |
 | `frame.py` | ~2,648 | Đường kẻ (viền bảng, khung, gạch chân) -> nét thẳng sạch, vẽ thẳng từ vector PDF, KHÔNG qua ảnh và skeleton. |
 | `images.py` | ~1,779 | Ảnh nằm trong trang PDF -> nét vẽ. Mỗi khung ảnh được nhận diện rồi đi một trong hai đường: |
@@ -194,14 +195,14 @@ chọn đọc tệp nào; dòng mô tả lấy từ chú thích đầu tệp. Mu
 | `flow.py` | ~3,298 | Kiểu tô "Theo dáng ảnh" (flow field), sửa 14/11/2026 (docs/06_THUAT_TOAN_XU_LY_ANH.md mục 8.10). |
 | `gcode.py` | ~3,325 | Đường nét (mm, đã bố trí) -> dòng G-code + thống kê. Không gọi máy. |
 | `gcode_import.py` | ~2,112 | Nhập một tệp G-code có sẵn (từ phần mềm khác) thành MỘT BẢN THẢO: một tệp = một bản. |
-| `hatch.py` | ~7,289 | Lõi tô bằng nét: bản đồ độ đậm -> mặt nạ từng mức -> đường quét song song / xoắn ốc -> các nét (mm). |
+| `hatch.py` | ~7,616 | Lõi tô bằng nét: bản đồ độ đậm -> mặt nạ từng mức -> đường quét song song / xoắn ốc -> các nét (mm). |
 | `isolated.py` | ~2,329 | Chạy việc nặng (ảnh -> nét) trong TIẾN TRÌNH RIÊNG, ưu tiên thấp. |
 | `layout.py` | ~1,620 | Bố trí: đặt đường nét vào KHUNG VẼ nằm trong TỜ GIẤY, tờ giấy nằm trong vùng làm việc của máy. |
 | `linefill.py` | ~7,417 | Lõi hình học "Nét + mảng" (linefill): tách nét mảnh và mảng đặc theo bề rộng vật lý của bút. |
 | `optimize.py` | ~1,148 | Tối ưu nét bằng vpype: nối nét gần nhau, đơn giản hóa, bỏ nét ngắn, sắp xếp giảm quãng bút nâng. |
 | `palette.py` | ~3,427 | Chia 2–4 màu: k-means (OpenCV) trên Lab, ảnh thu nhỏ ~300 px; mỗi màu một vùng, mỗi vùng một lớp bút. |
 | `preview.py` | ~409 | Nét xem nháp: rút gọn để vẽ lên canvas (tọa độ NGUỒN, trước bố trí; frontend tự di chuyển/co giãn). |
-| `raster.py` | ~5,275 | Dây chuyền ảnh raster -> đường nét: đọc -> chỉnh sắc độ -> tô nét -> tối ưu vpype. |
+| `raster.py` | ~5,303 | Dây chuyền ảnh raster -> đường nét: đọc -> chỉnh sắc độ -> tô nét -> tối ưu vpype. |
 | `raster_in.py` | ~2,001 | Nạp ảnh raster -> ảnh xám ở độ phân giải làm việc + kích thước thật (mm). |
 | `refine.py` | ~2,220 | Vòng sửa sai (17/11/2026, docs/06 mục 8.13): vẽ thử → dựng lại mực → so với độ phủ định vẽ → chỉnh ảnh mục tiê |
 | `registry.py` | ~379 | Sổ đăng ký: gom các biến thể cùng loại (kiểu vector hóa...). Thêm kiểu mới không sửa chỗ khác. |
@@ -209,7 +210,7 @@ chọn đọc tệp nào; dòng mô tả lấy từ chú thích đầu tệp. Mu
 | `shapes.py` | ~174 | Kiểu dữ liệu dùng chung. Tọa độ đường nét: (x, y) tính bằng mm, gốc ở góc trên trái, Y xuống. |
 | `spec.py` | ~4,995 | Khai báo tham số MỘT chỗ: tên, kiểu, mặc định, giới hạn. Dùng để kiểm tra đầu vào VÀ để trả cho |
 | `store.py` | ~463 | Bộ nhớ tạm các bản vẽ đã nạp (để đổi tham số bố trí/G-code không phải nạp lại ảnh/SVG). |
-| `styles.py` | ~12,494 | Kiểu tô: mỗi kiểu nhận Field (độ đậm) -> danh sách nét (mm). |
+| `styles.py` | ~12,759 | Kiểu tô: mỗi kiểu nhận Field (độ đậm) -> danh sách nét (mm). |
 | `svg_in.py` | ~1,559 | Nạp SVG (nhiều lớp) bằng vpype -> các lớp đường nét tính bằng mm. |
 | `tasks.py` | ~1,287 | Tác vụ nền của tab vẽ: MỘT luồng worker tại một thời điểm, có tiến trình và hủy hợp tác. |
 | `testgcode.py` | ~4,472 | Sinh G-code cho các tờ thử máy (docs/11_THU_NGHIEM.md mục 6): nhấc bút, mất bước, gia tốc / góc, tốc độ vẽ, vệ |
@@ -228,14 +229,14 @@ chọn đọc tệp nào; dòng mô tả lấy từ chú thích đầu tệp. Mu
 | `test_customer.py` | ~3,048 | Ảnh khách gửi (services/customer.py, api/customer.py): lưu ảnh đã giải mã lại, thông số sạch, giới hạn, tự xóa |
 | `test_do_duong_truyen.py` | ~1,252 | Công cụ đo đường truyền (tools/do_duong_truyen.py): chỉ gửi lệnh đọc, đếm đúng lần hỏng, không treo. Không chạ |
 | `test_docs_tools.py` | ~866 | Tài liệu và công cụ xuất mã không được mục: gói xuất phải trỏ tới tệp có thật, liên kết trong docs phải sống. |
-| `test_esp_link.py` | ~5,188 | Cầu nối ESP32-S3 (links/esp_link.py, api/device.py) thử với ESP GIẢ: một luồng làm đúng việc của firmware/esp/ |
+| `test_esp_link.py` | ~5,436 | Cầu nối ESP32-S3 (links/esp_link.py, api/device.py) thử với ESP GIẢ: một luồng làm đúng việc của firmware/esp/ |
 | `test_events.py` | ~2,142 | Luồng SSE /api/events: trạng thái cho mọi người, nhật ký chỉ cho quản lý, nhịp tim, đóng khi ngắt / hết phiên, |
 | `test_idle.py` | ~489 | app/idle.py: tự tắt server khi đóng hết trang (chỉ khi đặt EXTRUXY_IDLE_EXIT_MIN). |
 | `test_job.py` | ~2,133 | Tác vụ G-code: làm sạch dòng, chạy từng dòng chờ ok, lỗi, hủy, chặn lệnh khác. |
 | `test_joblog.py` | ~4,268 | Số liệu từng lần chạy máy (services/joblog.py): ghi CSV khi chạy, tóm tắt, API, dọn bớt, không làm hỏng luồng  |
 | `test_machine_config.py` | ~2,514 | Đọc / sửa / lưu cấu hình FluidNC (machine_config.py) và hồ sơ phần mềm (profile.py). |
 | `test_machine_service.py` | ~2,231 |  |
-| `test_make_test_gcode.py` | ~693 | tools/tao_gcode_thu.py: các tệp bài thử tốc độ phải qua bộ làm sạch G-code của backend và nằm trong vùng máy. |
+| `test_make_test_gcode.py` | ~1,032 | tools/tao_gcode_thu.py: các tệp bài thử tốc độ phải qua bộ làm sạch G-code của backend và nằm trong vùng máy. |
 | `test_mo_phong_gui_lenh.py` | ~487 | Mô hình gửi G-code qua mạng có trễ (tools/mo_phong_gui_lenh.py): giữ kết luận chọn kho lệnh trên ESP32-S3. |
 | `test_motion_unlock.py` | ~1,024 |  |
 | `test_protocol.py` | ~562 |  |
@@ -254,6 +255,7 @@ chọn đọc tệp nào; dòng mô tả lấy từ chú thích đầu tệp. Mu
 | Tệp | Token | Vai trò |
 |---|---|---|
 | `test_layout_pieces.py` | ~3,244 | Phần thuần của tab Beta không cần PDF thật: tham số, tiện ích nét, đường kẻ, xếp chữ (dùng đối tượng giả cho k |
+| `test_p15_features.py` | ~7,621 | Kiểm thử toàn bộ tính năng P15 của tab Beta PDF (B1..B6): tiến trình con ảnh, nạp hàng loạt, tối ưu nét hình v |
 | `test_script_font.py` | ~1,277 | Font chữ viết tay nối nét (family "script"): cả từ là một nét liền, chấm / dấu viết sau, đậm nghiêng bị bỏ, kí |
 | `test_service_and_api.py` | ~2,589 | Tab Beta từ đầu đến cuối với PDF thật (cần PyMuPDF; thiếu thì bỏ qua): đọc trang, dựng lớp, lưu bản vẽ, API tả |
 | `test_viet_glyphs.py` | ~1,092 | Ghép chữ tiếng Việt nét đơn (beta_pdf/viet.py + fontdata.py): đủ chữ, dấu đúng chỗ, ì í ỉ ĩ bỏ chấm, dấu nặng  |
@@ -279,12 +281,12 @@ chọn đọc tệp nào; dòng mô tả lấy từ chú thích đầu tệp. Mu
 | `test_group_levels.py` | ~1,637 | optimize.group_levels: vẽ lần lượt từng mức đậm nhạt (nhạt → đậm, viền cuối), mỗi mức tự sắp xếp riêng. |
 | `test_hatch.py` | ~2,742 |  |
 | `test_isolated.py` | ~1,131 | Xử lý ảnh trong tiến trình riêng: kết quả như chạy thẳng, hủy / quá giờ / sập đều gọn. |
-| `test_linefill.py` | ~5,317 | Kiểm thử chế độ Nét + mảng (drawing/linefill.py + pipeline raster với kind='linefill'). |
+| `test_linefill.py` | ~5,665 | Kiểm thử chế độ Nét + mảng (drawing/linefill.py + pipeline raster với kind='linefill'). |
 | `test_outline_cleanup.py` | ~760 | Viền nét đơn: cắt râu của nét dày, khép vòng kín. |
 | `test_palette.py` | ~2,704 |  |
 | `test_raster_in.py` | ~1,617 |  |
 | `test_refine.py` | ~1,565 | Vòng sửa sai (refine.py, 17/11/2026): dựng mực đúng độ rộng, chỉnh mục tiêu làm sai số nhỏ đi, không thêm nét  |
-| `test_soft_styles.py` | ~3,503 | Chuyển mức mềm (soft_levels), gạch chéo chồng lớp (crosshatch), sóng biến thiên (wave_am). Đo bằng mô phỏng mự |
+| `test_soft_styles.py` | ~4,116 | Chuyển mức mềm (soft_levels), gạch chéo chồng lớp (crosshatch), sóng biến thiên (wave_am). Đo bằng mô phỏng mự |
 | `test_subject.py` | ~2,052 | Vùng chủ thể (tone.apply_subject, 17/11/2026): ngoài vùng nhạt đi, trong vùng giữ nguyên, tính đúng khi ảnh bị |
 | `test_testsheets.py` | ~2,843 | Tờ thử máy thành bản thảo (services/drawing/testsheets.py, POST /api/draw/testsheet). |
 | `test_tone_curve.py` | ~595 | Đường cong tông (styles.TONE_CURVES, đo 13/11/2026) (kiểu lai đan chéo + theo dáng đã xóa 17/11/2026). |
@@ -296,24 +298,24 @@ chọn đọc tệp nào; dòng mô tả lấy từ chú thích đầu tệp. Mu
 | Tệp | Token | Vai trò |
 |---|---|---|
 | `01_TONG_QUAN.md` | ~3,370 |  |
-| `02_PHAN_CUNG_MAY.md` | ~4,685 |  |
+| `02_PHAN_CUNG_MAY.md` | ~4,894 |  |
 | `03_CAU_TRUC_PHAN_MEM.md` | ~6,776 |  |
 | `04_TAB_DIEU_KHIEN.md` | ~6,256 |  |
 | `05_TAB_TAO_BAN_VE.md` | ~6,608 |  |
-| `06_THUAT_TOAN_XU_LY_ANH.md` | ~23,037 |  |
-| `07_MANG_KET_NOI_TRIEN_KHAI.md` | ~19,868 |  |
-| `08_QUYET_DINH_THIET_KE.md` | ~12,535 |  |
+| `06_THUAT_TOAN_XU_LY_ANH.md` | ~23,141 |  |
+| `07_MANG_KET_NOI_TRIEN_KHAI.md` | ~19,838 |  |
+| `08_QUYET_DINH_THIET_KE.md` | ~12,997 |  |
 | `09_HUONG_PHAT_TRIEN.md` | ~4,075 |  |
 | `10_TAB_BETA_PDF.md` | ~11,457 |  |
-| `11_THU_NGHIEM.md` | ~5,633 |  |
-| `AI_CODEMAP.md` | ~11,132 |  |
+| `11_THU_NGHIEM.md` | ~5,692 |  |
+| `AI_CODEMAP.md` | ~11,345 |  |
 | `AI_START.md` | ~4,678 |  |
 
 ### `firmware/esp/`
 
 | Tệp | Token | Vai trò |
 |---|---|---|
-| `README.md` | ~7,517 |  |
+| `README.md` | ~7,610 |  |
 
 ### `firmware/mks-webui/`
 
@@ -578,6 +580,8 @@ chọn đọc tệp nào; dòng mô tả lấy từ chú thích đầu tệp. Mu
 
 | Tệp | Token | Vai trò |
 |---|---|---|
+| `fonteditor.js` | ~7,142 | Trang con "Soạn font" trong tab Viết chữ (P15 B6 Bước 4–5). |
+| `fontmodel.js` | ~2,519 | hàm thuần cho trình soạn font Hershey (test: frontend/tests/fonteditor.test.mjs). |
 | `index.js` | ~6,536 | Tab Beta "In trang PDF" (docs/10_TAB_BETA_PDF.md). Luồng: |
 | `model.js` | ~1,614 | hàm thuần của tab Beta (có test: frontend/tests/beta.test.mjs). Không đụng DOM, không gọi mạng. |
 
@@ -605,6 +609,7 @@ chọn đọc tệp nào; dòng mô tả lấy từ chú thích đầu tệp. Mu
 |---|---|---|
 | `beta.test.mjs` | ~1,051 | Kiểm views/beta/model.js: node --test frontend/tests/beta.test.mjs |
 | `chart.test.mjs` | ~904 | Kiểm lib/chart.js (vạch trục, tìm cột theo thời gian, bảng so sánh). Chạy: node --test frontend/tests/chart.te |
+| `fonteditor.test.mjs` | ~2,372 | Kiểm views/beta/fontmodel.js: node --test frontend/tests/fonteditor.test.mjs |
 | `gcode.test.mjs` | ~3,298 | Kiểm lib/gcode.js (bộ đọc G-code quyết định xem trước + cảnh báo). Chạy: node --test frontend/tests/gcode.test |
 | `imageprep.test.mjs` | ~1,403 | Đối chiếu lib/imageprep.js với backend: node --test frontend/tests/imageprep.test.mjs |
 | `locales.test.mjs` | ~616 | Kiểm tệp dịch: không trùng khóa (JSON.parse nuốt âm thầm, khóa sau đè khóa trước: từng làm tờ hiệu chỉnh tông  |
@@ -627,7 +632,7 @@ chọn đọc tệp nào; dòng mô tả lấy từ chú thích đầu tệp. Mu
 | `kiem_tra_vpype.py` | ~153 |  |
 | `mo_phong_gui_lenh.py` | ~2,975 | Mô phỏng gửi G-code qua mạng có trễ: so 3 cách gửi để chọn cỡ kho lệnh cho ESP32-S3 (docs/07 mục 13). |
 | `mo_phong_muc.py` | ~1,921 | Mô phỏng mực: nét (mm) -> ảnh độ phủ mực với bề rộng nét thật, so với độ đậm mong muốn. Không cần in giấy. |
-| `tao_gcode_thu.py` | ~844 | Sinh sẵn các tệp G-code cho các bài thử máy (docs/11_THU_NGHIEM.md mục 6). Chỉ dùng thư viện chuẩn. |
+| `tao_gcode_thu.py` | ~1,708 | Sinh sẵn các tệp G-code cho các bài thử máy (docs/11_THU_NGHIEM.md mục 6). Chỉ dùng thư viện chuẩn. |
 | `xem_thu_kieu_ve.py` | ~1,664 | Vẽ thử một ảnh với nhiều kiểu tô / preset ra PNG để so (không cần mở giao diện), kèm số nét, thời gian ước tín |
 | `xuat_ngu_canh.py` | ~4,888 | Xuất mã nguồn thành MỘT tệp markdown gọn để đưa cho AI khác, tiết kiệm token. |
 
@@ -635,8 +640,8 @@ chọn đọc tệp nào; dòng mô tả lấy từ chú thích đầu tệp. Mu
 
 | Tệp | Token | Vai trò |
 |---|---|---|
-| `P00-thu-nghiem.md` | ~2,821 |  |
-| `P00-viec-can-lam.md` | ~6,193 |  |
+| `P00-thu-nghiem.md` | ~4,577 |  |
+| `P00-viec-can-lam.md` | ~6,522 |  |
 | `P01-esp32-s3-cau-noi-27-11.md` | ~7,533 |  |
 | `P02-do-mach-tai-nha-28-11.md` | ~3,176 |  |
 | `P03-hieu-duong-truyen-28-11.md` | ~4,193 |  |
@@ -646,9 +651,11 @@ chọn đọc tệp nào; dòng mô tả lấy từ chú thích đầu tệp. Mu
 | `P07-loi-duong-truyen-29-11.md` | ~2,772 |  |
 | `P08-ra-soat-md-sau-khi-tach-29-11.md` | ~1,476 |  |
 | `P09-tong-hop-docs-sau-dot-sua-03-12.md` | ~3,534 |  |
-| `P10-on-dinh-esp-va-tiep-tuc-tu-hold-04-12.md` | ~3,317 |  |
+| `P10-on-dinh-esp-va-tiep-tuc-tu-hold-04-12.md` | ~4,254 |  |
 | `P11-che-do-net-va-mang-04-12.md` | ~6,644 |  |
 | `P12-hieu-chinh-but-marvy-02-05-12.md` | ~2,102 |  |
 | `P13-ra-soat-docs-sau-dot-sua-05-12.md` | ~2,197 |  |
 | `P14-net-mang-nhieu-mau-va-phong-anh-net-vien-05-12.md` | ~4,005 |  |
-| `README.md` | ~2,582 |  |
+| `P15-don-ton-dong-va-hoan-thien-tab-beta-07-12.md` | ~5,728 |  |
+| `P16-loi-uart-esp-mks-va-tu-chay-tiep-10-12.md` | ~2,151 |  |
+| `README.md` | ~2,720 |  |

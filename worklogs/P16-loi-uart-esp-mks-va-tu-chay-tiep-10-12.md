@@ -1,7 +1,7 @@
 # P16 — Lỗi ký tự trên dây UART ESP ↔ MKS: đi lại dây, đo, và tự chạy tiếp bằng echo
 
 > **Ngày tạo:** 10/12/2026 · **Cập nhật:** 11/12/2026
-> Trạng thái: ⏳ chờ chủ dự án đặt dây jump 10 cm rồi báo. Phân tích log chi tiết: [P10](P10-on-dinh-esp-va-tiep-tuc-tu-hold-04-12.md) mục "Phân tích log buổi chạy 10/12/2026".
+> Trạng thái: 🟡 11/12 đi lại dây xong, **hết lỗi UART** (0 / ~45 500 dòng); phần AI (echo + tự chạy tiếp) hoãn. Phân tích log chi tiết: [P10](P10-on-dinh-esp-va-tiep-tuc-tu-hold-04-12.md) mục "Phân tích log buổi chạy 10/12/2026".
 
 ## Mục tiêu
 1. Bớt lỗi ký tự trên dây UART ESP32-S3 → MKS (gốc: phần cứng).
