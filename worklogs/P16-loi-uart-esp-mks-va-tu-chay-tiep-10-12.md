@@ -1,6 +1,6 @@
 # P16 — Lỗi ký tự trên dây UART ESP ↔ MKS: đi lại dây, đo, và tự chạy tiếp bằng echo
 
-> **Ngày tạo:** 10/12/2026 · **Cập nhật:** 10/12/2026
+> **Ngày tạo:** 10/12/2026 · **Cập nhật:** 11/12/2026
 > Trạng thái: ⏳ chờ chủ dự án đặt dây jump 10 cm rồi báo. Phân tích log chi tiết: [P10](P10-on-dinh-esp-va-tiep-tuc-tu-hold-04-12.md) mục "Phân tích log buổi chạy 10/12/2026".
 
 ## Mục tiêu
@@ -47,3 +47,12 @@ Nếu sau bước 5 vẫn nhiều lỗi (suy luận, chưa đo): hàn điện tr
 - B8 có số trước / sau khi đi dây.
 - Bản vẽ thật qua ESP chạy hết không cần bấm, không nét lạc, nhật ký ghi đủ các lần tự chạy tiếp.
 - Docs cập nhật; tick ✅ + ngày ở đầu phiếu và dòng P16 ở `worklogs/README.md`.
+
+## Kết quả 11/12/2026 (sau khi đi lại dây)
+- Chủ dự án giữ dây jump **20 cm cũ**, **đã xoắn** TX / RX / GND; đi lại gọn: bó TX / RX / GND đi dọc mép hộp, tách khỏi cụm driver, dây động cơ và mạch hạ áp; servo vẫn lấy GND từ XL4005.
+- Log `data/job_logs/20261211-*.json` (qua ESP, fw 0.5): **B8 đứng yên 20 006 / 20 006 dòng xong**, **B8 chạy nhẹ 10 006 / 10 006 xong** (666 s), bản vẽ `anh-dan` 9 507 + 5 941 dòng (người hủy) → **~45 500 dòng, 0 lỗi UART**. Theo tỉ lệ 10/12 (1 / 7 800) lẽ ra có ~6 lỗi; ra 0 lỗi nếu dây không đổi chỉ có xác suất ~0,3 % (Poisson, suy luận) → đi lại dây **có tác dụng rõ**.
+- WPos cuối B8: chủ dự án không ghi số, nhìn đầu bút về đúng vị trí đầu bài (không lệch thấy được).
+- `ALARM:1` (chạm công tắc hành trình, docs/02 F6) ở `Tờ thử 7.2 mất bước (10000)` sau 2,7 s; lần chạy lại cùng tệp xong. Chủ dự án xác nhận: quên Home nên máy chạy ngược, **chạm công tắc thật**, không phải nhiễu.
+- cloudflared: vài `ERR` hủy luồng `/api/events` (trình duyệt), tắt bình thường 15:39; ESP chỉ một lần khởi động `poweron`, không mất WebSocket.
+- Hệ quả: AI-1 / AI-2 (echo + tự chạy tiếp) **hạ ưu tiên**; chạy thêm vài bản vẽ dài, còn lỗi mới làm.
+- Servo giật khi jog lẻ / Home (không giật khi chạy cả tệp): do Z `idle_disable: true` + `idle_ms: 250` tắt xung servo khi đứng yên — chi tiết và cách sửa ở `docs/02` F16.
